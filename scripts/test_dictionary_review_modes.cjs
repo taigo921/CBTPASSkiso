@@ -64,7 +64,6 @@ for(const id of ['dictionaryModes','dictionaryFavBtn','dictionarySortControls','
 for(const mode of ['all','wrong','fav','A','B','C','ungraded'])assert.match(html,new RegExp(`data-dictionary-mode="${mode}"`));
 assert.match(html,/title="お気に入り"/);
 assert.match(source,/progress\.favorites\[item\.sourceId\]=\{on:/);
-assert.match(source,/sessionMode==='all'/);
 const modes=['all','wrong','fav','A','B','C','ungraded'];
 const orders=['published','lowacc'];
 const history=[false,true,true,false,true,false];
@@ -115,25 +114,36 @@ function element(dataset={}){
   const homeModeButtons=modes.map(dictionaryMode=>element({dictionaryMode}));
   const modeButtons=modes.map(dictionaryMode=>element({dictionaryMode}));
   const sortButtons=orders.map(dictionarySort=>element({dictionarySort}));
+  const sourceButtons=['mock1','mock2'].map(dictionarySource=>element({dictionarySource}));
+  const gradeButton=element({grade:'A'});
+  const mockData=JSON.parse(fs.readFileSync(path.join(root,'dictionary-assets/mock-exams/manifest.json'),'utf8'));
+  const formsData=JSON.parse(fs.readFileSync(path.join(root,'dictionary-assets/dental-materials/manifest.json'),'utf8'));
+  let scope='dictionary';
   const runtime={
     console,
     window:{
       showOnly(id){
         for(const screen of ['dictionaryList','dictionaryPractice','home'])get(screen).classList.toggle('hidden',screen!==id);
       },
-      renderHome(){this.showOnly('home');},scrollTo(){}
+      renderHome(){
+        this.showOnly('home');
+        return this.dictionaryPractice.renderHome(scope);
+      },
+      scrollTo(){}
     },
     document:{
       readyState:'complete',getElementById:get,createElement:()=>element(),createDocumentFragment:()=>element(),
       querySelector:()=>null,
       querySelectorAll(selector){
         if(selector==='[data-dictionary-mode]')return [...homeModeButtons,...modeButtons];
+        if(selector==='[data-dictionary-source]')return sourceButtons;
+        if(selector==='#dictionaryGrade [data-grade]')return [gradeButton];
         return selector==='[data-dictionary-sort]'?sortButtons:[];
       }
     },
     localStorage:{getItem:key=>store.get(key),setItem:(key,value)=>store.set(key,value)},
     fetch:async url=>({ok:true,json:async()=>url.includes('dental-materials')
-      ?JSON.parse(fs.readFileSync(path.join(root,url),'utf8')):data})
+      ?formsData:url.includes('mock-exams')?mockData:data})
   };
   vm.runInNewContext(source,runtime);
   const feature=runtime.window.dictionaryPractice;
@@ -189,5 +199,85 @@ function element(dataset={}){
   assert.equal(get('dictionaryList').classList.contains('hidden'),true);
   await get('dictionaryStart').click();
   assert.equal(get('dictionaryHomeBack').textContent,'歯科理工へ');
-  console.log('PASS dictionary review modes: filters, accuracy sort, list order and row sessions, return navigation, Forms isolation, and resume isolation.');
+
+  function answer(item){
+    for(const button of get('dictionaryChoices').children){
+      if(item.answer.includes(button.dataset.choice))button.click();
+    }
+    assert.equal(get('dictionarySubmit').disabled,false);
+    get('dictionarySubmit').click();
+    assert.equal(get('dictionaryExplanation').classList.contains('hidden'),false);
+  }
+
+  const storageKey='togo_dictionary2_progress_v1_local';
+  store.set(storageKey,JSON.stringify({}));
+  await runtime.window.renderHome();
+  homeModeButtons[0].click();
+  sortButtons[0].click();
+  assert.equal(get('dictionaryStart').textContent,'最初から始める');
+
+  await get('dictionaryOpenList').click();
+  const rows=get('dictionaryListBody').children.filter(node=>node.className==='litem');
+  rows[2].click();
+  get('dictionaryPrev').click();
+  assert.equal(feature.reloadProgress().index,1,'moving backward from a list session saves the destination');
+  await get('dictionaryHomeBack').click();
+  await get('dictionaryListBack').click();
+  assert.equal(get('dictionaryStart').textContent,'続きから再開','navigation alone creates a resume position');
+  await get('dictionaryStart').click();
+  assert.equal(get('dictionaryNumber').textContent,sample[1].sourceId);
+
+  await get('dictionaryHomeBack').click();
+  await get('dictionaryOpenList').click();
+  get('dictionaryListBody').children.filter(node=>node.className==='litem')[1].click();
+  answer(sample[1]);
+  assert.equal(feature.reloadProgress().index,2,'submitting from a published list session saves the next index');
+  get('dictionaryFavBtn').click();
+  gradeButton.click();
+  const afterToggles=feature.reloadProgress();
+  assert.equal(afterToggles.favorites[sample[1].sourceId].on,true);
+  assert.equal(afterToggles.grades[sample[1].sourceId].g,'A');
+  assert.equal(afterToggles.index,2,'favorite and grade changes preserve the next index');
+  get('dictionarySubmit').click();
+  get('dictionaryNext').click();
+  assert.equal(get('dictionaryNumber').textContent,sample[3].sourceId);
+  assert.equal(feature.reloadProgress().index,3,'moving forward from a list session saves the destination');
+
+  for(const [items,sourceButton] of [
+    [data.items],
+    [mockData.items.filter(item=>item.mock===1),sourceButtons[0]],
+    [mockData.items.filter(item=>item.mock===2),sourceButtons[1]],
+    [formsData.items]
+  ]){
+    scope=items===formsData.items?'dentalMaterials':'dictionary';
+    sourceButton?.click();
+    await runtime.window.renderHome();
+    homeModeButtons[0].click();
+    sortButtons[0].click();
+    await feature.open(0);
+    answer(items[0]);
+    assert.equal(feature.reloadProgress().index,1,'submitting persists the next question');
+    assert.equal(get('dictionaryNumber').textContent,items[0].sourceId,'the explanation stays on the answered question');
+    get('dictionaryFavBtn').click();
+    await get('dictionaryHomeBack').click();
+    assert.equal(get('dictionaryStart').textContent,'続きから再開');
+    await get('dictionaryStart').click();
+    assert.equal(get('dictionaryNumber').textContent,items[1].sourceId);
+
+    get('dictionaryChoices').children[0].click();
+    get('dictionaryNext').click();
+    await get('dictionaryHomeBack').click();
+    await get('dictionaryStart').click();
+    assert.equal(get('dictionaryNumber').textContent,items[2].sourceId,'resume opens the destination immediately after moving');
+    assert.equal(get('dictionaryChoices').children.some(button=>button.classList.contains('selected')),false);
+
+    const last=items.at(-1);
+    await feature.open(items.length-1);
+    answer(last);
+    assert.equal(feature.reloadProgress().index,items.length-1,'the last answer leaves the resume index on the last question');
+    await get('dictionarySubmit').click();
+    await get('dictionaryStart').click();
+    assert.equal(get('dictionaryNumber').textContent,last.sourceId);
+  }
+  console.log('PASS dictionary review modes: filters, list navigation, Forms isolation, and resume after answering or moving.');
 })().catch(error=>{console.error(error);process.exitCode=1;});

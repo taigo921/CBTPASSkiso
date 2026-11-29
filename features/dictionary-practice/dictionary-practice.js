@@ -45,10 +45,11 @@
     return progress;
   }
 
-  function resumeIndexForSave(activeMode,index,previous,order='published'){return activeMode==='all'&&order==='published'?index:previous;}
+  function tracksResume(activeMode,order){return activeMode==='all'&&order==='published';}
+  function resumeIndexForSave(activeMode,index,previous,order='published'){return tracksResume(activeMode,order)?index:previous;}
 
-  function saveProgress(){
-    progress.index=resumeIndexForSave(sessionMode,currentIndex,progress.index,sessionSort);
+  function saveProgress(resumeIndex=currentIndex){
+    progress.index=resumeIndexForSave(sessionMode,resumeIndex,progress.index,sessionSort);
     progress.updatedAt=Date.now();
     try{localStorage.setItem(storeKey(),JSON.stringify(progress));}
     catch(error){console.warn('dictionary progress save failed',error);}
@@ -232,8 +233,8 @@
       const on=button.dataset.dictionarySort===order;
       button.classList.toggle('on',on);button.setAttribute('aria-pressed',String(on));
     });
-    if(mode==='all'&&order==='published'){
-      start.textContent=summary().answered?'続きから再開':'最初から始める';
+    if(tracksResume(mode,order)){
+      start.textContent=progress.index>0||summary().answered?'続きから再開':'最初から始める';
       start.disabled=false;
     }else if(selected.length){
       start.textContent=`${modeLabel(mode)}を${order==='lowacc'?'正答率が低い順で':''}解く（${selected.length}問）`;
@@ -295,7 +296,7 @@
     try{await loadManifest();if(sourceKey!==requestedSource||!manifest)return;loadProgress();}
     catch(error){console.error(error);return;}
     if(!supportsGrades()&&(GRADES.includes(requestedMode)||requestedMode==='ungraded'))requestedMode='all';
-    const resume=requestedMode==='all'&&order==='published';
+    const resume=tracksResume(requestedMode,order);
     const indices=resume&&!group?null:orderedIndices(requestedMode,order,manifest.items,progress);
     if(group){
       index=indices.find(index=>groupFor(manifest.items[index].sourceId)===group);
@@ -345,7 +346,7 @@
     const id=manifest.items[currentIndex].sourceId,previous=progress.grades[id];
     const prevAt=Number.isFinite(+previous?.at)?+previous.at:0;
     progress.grades[id]={g:previous?.g===grade?null:grade,at:Math.max(Date.now(),prevAt+1)};
-    saveProgress();renderGrade();
+    saveProgress(tracksResume(sessionMode,sessionSort)?progress.index:currentIndex);renderGrade();
   }
 
   function renderQuestion(){
@@ -411,7 +412,7 @@
   function toggleFavorite(){
     const item=manifest?.items?.[currentIndex];if(!item)return;
     progress.favorites[item.sourceId]={on:progress.favorites[item.sourceId]?.on!==true,at:Date.now()};
-    saveProgress();renderFavorite();
+    saveProgress(answered&&tracksResume(sessionMode,sessionSort)?progress.index:currentIndex);renderFavorite();
   }
 
   function submit(){
@@ -434,16 +435,25 @@
     const record=progress.answers[item.sourceId]||{attempts:[]};
     if(!Array.isArray(record.attempts))record.attempts=[];
     record.attempts.push({picked,correct,at:Date.now()});record.lastCorrect=correct;record.lastPicked=picked;
-    progress.answers[item.sourceId]=record;saveProgress();
+    progress.answers[item.sourceId]=record;
+    let resumeIndex=currentIndex;
+    if(tracksResume(sessionMode,sessionSort)&&!isLast()){
+      resumeIndex=sessionIndices?sessionIndices[sessionPosition+1]:currentIndex+1;
+    }
+    saveProgress(resumeIndex);
     $('dictionaryHistory').textContent=`この問題の回答回数 ${record.attempts.length}回 ・ 今回 ${correct?'○':'×'}`;
     $('dictionaryHistory').classList.remove('hidden');
     $('dictionarySubmit').disabled=false;$('dictionarySubmit').textContent=isLast()?(returnToList?'問題一覧へ戻る':'ホームへ戻る'):'次の問題へ';
   }
 
   function move(delta){
+    if(sessionIndices){
+      sessionPosition=moveSnapshotPosition(sessionIndices,sessionPosition,delta);
+      currentIndex=sessionIndices[sessionPosition];
+    }else{
+      currentIndex=Math.max(0,Math.min(manifest.items.length-1,currentIndex+delta));
+    }
     saveProgress();
-    if(!sessionIndices)currentIndex=Math.max(0,Math.min(manifest.items.length-1,currentIndex+delta));
-    else{sessionPosition=moveSnapshotPosition(sessionIndices,sessionPosition,delta);currentIndex=sessionIndices[sessionPosition];}
     renderQuestion();
   }
 
