@@ -64,15 +64,18 @@ function assertDecorations(harness,season,count,greeting){
   if(greeting)assert.match(harness.hero.querySelector('.xmas-greeting').textContent,greeting);
 }
 
-function assertCorrectEffects(harness,expectedParticles){
+function assertCorrectEffects(harness,expectedIcons){
   const {context,listeners}=harness;
-  const assertParticles=entryPoint=>{
+  const assertBurst=entryPoint=>{
+    const label=`${harness.season()} correct answer via ${entryPoint}`;
     const particles=context.document.querySelectorAll('.xmas-particle');
-    assert.equal(particles.length,expectedParticles,`${harness.season()} correct answer via ${entryPoint}`);
+    assert.equal(particles.length,9,`${label}: nine particles`);
+    assert.deepEqual([...new Set(particles.map(particle=>particle.textContent))],expectedIcons,`${label}: seasonal icons`);
+    assert.equal(context.document.querySelectorAll('.xa-fx').length,0,`${label}: no fullscreen overlay`);
     particles.forEach(particle=>particle.remove());
   };
   vm.runInContext('xmasAnswerFx(true)',context);
-  assertParticles('xmasAnswerFx');
+  assertBurst('xmasAnswerFx');
 
   const submit=new Node('button'),result=context.el('dictionaryResult');
   submit.textContent='回答する';
@@ -83,7 +86,7 @@ function assertCorrectEffects(harness,expectedParticles){
   assert.equal(callbacks.length,1,'dictionary result is checked after submission');
   callbacks[0]();
   context.setTimeout=originalSetTimeout;
-  assertParticles('dictionary submit');
+  assertBurst('dictionary submit');
 }
 
 function assertEffects(harness,flightId,wrongId){
@@ -133,7 +136,7 @@ function assertEffects(harness,flightId,wrongId){
 const h=makeHarness(2026,12,25);
 assertDecorations(h,'xmas',30,/Merry Christmas/);
 assertEffects(h,'xmasSleighTemplate','xmasFxNgTemplate');
-assertCorrectEffects(h,9);
+assertCorrectEffects(h,['✨','⭐','🎁']);
 assert.deepEqual(Object.fromEntries(['visibilitychange','click','pointerdown'].map(name=>[name,h.listeners[name]?.length||0])),{visibilitychange:1,click:1,pointerdown:1});
 assert.equal(h.intervals.length,1,'one minute date checker is registered');assert.equal(h.observers.length,1,'one auth observer is registered');
 vm.runInContext('initXmasThemeRuntime()',h.context);
@@ -141,11 +144,11 @@ assert.deepEqual(Object.fromEntries(['visibilitychange','click','pointerdown'].m
 
 h.setDate(2026,12,26);h.listeners.visibilitychange[0]();assertDecorations(h,'winter',40,/良いお年を/);assert.equal(h.meta.getAttribute('content'),'#132840');
 assertEffects(h,'winterSleighTemplate','winterFxNgTemplate');
-assertCorrectEffects(h,0);
+assertCorrectEffects(h,['❄️','✨','⛄']);
 h.setDate(2026,12,31);h.intervals[0]();assertDecorations(h,'winter',40,/良いお年を/);
 h.setDate(2027,1,1);h.intervals[0]();assertDecorations(h,'newyear',18,/あけまして/);assert.equal(h.meta.getAttribute('content'),'#7A1420');
 assertEffects(h,'newyearKiteTemplate','newyearFxNgTemplate');
-assertCorrectEffects(h,0);
+assertCorrectEffects(h,['🎍','🌅','✨','🎊']);
 h.setDate(2027,1,7);h.intervals[0]();assertDecorations(h,'newyear',18,/あけまして/);
 h.setDate(2027,1,8);h.intervals[0]();assertDecorations(h,'',0);assert.equal(h.meta.getAttribute('content'),'#173A78','theme color returns to its original value');
 assert.deepEqual(Object.fromEntries(['visibilitychange','click','pointerdown'].map(name=>[name,h.listeners[name]?.length||0])),{visibilitychange:1,click:1,pointerdown:1},'date transitions do not duplicate listeners');
