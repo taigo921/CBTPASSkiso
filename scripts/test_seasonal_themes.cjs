@@ -111,7 +111,7 @@ function assertEffects(harness,flightId,wrongId){
   const replacement=document.querySelector('.xa-fx');
   assert.equal(overlay.parentNode,null,'another answer replaces the old overlay');
   assert.equal(timeouts.length,1);
-  assert.equal(timeouts[0].delay,wrongId==='newyearFxNgTemplate'?3100:2200);
+  assert.equal(timeouts[0].delay,wrongId==='newyearFxNgTemplate'?3100:wrongId==='winterFxNgTemplate'?2700:2200);
   if(wrongId!=='xmasFxNgTemplate'){
     const animationEnd=replacement.listeners.animationend;
     animationEnd({target:new Node(),animationName:'xaNgDim'});
@@ -127,6 +127,12 @@ function assertEffects(harness,flightId,wrongId){
   timeouts.at(-1).handler();
   assert.equal(document.querySelector('.xa-fx'),null,'the fallback timer removes the overlay');
   context.setTimeout=()=>0;
+  vm.runInContext('xmasAnswerFx(false)',context);
+  const tappedOverlay=document.querySelector('.xa-fx');
+  let stopped=false,prevented=false;
+  tappedOverlay.listeners.click({stopPropagation(){stopped=true;},preventDefault(){prevented=true;}});
+  assert.ok(stopped&&prevented,'a tap dismisses the overlay without reaching the quiz');
+  assert.equal(tappedOverlay.parentNode,null);
   flights[0].remove();
   harness.setReducedMotion(true);trigger();
   assert.equal(document.querySelectorAll('.xmas-sleigh-flight,.xa-fx').length,0);
@@ -144,6 +150,15 @@ assert.deepEqual(Object.fromEntries(['visibilitychange','click','pointerdown'].m
 
 h.setDate(2026,12,26);h.listeners.visibilitychange[0]();assertDecorations(h,'winter',40,/良いお年を/);assert.equal(h.meta.getAttribute('content'),'#132840');
 assertEffects(h,'winterSleighTemplate','winterFxNgTemplate');
+const winterTemplate=source.match(/<template id="winterFxNgTemplate">([\s\S]*?)<\/template>/)[1];
+assert.match(winterTemplate,/<svg class="xa-snowman"[\s\S]*?<g class="xa-arm">\s*<path[^>]+>[\s\S]*?<circle class="xa-held-ball"/);
+assert.match(winterTemplate,/<\/svg>\s*<svg class="xa-ball"/);
+assert.match(winterTemplate,/<div class="xa-impact">[\s\S]*?class="xa-splat"[\s\S]*?class="xa-spray"/);
+assert.match(source,/html\.xmas \.xa-winter\{[^}]*--winter-duration:2\.6s;animation-duration:var\(--winter-duration\)/);
+for(const [part,animation] of [['snowman','Snowman'],['arm','Arm'],['held-ball','HeldBall'],['ball','Ball'],['splat','Splat'],['spray','Spray']]){
+  assert.match(source,new RegExp(`\\.xa-winter \\.xa-${part}[^{}]*\\{[^}]*animation:xa${animation} var\\(--winter-duration\\)`));
+  assert.ok(source.includes(`@keyframes xa${animation}`));
+}
 assertCorrectEffects(h,['❄️','✨','⛄']);
 h.setDate(2026,12,31);h.intervals[0]();assertDecorations(h,'winter',40,/良いお年を/);
 h.setDate(2027,1,1);h.intervals[0]();assertDecorations(h,'newyear',18,/あけまして/);assert.equal(h.meta.getAttribute('content'),'#7A1420');

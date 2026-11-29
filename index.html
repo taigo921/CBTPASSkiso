@@ -853,18 +853,59 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
   @keyframes xsTail{from{transform:rotate(-13deg)}to{transform:rotate(17deg)}}
   html.xmas .xa-seasonal{display:grid;place-items:center;background:rgba(13,27,56,.46);animation:xaNgDim 2.1s both}
   html.xmas .xa-seasonal svg{width:min(84vw,420px,72vh);height:auto}
-  html.xmas .xa-winter .xa-ball,html.xmas .xa-winter .xa-splat{transform-origin:160px 120px}
-  html.xmas .xa-winter .xa-ball{animation:xaBall 2.1s ease-in both}
-  html.xmas .xa-winter .xa-splat{animation:xaSplat 2.1s both}
-  html.xmas .xa-winter .xa-spray{animation:xaSpray 2.1s both}
+  html.xmas .xa-winter{--actor-width:min(62vw,240px,32vh);--winter-duration:2.6s;animation-duration:var(--winter-duration)}
+  html.xmas .xa-winter .xa-snowman{position:absolute;bottom:0;left:50%;width:var(--actor-width);transform-origin:50% 100%;animation:xaSnowman var(--winter-duration) both}
+  html.xmas .xa-winter .xa-arm{transform-origin:158px 111px;animation:xaArm var(--winter-duration) both}
+  html.xmas .xa-winter .xa-held-ball{animation:xaHeldBall var(--winter-duration) both}
+  html.xmas .xa-winter .xa-ball{position:absolute;left:50%;top:50%;width:min(48vw,210px,36vh);animation:xaBall var(--winter-duration) both}
+  html.xmas .xa-winter .xa-impact{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+  html.xmas .xa-winter .xa-impact svg{overflow:visible}
+  html.xmas .xa-winter .xa-splat{transform-origin:160px 120px;animation:xaSplat var(--winter-duration) both}
+  html.xmas .xa-winter .xa-spray path{transform-origin:160px 120px;animation:xaSpray var(--winter-duration) both}
   html.xmas .xa-newyear{background:rgba(45,14,18,.5);animation-duration:3s}
   html.xmas .xa-newyear svg{animation:xaLion 3s both}
   html.xmas .xa-newyear .xa-jaw{transform-origin:160px 132px;animation:xaBite 3s both}
   html.xmas .xa-newyear .xa-caption{position:absolute;top:calc(50% + min(28vw,140px,24vh));margin:0;color:#FFE092;font-size:clamp(13px,4vw,17px);font-weight:700;text-shadow:0 2px 4px #351417;animation:xaCaption 3s both}
   html.xmas.xmas-paused :is(.xs-winter,.xs-newyear,.xa-seasonal),html.xmas.xmas-paused .xa-seasonal *{animation-play-state:paused!important}
-  @keyframes xaBall{0%{opacity:0;transform:translate(56px,-44px) scale(.04)}12%{opacity:1}31%{opacity:1;transform:scale(2.5)}32%,100%{opacity:0;transform:scale(2.5)}}
-  @keyframes xaSplat{0%,31%{opacity:0;transform:scale(.4)}36%,49%{opacity:1;transform:scale(1)}74%{opacity:.8;transform:translateY(42px) scale(1.08,.62)}91%,100%{opacity:0;transform:translateY(120px) scale(1.1,.25)}}
-  @keyframes xaSpray{0%,31%{opacity:0;transform:translateY(20px) scale(.35);transform-origin:center}42%{opacity:1;transform:translateY(-14px) scale(1.06);transform-origin:center}83%,100%{opacity:0;transform:translateY(120px) scale(1.2);transform-origin:center}}
+  @keyframes xaSnowman {
+    0%{transform:translate(-50%,100%)}
+    15%{transform:translate(-50%,-3%);animation-timing-function:ease-out}
+    21%,44%{transform:translate(-50%,0)}
+    50%{transform:translate(-50%,3%) rotate(-5deg)}
+    57%{transform:translate(-50%,0) rotate(6deg)}
+    65%{transform:translate(-50%,2%) rotate(-4deg)}
+    72%,77%{transform:translate(-50%,0)}
+    94%,100%{transform:translate(-50%,100%)}
+  }
+  @keyframes xaArm {
+    0%,17%{transform:rotate(12deg)}
+    32%,35%{transform:rotate(-40deg)}
+    40%{transform:rotate(-125deg);animation-timing-function:ease-out}
+    46%{transform:rotate(-160deg)}
+    62%,100%{transform:rotate(12deg)}
+  }
+  @keyframes xaHeldBall{0%,39.99%{opacity:1}40%,100%{opacity:0}}
+  @keyframes xaBall {
+    /* At release the hand is at roughly (125,74) in the 240 × 180 actor viewBox. */
+    0%,39.99%{opacity:0}
+    40%{opacity:1;left:calc(50% + var(--actor-width) * .021);top:calc(100% - var(--actor-width) * .442);transform:translate(-50%,-50%) scale(.075);animation-timing-function:cubic-bezier(.36,0,.82,.65)}
+    53.99%{opacity:1;left:50%;top:50%;transform:translate(-50%,-50%) scale(1)}
+    54%,100%{opacity:0;transform:translate(-50%,-50%) scale(1)}
+  }
+  @keyframes xaSplat {
+    0%,53.99%{opacity:0;transform:scale(.55)}
+    54%{opacity:1;transform:scale(.8)}
+    59%{opacity:1;transform:scale(1.24,.97)}
+    65%{opacity:1;transform:translateY(3px) scale(1.15,1.04)}
+    83%{opacity:.85;transform:translateY(45px) scale(1.16,.9)}
+    100%{opacity:0;transform:translateY(108px) scale(1.17,.67)}
+  }
+  @keyframes xaSpray {
+    0%,53.99%{opacity:0;transform:scale(.48)}
+    54%{opacity:1;transform:scale(.48);animation-timing-function:ease-out}
+    67%{opacity:1;transform:scale(1.08)}
+    86%,100%{opacity:0;transform:translateY(65px) scale(1.15)}
+  }
   @keyframes xaLion{0%{transform:translateY(60vh)}19.6%{transform:translateY(-9px)}28%,68%{transform:translateY(0)}100%{transform:translateY(26px)}}
   @keyframes xaBite{0%,18.2%,33.6%,70%,100%{transform:rotate(0)}27.3%{transform:translateY(20px) rotate(9deg)}37.1%{transform:translateY(4px)}}
   @keyframes xaCaption{0%,34%{opacity:0;transform:translateY(6px)}38%,82%{opacity:1;transform:translateY(0)}100%{opacity:0}}
@@ -906,11 +947,48 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
   </div>
 </template>
 <template id="winterFxNgTemplate"><div class="xa-fx xa-seasonal xa-winter" aria-hidden="true">
-  <svg viewBox="0 0 320 240">
-    <g class="xa-ball"><circle cx="160" cy="120" r="32" fill="#F4FCFF"/><path d="M136 124q18 18 46 4-10 29-33 19-12-5-13-23" fill="#BADBEA"/></g>
-    <path class="xa-splat" d="M95 126q-30-8-13-22l29-4-14-19q-6-15 13-9l32 18 14-32q12-19 21 3l6 27 29-14q19-4 13 12l-13 18 27 10q18 10-2 20l-33 2 10 24q1 15-19 9l-24-12-9 26q-9 14-20-4l-7-22-25 10q-20 4-13-11l9-18Z" fill="#F5FCFF" stroke="#BBDFEF" stroke-width="6"/>
-    <g class="xa-spray" fill="#E6F8FF"><circle cx="53" cy="101" r="8"/><circle cx="79" cy="58" r="6"/><circle cx="124" cy="32" r="5"/><circle cx="206" cy="46" r="9"/><circle cx="255" cy="76" r="6"/><circle cx="271" cy="135" r="9"/><circle cx="231" cy="177" r="6"/><circle cx="71" cy="162" r="9"/></g>
+  <svg class="xa-snowman" viewBox="0 0 240 180">
+    <path d="M80 119l-30-25-16 3m16-3-3-14" fill="none" stroke="#78583F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <ellipse cx="120" cy="145" rx="59" ry="43" fill="#EDF9FF" stroke="#AACEDD" stroke-width="5"/>
+    <circle cx="120" cy="77" r="37" fill="#FFF" stroke="#AACEDD" stroke-width="5"/>
+    <circle cx="108" cy="70" r="4" fill="#243547"/>
+    <circle cx="131" cy="70" r="4" fill="#243547"/>
+    <path d="M120 76l-24 12 25-3Z" fill="#F59A45"/>
+    <path d="M112 94q10 7 20-3" fill="none" stroke="#243547" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="120" cy="137" r="4" fill="#465B70"/>
+    <circle cx="120" cy="155" r="4" fill="#465B70"/>
+    <path d="M87 102q31 18 65 1l9 13-14 7 13 33-18 5-16-36q-25 3-44-10Z" fill="#C84154"/>
+    <path d="M98 47l-5-28 46-5 5 31Z" fill="#465B70" stroke="#26374B" stroke-width="5"/>
+    <path d="M92 21l49-5" stroke="#A7B8C8" stroke-width="6" stroke-linecap="round"/>
+    <g class="xa-arm">
+      <path d="M158 111l23 1 26-7m-10 3 4-11m-4 11 13 5" fill="none" stroke="#78583F" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle class="xa-held-ball" cx="207" cy="105" r="8" fill="#F4FCFF" stroke="#BADBEA" stroke-width="2"/>
+    </g>
   </svg>
+  <svg class="xa-ball" viewBox="0 0 100 100">
+    <circle cx="50" cy="50" r="47" fill="#F4FCFF" stroke="#D8EFF8" stroke-width="4"/>
+    <path d="M9 63q32 27 77-2C78 91 31 105 9 63Z" fill="#BADBEA"/>
+    <path d="M22 37q10-16 29-17" fill="none" stroke="#FFF" stroke-width="6" stroke-linecap="round"/>
+  </svg>
+  <div class="xa-impact">
+    <svg viewBox="0 0 320 240">
+      <g class="xa-splat">
+        <path d="M86 127q-31-9-15-21l37-6-16-26q-7-15 13-9l37 20 14-35q12-19 21 3l10 31 38-16q19-4 13 12l-17 22 32 11q18 10-2 20l-39 4 15 25q1 15-19 9l-27-11-10 28q-9 14-20-4l-10-26-30 13q-20 4-13-11l9-21Z" fill="#F5FCFF" stroke="#BBDFEF" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M103 129q30 14 53 6t58-9q-23 18-49 24t-62-21Z" fill="#D7EEF8"/>
+        <path d="M132 110q17-15 38-11" fill="none" stroke="#FFF" stroke-width="7" stroke-linecap="round"/>
+      </g>
+      <g class="xa-spray" fill="#E6F8FF">
+        <path d="M53 101q-19-4-16-13t17-1q13 13-1 14Z"/>
+        <path d="M81 72q-19-15-11-23t17 13q2 13-6 10Z"/>
+        <path d="M122 41q-13-17-5-22t12 14q1 11-7 8Z"/>
+        <path d="M203 48q2-22 13-22t1 15q-12 13-14 7Z"/>
+        <path d="M254 73q8-16 19-14t-2 11q-17 12-17 3Z"/>
+        <path d="M273 124q20-6 21 4t-17 8q-16-4-4-12Z"/>
+        <path d="M239 177q11 2 15 13t-8 7q-18-13-7-20Z"/>
+        <path d="M69 163q4 11-10 16t-10-5q7-15 20-11Z"/>
+      </g>
+    </svg>
+  </div>
 </div></template>
 <template id="newyearFxNgTemplate"><div class="xa-fx xa-seasonal xa-newyear" aria-hidden="true">
   <svg viewBox="0 0 320 240">
@@ -2237,7 +2315,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261129-season-correct-burst';
+const SERVICE_WORKER_BUILD='20261129-winter-snowball-throw';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -4123,7 +4201,7 @@ function xmasAnswerFx(correct,target){
   fx.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();remove();});
   if(season!=='xmas')fx.addEventListener('animationend',event=>{if(event.target===fx&&event.animationName==='xaNgDim')remove();});
   document.body.appendChild(fx);
-  setTimeout(remove,season==='newyear'?3100:2200);
+  setTimeout(remove,season==='newyear'?3100:season==='winter'?2700:2200);
 }
 const XMAS_THEME_COLOR_DEFAULT=document.querySelector('meta[name="theme-color"]')?.getAttribute('content')||'';
 function clearXmasThemeDecorations(){
