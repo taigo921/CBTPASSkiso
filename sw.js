@@ -1,6 +1,17 @@
-const APP_BUILD='20261129-dictionary-resume-next';
+const APP_BUILD='20261129-versioned-app-assets';
 const CACHE_NAME='cbtpass-offline-v1';
-const APP_SHELL=['./','./index.html','./mock-assets/azabu-2026/blocks.js','./mock-assets/azabu-2026/subjects.js','./mock-assets/azabu-2026/photo-pages.js','./features/dictionary-practice/dictionary-practice.css','./features/dictionary-practice/dictionary-practice.js','./dictionary-assets/exercises/manifest.json','./dictionary-assets/mock-exams/manifest.json','./dictionary-assets/dental-materials/manifest.json'];
+const APP_SHELL=[
+  './',
+  './index.html',
+  `./mock-assets/azabu-2026/blocks.js?v=${APP_BUILD}`,
+  `./mock-assets/azabu-2026/subjects.js?v=${APP_BUILD}`,
+  `./mock-assets/azabu-2026/photo-pages.js?v=${APP_BUILD}`,
+  `./features/dictionary-practice/dictionary-practice.css?v=${APP_BUILD}`,
+  `./features/dictionary-practice/dictionary-practice.js?v=${APP_BUILD}`,
+  './dictionary-assets/exercises/manifest.json',
+  './dictionary-assets/mock-exams/manifest.json',
+  './dictionary-assets/dental-materials/manifest.json'
+];
 // Remove stale copies of source-image data. Each selected book is fetched and cached on demand,
 // avoiding a roughly 57 MB download during service-worker installation.
 const UPDATED_DATA_FILES=[
@@ -63,12 +74,30 @@ self.addEventListener('fetch',event=>{
   const firebaseSdk=url.origin==='https://www.gstatic.com'&&url.pathname.startsWith('/firebasejs/');
   if(!sameOrigin&&!firebaseSdk)return;
 
-  // HTMLはオンライン時に必ず最新版を優先する。問題JSON（ANSWERを含む）・画像はキャッシュを即時表示し、裏で更新する。
-  if(request.mode==='navigate'){
+  // Versioned assets are immutable once cached under their exact URL.
+  const navigation=request.mode==='navigate';
+  const appAsset=sameOrigin&&(request.destination==='script'||request.destination==='style'||/\.(?:js|css)$/.test(url.pathname));
+  if(navigation||appAsset){
     event.respondWith((async()=>{
       const cache=await caches.open(CACHE_NAME);
-      try{return await putIfCacheable(cache,request,await fetch(request,{cache:'no-store'}));}
-      catch(_){return (await cache.match(request))||(await cache.match('./index.html'));}
+      const versioned=!navigation&&appAsset&&url.searchParams.has('v');
+      if(versioned){
+        const cached=await cache.match(request);
+        if(cached)return cached;
+      }
+      let response,fetchError;
+      try{response=await fetch(request,{cache:navigation?'no-store':'no-cache'});}catch(error){fetchError=error;}
+      if(!response?.ok){
+        const cached=versioned?undefined:await cache.match(request);
+        if(cached)return cached;
+        if(navigation)return (await cache.match('./index.html'))||response;
+        const fallback=await cache.match(request,{ignoreSearch:true});
+        if(fallback)return fallback;
+        if(versioned&&!response)throw fetchError;
+        return response;
+      }
+      try{await putIfCacheable(cache,request,response);}catch(_){}
+      return response;
     })());
     return;
   }
