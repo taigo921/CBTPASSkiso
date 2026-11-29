@@ -111,13 +111,16 @@ function assertEffects(harness,flightId,wrongId){
   const replacement=document.querySelector('.xa-fx');
   assert.equal(overlay.parentNode,null,'another answer replaces the old overlay');
   assert.equal(timeouts.length,1);
-  assert.equal(timeouts[0].delay,wrongId==='newyearFxNgTemplate'?3100:wrongId==='winterFxNgTemplate'?2700:2200);
+  assert.equal(timeouts[0].delay,wrongId==='newyearFxNgTemplate'?3500:wrongId==='winterFxNgTemplate'?2700:2200);
   if(wrongId!=='xmasFxNgTemplate'){
     const animationEnd=replacement.listeners.animationend;
-    animationEnd({target:new Node(),animationName:'xaNgDim'});
+    const isNewYear=wrongId==='newyearFxNgTemplate';
+    const dimAnimation=isNewYear?'xaNewYearDim':'xaNgDim';
+    animationEnd({target:new Node(),animationName:dimAnimation});
+    animationEnd({target:replacement,animationName:isNewYear?'xaNgDim':'xaNewYearDim'});
     animationEnd({target:replacement,animationName:'xaCaption'});
     assert.equal(replacement.parentNode,document.body,'only the overlay fade can end the effect');
-    animationEnd({target:replacement,animationName:'xaNgDim'});
+    animationEnd({target:replacement,animationName:dimAnimation});
     assert.equal(replacement.parentNode,null);
     vm.runInContext('xmasAnswerFx(false)',context);
     assert.equal(timeouts.length,2);
@@ -170,6 +173,17 @@ assert.deepEqual(Object.fromEntries(['visibilitychange','click','pointerdown'].m
 
 const forced=makeHarness(2026,12,25,'?season=xmas');forced.setDate(2027,1,8);forced.listeners.visibilitychange[0]();
 assertDecorations(forced,'xmas',30,/Merry Christmas/);assert.equal(forced.intervals.length,0,'URL override disables periodic date reevaluation');
-assert.match(source,/html\.xmas \.xa-newyear\{[^}]*animation-duration:3s/);
-assert.match(source,/\.xa-newyear \.xa-caption\{[^}]*animation:xaCaption 3s both/);
+const newYearTemplate=source.match(/<template id="newyearFxNgTemplate">([\s\S]*?)<\/template>/)[1];
+assert.match(newYearTemplate,/<svg class="xa-lion"[\s\S]*?<g class="xa-lion-body">/);
+assert.equal([...newYearTemplate.matchAll(/class="xa-leg"/g)].length,4);
+assert.match(newYearTemplate,/<g class="xa-head-orbit">\s*<g class="xa-head-lunge">/);
+assert.match(newYearTemplate,/class="xa-head-front"[\s\S]*?class="xa-jaw"[\s\S]*?class="xa-head-profile"[\s\S]*?class="xa-jaw"/);
+assert.match(newYearTemplate,/<p class="xa-caption">獅子に噛まれて厄払い！<\/p>/);
+assert.match(source,/html\.xmas \.xa-newyear\{[^}]*--newyear-duration:3\.4s;animation:xaNewYearDim var\(--newyear-duration\)/);
+assert.match(source,/\.xa-head-orbit\{[^}]*animation:xaHeadOrbit \.82s linear \.34s 2 both/);
+assert.match(source,/@keyframes xaFaceProfile[\s\S]*?scaleX\(-1\)/);
+for(const [part,animation] of [['lion','Lion'],['lion-body','BodySway'],['leg','Step'],['head-lunge','HeadLunge'],['head-front','FaceFront'],['head-profile','FaceProfile'],['jaw','Bite'],['caption','Caption']]){
+  assert.match(source,new RegExp(`\\.xa-newyear \\.xa-${part}\\{[^}]*animation:xa${animation} `));
+  assert.ok(source.includes(`@keyframes xa${animation}`));
+}
 console.log('PASS seasonal themes: date transitions, effect templates and guards, cleanup, URL override, and single listener registration.');

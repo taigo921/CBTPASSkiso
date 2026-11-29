@@ -862,10 +862,19 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
   html.xmas .xa-winter .xa-impact svg{overflow:visible}
   html.xmas .xa-winter .xa-splat{transform-origin:160px 120px;animation:xaSplat var(--winter-duration) both}
   html.xmas .xa-winter .xa-spray path{transform-origin:160px 120px;animation:xaSpray var(--winter-duration) both}
-  html.xmas .xa-newyear{background:rgba(45,14,18,.5);animation-duration:3s}
-  html.xmas .xa-newyear svg{animation:xaLion 3s both}
-  html.xmas .xa-newyear .xa-jaw{transform-origin:160px 132px;animation:xaBite 3s both}
-  html.xmas .xa-newyear .xa-caption{position:absolute;top:calc(50% + min(28vw,140px,24vh));margin:0;color:#FFE092;font-size:clamp(13px,4vw,17px);font-weight:700;text-shadow:0 2px 4px #351417;animation:xaCaption 3s both}
+  html.xmas .xa-newyear{background:rgba(45,14,18,.5);--newyear-duration:3.4s;animation:xaNewYearDim var(--newyear-duration) both}
+  html.xmas .xa-newyear .xa-lion{width:min(92vw,420px,105vh);height:auto;animation:xaLion var(--newyear-duration) both}
+  html.xmas .xa-newyear .xa-head-orbit{transform-origin:160px 104px;animation:xaHeadOrbit .82s linear .34s 2 both}
+  html.xmas .xa-newyear .xa-head-lunge{transform-origin:160px 104px;animation:xaHeadLunge var(--newyear-duration) both}
+  html.xmas .xa-newyear .xa-head-front{animation:xaFaceFront .82s steps(1) .34s 2 backwards}
+  html.xmas .xa-newyear .xa-head-profile{visibility:hidden;transform-origin:160px 104px;animation:xaFaceProfile .82s steps(1) .34s 2}
+  html.xmas .xa-newyear .xa-jaw{animation:xaBite var(--newyear-duration) both,xaChatter .205s ease-in-out .34s 8}
+  html.xmas .xa-newyear .xa-head-front .xa-jaw{transform-origin:160px 125px}
+  html.xmas .xa-newyear .xa-head-profile .xa-jaw{transform-origin:122px 112px}
+  html.xmas .xa-newyear .xa-lion-body{transform-origin:160px 190px;animation:xaBodySway .82s ease-in-out .34s 2 both}
+  html.xmas .xa-newyear .xa-leg{transform-box:fill-box;transform-origin:50% 0;animation:xaStep .41s ease-in-out .34s 4}
+  html.xmas .xa-newyear .xa-leg:nth-child(even){animation-delay:.545s;animation-iteration-count:3}
+  html.xmas .xa-newyear .xa-caption{position:absolute;top:calc(50% + min(24vw,105px,26vh));margin:0;color:#FFE092;font-size:clamp(16px,4.8vw,24px);font-weight:700;text-shadow:0 2px 6px #351417;animation:xaCaption var(--newyear-duration) both}
   html.xmas.xmas-paused :is(.xs-winter,.xs-newyear,.xa-seasonal),html.xmas.xmas-paused .xa-seasonal *{animation-play-state:paused!important}
   @keyframes xaSnowman {
     0%{transform:translate(-50%,100%)}
@@ -906,9 +915,48 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
     67%{opacity:1;transform:scale(1.08)}
     86%,100%{opacity:0;transform:translateY(65px) scale(1.15)}
   }
-  @keyframes xaLion{0%{transform:translateY(60vh)}19.6%{transform:translateY(-9px)}28%,68%{transform:translateY(0)}100%{transform:translateY(26px)}}
-  @keyframes xaBite{0%,18.2%,33.6%,70%,100%{transform:rotate(0)}27.3%{transform:translateY(20px) rotate(9deg)}37.1%{transform:translateY(4px)}}
-  @keyframes xaCaption{0%,34%{opacity:0;transform:translateY(6px)}38%,82%{opacity:1;transform:translateY(0)}100%{opacity:0}}
+  @keyframes xaNewYearDim{0%,100%{background-color:transparent}9%,94%{background-color:rgba(45,14,18,.5)}}
+  @keyframes xaLion{
+    0%{transform:translateY(calc(50vh + 50%));animation-timing-function:ease-out}
+    10%,63%{transform:translateY(0)}
+    86%,100%{transform:translateY(calc(50vh + 50%))}
+  }
+  /* Two laps of the same ellipse, with the upper and lower arcs facing forward. */
+  @keyframes xaHeadOrbit{
+    0%,100%{transform:translate(0,-26px) rotate(0)}
+    12.5%{transform:translate(37px,-16px) rotate(13deg)}
+    25%{transform:translate(52px,10px) rotate(21deg)}
+    37.5%{transform:translate(37px,36px) rotate(12deg)}
+    50%{transform:translate(0,46px) rotate(0) scaleY(.85)}
+    62.5%{transform:translate(-37px,36px) rotate(-12deg)}
+    75%{transform:translate(-52px,10px) rotate(-21deg)}
+    87.5%{transform:translate(-37px,-16px) rotate(-13deg)}
+  }
+  @keyframes xaFaceFront{0%,38%,88%,100%{visibility:visible}13%,63%{visibility:hidden}}
+  @keyframes xaFaceProfile{
+    0%,38%,88%,100%{visibility:hidden}
+    13%{visibility:visible;transform:scaleX(1)}
+    63%{visibility:visible;transform:scaleX(-1)}
+  }
+  @keyframes xaBodySway{0%,50%,100%{transform:rotate(0)}25%{transform:translateX(6px) rotate(5deg)}75%{transform:translateX(-6px) rotate(-5deg)}}
+  @keyframes xaStep{0%,100%{transform:translateY(0) rotate(5deg)}50%{transform:translateY(-11px) rotate(-10deg)}}
+  @keyframes xaChatter{0%,100%{transform:rotate(0)}50%{transform:translateY(13px) rotate(11deg)}}
+  @keyframes xaHeadLunge{
+    0%,54%{transform:scale(1)}
+    59%{transform:translateY(12px) scale(1.38)}
+    61%,63%{transform:translateY(21px) scale(1.55)}
+    73%,100%{transform:translateY(0) scale(1)}
+  }
+  @keyframes xaBite{
+    0%,54%,61%,100%{transform:rotate(0)}
+    59%{transform:translateY(31px) rotate(12deg)}
+    63%{transform:translateY(-3px)}
+  }
+  @keyframes xaCaption{
+    0%,61%{opacity:0;transform:translateY(5px)}
+    62%,98%{opacity:1;transform:translateY(0)}
+    100%{opacity:0}
+  }
   @media(prefers-reduced-motion:reduce){html.xmas #xmasSnow{display:none}html.xmas #home .xmas-light,html.xmas #home .hero::before,html.xmas header::after,html.xmas .pbar>i{animation:none!important}html.xmas .xmas-particle,html.xmas .xmas-dust,html.xmas .xmas-sleigh-flight,html.xmas .xa-fx,html.xmas .xs-winter,html.xmas .xs-newyear,html.xmas .xa-seasonal{display:none!important}}
 </style>
 </head>
@@ -991,18 +1039,51 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
   </div>
 </div></template>
 <template id="newyearFxNgTemplate"><div class="xa-fx xa-seasonal xa-newyear" aria-hidden="true">
-  <svg viewBox="0 0 320 240">
-    <path d="M88 98q65-36 144 2 32 35 48 100-29 24-64 6-29 10-56 1-27 9-56-1-35 18-64-6 14-65 48-102Z" fill="#256A4D" stroke="#CBB467" stroke-width="5"/>
-    <path d="M57 191q8-21 26-20c18 2 8 21-1 15m23 9q12-25 30-21c16 3 8 18-2 14m45 7q11-25 30-21c16 3 8 18-2 14m26 5q8-21 23-17c12 4 6 16-1 12" fill="none" stroke="#BDE0A0" stroke-width="5" stroke-linecap="round"/>
-    <g stroke="#662331" stroke-width="5" stroke-linejoin="round">
-      <path class="xa-jaw" d="M96 125q64-14 128 0l-10 28q-55 31-108 0Z" fill="#9B2634"/>
-      <path d="M89 66L68 49q-17 30 13 48m150-31 21-17q17 30-13 48" fill="#E45443"/>
-      <path d="M82 117q-7-47 22-66 20-16 56-8 36-8 56 8 29 19 22 66l-14 17q-64-13-128 0Z" fill="#CB3438"/>
-      <path d="M147 59q13-13 26 0l-13 14Z" fill="#FFE092"/>
-      <circle cx="117" cy="85" r="21" fill="#F3C455"/><circle cx="203" cy="85" r="21" fill="#F3C455"/>
-      <path d="M107 85h9m88 0h9" stroke-linecap="round" stroke-width="8"/>
-      <path d="M100 130q14-19 39-18l21-12 21 12q25-1 39 18-15 16-60 8-45 8-60-8Z" fill="#F4CA6D"/>
-      <path d="M119 138l8 12 10-11m46 0 10 11 8-12" fill="#FFF6DF" stroke-width="3"/>
+  <svg class="xa-lion" viewBox="0 0 320 250">
+    <g class="xa-lion-body">
+      <g stroke="#513039" stroke-width="4" stroke-linejoin="round">
+        <path class="xa-leg" d="M67 186h23l-3 42 10 5v7H64l-3-8Z" fill="#563139"/>
+        <path class="xa-leg" d="M111 189h23l-4 42 11 4v7h-34l-3-8Z" fill="#A93542"/>
+        <path class="xa-leg" d="M183 189h23l2 42 12 5v7h-36l-4-9Z" fill="#563139"/>
+        <path class="xa-leg" d="M229 186h23l5 41 11 5v8h-36l-6-9Z" fill="#A93542"/>
+      </g>
+      <path d="M40 193C48 151 76 119 113 112c33-13 61-12 91-1 38 7 68 43 76 82-19 15-43 19-64 9-19 13-42 14-57 4-18 10-42 8-58-4-23 10-44 5-61-9Z" fill="#256A4D" stroke="#CBB467" stroke-width="5"/>
+      <path d="M65 182c3-22 31-29 38-12 4 10-13 18-18 8m29-31c5-24 34-29 40-12 4 13-13 18-18 9m31-7c8-21 35-19 39-2 3 11-13 15-17 7m32 34c6-23 35-22 39-4 2 10-13 15-17 7m-130 11c4-21 33-26 39-9 4 12-13 18-18 9m36 1c5-23 35-25 40-9 4 12-13 18-18 9" fill="none" stroke="#BDE0A0" stroke-width="5" stroke-linecap="round"/>
+    </g>
+    <g class="xa-head-orbit">
+      <g class="xa-head-lunge">
+        <g class="xa-head-front" stroke="#662331" stroke-width="5" stroke-linejoin="round">
+          <path d="M98 121q62-15 124 0l-14 35H113Z" fill="#431421"/>
+          <g class="xa-jaw">
+            <path d="M96 125q64-14 128 0l-10 28q-55 31-108 0Z" fill="#9B2634"/>
+            <path d="M112 146l8-10 9 13m61 0 10-13 8 10" fill="#FFF6DF" stroke-width="2"/>
+          </g>
+          <path d="M82 73q-14 18-14 36l-14 17 18-4-4 16 18-9 9-25m143-31q14 18 14 36l14 17-18-4 4 16-18-9-9-25" fill="#FFF6DF"/>
+          <path d="M89 66L68 49q-17 30 13 48m150-31 21-17q17 30-13 48" fill="#E45443"/>
+          <path d="M82 117q-7-47 22-66 20-16 56-8 36-8 56 8 29 19 22 66l-14 17q-64-13-128 0Z" fill="#CB3438"/>
+          <path d="M147 59q13-13 26 0l-13 14Z" fill="#FFE092"/>
+          <circle cx="117" cy="85" r="21" fill="#F3C455"/><circle cx="203" cy="85" r="21" fill="#F3C455"/>
+          <path d="M96 72q17-20 38-9m52 0q21-11 38 9" fill="none" stroke="#FFF6DF" stroke-width="9" stroke-linecap="round"/>
+          <path d="M107 85h9m88 0h9" stroke-linecap="round" stroke-width="8"/>
+          <path d="M100 130q14-19 39-18l21-12 21 12q25-1 39 18-15 16-60 8-45 8-60-8Z" fill="#F4CA6D"/>
+          <path d="M119 138l8 12 10-11m46 0 10 11 8-12" fill="#FFF6DF" stroke-width="3"/>
+        </g>
+        <g class="xa-head-profile" stroke="#662331" stroke-width="5" stroke-linejoin="round">
+          <path d="M123 76q-25 5-32 28l-12 15 19-3-9 19 23-9-1 13 19-23Z" fill="#FFF6DF"/>
+          <path d="M119 101q44-3 93 15l-9 30-77-13Z" fill="#431421"/>
+          <g class="xa-jaw">
+            <path d="M121 113q45 21 95 12l-5 19q-46 22-85-7Z" fill="#9B2634"/>
+            <path d="M174 131l8-11 8 10m7-1 7-11 6 9" fill="#FFF6DF" stroke-width="2"/>
+          </g>
+          <path d="M127 70l-29-15q-11 31 20 42" fill="#E45443"/>
+          <path d="M113 108q-8-32 16-53 24-22 52-3 15 10 19 32 27-2 31 17 2 19-18 22-37 7-65-13-17 8-35-2Z" fill="#CB3438"/>
+          <path d="M183 95q23-16 43-4 12 10 1 24-16 9-38 4Z" fill="#F4CA6D"/>
+          <circle cx="160" cy="80" r="19" fill="#F3C455"/>
+          <path d="M167 81h4" stroke-width="8" stroke-linecap="round"/>
+          <path d="M138 67q15-17 36-9" fill="none" stroke="#FFF6DF" stroke-width="9" stroke-linecap="round"/>
+          <path d="M192 118l9 12 7-11m4 0 8 9 5-13" fill="#FFF6DF" stroke-width="2"/>
+        </g>
+      </g>
     </g>
   </svg>
   <p class="xa-caption">獅子に噛まれて厄払い！</p>
@@ -2315,7 +2396,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261129-winter-snowball-throw';
+const SERVICE_WORKER_BUILD='20261129-newyear-lion-spin';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -4199,9 +4280,12 @@ function xmasAnswerFx(correct,target){
   const fx=template.content.firstElementChild.cloneNode(true);
   let removed=false;const remove=()=>{if(removed)return;removed=true;fx.remove();};
   fx.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();remove();});
-  if(season!=='xmas')fx.addEventListener('animationend',event=>{if(event.target===fx&&event.animationName==='xaNgDim')remove();});
+  if(season!=='xmas'){
+    const dimAnimation=season==='newyear'?'xaNewYearDim':'xaNgDim';
+    fx.addEventListener('animationend',event=>{if(event.target===fx&&event.animationName===dimAnimation)remove();});
+  }
   document.body.appendChild(fx);
-  setTimeout(remove,season==='newyear'?3100:season==='winter'?2700:2200);
+  setTimeout(remove,season==='newyear'?3500:season==='winter'?2700:2200);
 }
 const XMAS_THEME_COLOR_DEFAULT=document.querySelector('meta[name="theme-color"]')?.getAttribute('content')||'';
 function clearXmasThemeDecorations(){
