@@ -355,7 +355,7 @@
     window.showOnly('dictionaryPractice');
     window.xmasSleighQuestionShown?.(`dictionary:${sourceKey}:${item.sourceId}`);
     $('footer').classList.add('hidden');
-    $('timerChip').classList.remove('show');
+    window.startScreenTimer?.(`dictionary:${sourceKey}:${item.sourceId}`);
     $('routeBackBtn').classList.add('hidden');
     $('pbarFill').style.width=`${sessionOrdinal()/sessionLength()*100}%`;
     $('dictionaryPracticeTitle').textContent=source().shortTitle;
@@ -417,6 +417,7 @@
   function submit(){
     if(answered||!picked)return;
     const item=manifest.items[currentIndex];
+    window.stopScreenTimer?.();
     delete progress.pendingPick;
     answered=true;renderGrade();
     const correct=picked===item.answer;

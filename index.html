@@ -2224,7 +2224,9 @@ function renderMockSubjectPractice(){
   const showingFeedback=feedbackIndex>=0,complete=allAnswered&&!showingFeedback;
   const index=showingFeedback?feedbackIndex:(complete?Math.max(0,Math.min(s.reviewIndex,s.qs.length-1)):frontier),q=s.qs[index];
   const reviewIndices=complete?mockSubjectReviewIndices(s):[],emptyWrongOnly=complete&&s.wrongOnly&&!reviewIndices.length;
-  showOnly('mockSubjectPractice');el('footer').classList.add('hidden');el('timerChip').classList.remove('show');setProgress(complete?100:Math.max(0,index)/s.qs.length*100);
+  showOnly('mockSubjectPractice');el('footer').classList.add('hidden');setProgress(complete?100:Math.max(0,index)/s.qs.length*100);
+  if(complete)window.hideScreenTimer();
+  else if(!showingFeedback)window.startScreenTimer(`mock-subject:${s.subject}:${q.key}`);
   xmasSleighQuestionShown(`mock-subject:${s.subject}:${q.key}`);
   el('mockSubjectTitle').textContent=s.subject;
   const correct=s.qs.filter(q=>s.answers[q.key]?.answered&&s.answers[q.key].picked===q.answer).length;
@@ -2245,6 +2247,7 @@ function renderMockSubjectPractice(){
     if(s.owner!==(window.cbtUser?.uid||'local'))return;
     if(showingFeedback){s.feedbackKey=null;if(allAnswered)s.reviewIndex=index;renderMockSubjectPractice();window.scrollTo({top:0,behavior:'smooth'});return;}
     if(!s.answers[q.key]?.picked||s.answers[q.key].answered)return;
+    window.stopScreenTimer();
     s.answers[q.key].answered=true;if(s.mode==='instant')s.feedbackKey=q.key;
     if(s.mode==='instant'&&typeof xmasAnswerFx==='function')xmasAnswerFx(s.answers[q.key].picked===q.answer,typeof choices.querySelector==='function'?choices.querySelector('.selected'):null);
     saveMockSubjectPractice();renderMockSubjectPractice();
@@ -2396,7 +2399,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261129-newyear-lion-spin';
+const SERVICE_WORKER_BUILD='20261129-all-question-timers';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -4128,7 +4131,7 @@ function trapLabValuesFocus(event){
 function showOnly(id){
   const screens=['home','studyPlan','quiz','mockExam','mockSubjectPractice','dictionaryPractice','dictionaryList','finish','stats','list','sectionList','sectionStart','leaderboard','accessAdmin'];
   const previous=screens.find(screen=>!el(screen).classList.contains('hidden'));
-  if(previous!==id)autoUpdateMaybeApply('transition');
+  if(previous!==id){window.hideScreenTimer();autoUpdateMaybeApply('transition');}
   el('routeBackBtn').classList.toggle('hidden',id!=='quiz');
   screens.forEach(s=>el(s).classList.toggle('hidden',s!==id));
   syncLabValuesButton(id);
@@ -4373,6 +4376,49 @@ function initXmasThemeRuntime(){
 }
 
 /* ============ タイマー ============ */
+// Display-only timing for practice screens that do not record answer duration.
+let screenTimer=null;
+function updateScreenTimerValue(){
+  const {elapsedMs,startedAt}=screenTimer;
+  const runningMs=startedAt===null?0:Math.max(0,Date.now()-startedAt);
+  el('timerVal').textContent=((elapsedMs+runningMs)/1000).toFixed(1);
+}
+function refreshScreenTimer(){
+  if(!screenTimer||screenTimer.stopped)return;
+  if(document.hidden||!el('schoolGate').hidden){
+    pauseScreenTimer();
+  }else if(screenTimer.startedAt===null){
+    screenTimer.startedAt=Date.now();
+    screenTimer.interval=setInterval(updateScreenTimerValue,100);
+  }
+}
+function pauseScreenTimer(){
+  if(screenTimer.startedAt===null)return;
+  screenTimer.elapsedMs+=Math.max(0,Date.now()-screenTimer.startedAt);
+  screenTimer.startedAt=null;
+  clearInterval(screenTimer.interval);
+  updateScreenTimerValue();
+}
+window.startScreenTimer=key=>{
+  if(screenTimer?.key===key)return;
+  window.hideScreenTimer();
+  screenTimer={key,elapsedMs:0,startedAt:null,interval:null,stopped:false};
+  updateScreenTimerValue();
+  el('timerChip').classList.add('show');
+  refreshScreenTimer();
+};
+window.stopScreenTimer=()=>{
+  if(!screenTimer||screenTimer.stopped)return;
+  pauseScreenTimer();
+  screenTimer.stopped=true;
+};
+window.hideScreenTimer=()=>{
+  if(!screenTimer)return;
+  clearInterval(screenTimer.interval);
+  screenTimer=null;
+  el('timerChip').classList.remove('show');
+};
+
 function startTimer(){
   clearInterval(timer.iv);
   timer.start=Date.now();timer.elapsedMs=0;timer.running=true;timer.active=true;
@@ -4412,6 +4458,7 @@ function commitExplanationTime(){
   return seconds;
 }
 document.addEventListener('visibilitychange',()=>{
+  refreshScreenTimer();
   if(document.hidden){pauseQuestionTimer();pauseExplanationTimer();}
   else {if(session&&!answered&&!el('quiz').classList.contains('hidden'))resumeQuestionTimer();resumeExplanationTimer();}
 });
@@ -6610,6 +6657,7 @@ initXmasThemeRuntime();
     const end=schoolRestriction(user),gate=document.getElementById('schoolGate');
     schoolGateUserId=end?user.uid:null;
     gate.hidden=!end;
+    refreshScreenTimer();
     const image=document.getElementById('schoolGateImage');
     if(end)showRestrictionImage(image);
     else clearRestrictionImage(image);
@@ -6660,6 +6708,7 @@ initXmasThemeRuntime();
     window.cbtUser=null;clearTimeout(_syncT);stopActivityTimer();clearMaterialAccessSubscription();updateLeaderboardAccess();updateExtraMaterialsAccess();
     if(stopCloudSubscription){stopCloudSubscription();stopCloudSubscription=null;}
     if(typeof stopTimer==='function')stopTimer();
+    window.hideScreenTimer?.();
   }
   function activityWriteTime(uid,now){
     let stored=0;try{stored=Number(localStorage.getItem(ACTIVITY_WRITE_KEY_PREFIX+uid))||0;}catch(_){}
