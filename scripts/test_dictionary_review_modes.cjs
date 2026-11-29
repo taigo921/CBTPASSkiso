@@ -201,7 +201,7 @@ function element(dataset={}){
   store.set('togo_dictionary2_progress_v1_local',JSON.stringify(saved));
   await get('dictionaryListBack').click();
   assert.equal(get('dictionaryList').classList.contains('hidden'),true);
-  assert.deepEqual(summaryValues(),[4,2,5,'60%（3/5）']);
+  assert.deepEqual(summaryValues(),[4,2,5,'50%']);
   sortButtons[orders.indexOf('lowacc')].click();
   let resolveForms;
   formsResponse=new Promise(resolve=>{resolveForms=resolve;});
@@ -222,13 +222,14 @@ function element(dataset={}){
   store.set('togo_dental_materials_forms_progress_v1_local',JSON.stringify({
     index:2,
     answers:{
-      [firstForm.sourceId]:{lastCorrect:true,attempts:[{correct:false},{correct:true},{correct:'invalid'}]},
-      [secondForm.sourceId]:{lastCorrect:false,attempts:[{correct:false}]}
+      [firstForm.sourceId]:{lastCorrect:true,attempts:[{correct:true},{correct:true},{correct:false}]},
+      [secondForm.sourceId]:{attempts:[{correct:true},{correct:false},{correct:'invalid'}]},
+      [formsData.items[2].sourceId]:{attempts:[{correct:'invalid'}]}
     },
     grades:{[firstForm.sourceId]:{g:'A'}}
   }));
   await runtime.window.renderHome();
-  assert.deepEqual(summaryValues(),[2,1,4,'33%（1/3）']);
+  assert.deepEqual(summaryValues(),[3,1,7,'50%']);
   assert.equal(sortButtons[orders.indexOf('published')].classList.contains('on'),true);
   assert.equal(get('dictionaryStart').textContent,'続きから再開');
   await get('dictionaryStart').click();
@@ -265,9 +266,9 @@ function element(dataset={}){
   sortButtons[orders.indexOf('published')].click();
   scope='dictionary';
 
-  function answer(item){
+  function answer(item,picked=item.answer){
     for(const button of get('dictionaryChoices').children){
-      if(item.answer.includes(button.dataset.choice))button.click();
+      if(picked.includes(button.dataset.choice))button.click();
     }
     assert.equal(get('dictionarySubmit').disabled,false);
     get('dictionarySubmit').click();
@@ -280,6 +281,19 @@ function element(dataset={}){
   homeModeButtons[0].click();
   sortButtons[0].click();
   assert.equal(get('dictionaryStart').textContent,'最初から始める');
+
+  const first=sample[0];
+  await feature.open(0);
+  const wrongChoice=[...first.choices].find(choice=>!first.answer.includes(choice));
+  answer(first,wrongChoice+first.answer.slice(1));
+  await runtime.window.renderHome();
+  assert.equal(get('dictionaryAccuracy').textContent,'0%');
+  await feature.open(0);
+  answer(first);
+  await runtime.window.renderHome();
+  assert.deepEqual(summaryValues(),[1,1,2,'100%'],'only the latest answer counts after × → ○');
+  store.set(storageKey,JSON.stringify({}));
+  await runtime.window.renderHome();
 
   await get('dictionaryOpenList').click();
   const rows=get('dictionaryListBody').children.filter(node=>node.className==='litem');

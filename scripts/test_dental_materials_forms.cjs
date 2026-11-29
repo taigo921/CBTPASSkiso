@@ -37,6 +37,7 @@ const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 assert.match(html,/data-book="dentalMaterials"/);
 assert.doesNotMatch(html,/data-dictionary-source="dentalMaterials"/);
 assert.match(html,/id="dictionaryExplanationTitle"/);
+assert.match(html,/<b id="dictionaryAccuracy">—<\/b>正答率/);
 const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
 assert.match(sw,/dictionary-assets\/dental-materials\/manifest\.json/);
 const swBuild=sw.match(/const APP_BUILD='([^']+)'/)?.[1];

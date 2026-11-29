@@ -28,6 +28,7 @@ const server=http.createServer((request,response)=>{
     try{await page.waitForFunction(()=>document.getElementById('dictionaryStatus').textContent.includes('956'));}
     catch(error){throw new Error(`${error.message}; status=${await page.locator('#dictionaryStatus').textContent()}; debug=${JSON.stringify(await page.evaluate(()=>({ready:document.readyState,feature:typeof window.dictionaryPractice,startDisabled:document.getElementById('dictionaryStart').disabled})))}; browser=${browserErrors.join(' | ')}`);}
     assert.equal(await page.locator('#dictionaryStart').isEnabled(),true);
+    assert.equal(await page.locator('#dictionaryAccuracy').textContent(),'—');
     assert.equal(await page.locator('[data-dictionary-group="E3"] span').textContent(),'300問');
     await page.locator('#dictionaryStart').click();
     assert.equal(await page.locator('#dictionaryNumber').textContent(),'A001');
@@ -46,6 +47,7 @@ const server=http.createServer((request,response)=>{
     await page.locator('[data-dictionary-group="E4"]').click();assert.equal(await page.locator('#dictionaryNumber').textContent(),'E4001');
     await page.reload();await page.evaluate(()=>window.dictionaryPractice.renderHome());await page.waitForFunction(()=>document.getElementById('dictionaryStatus').textContent.includes('956'));
     assert.equal(await page.locator('#dictionaryAnswered').textContent(),'1');
+    assert.equal(await page.locator('#dictionaryAccuracy').textContent(),'100%');
     await page.locator('#dictionaryStart').click();assert.equal(await page.locator('#dictionaryNumber').textContent(),'E4001');
     await page.locator('[data-dictionary-source="mock1"]').click();
     await page.waitForFunction(()=>document.getElementById('dictionaryStatus').textContent.includes('320'));

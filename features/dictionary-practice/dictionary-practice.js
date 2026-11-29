@@ -281,9 +281,11 @@
       $('dictionaryAnswered').textContent=sums.answered;
       $('dictionaryCorrect').textContent=sums.correct;
       $('dictionaryAttempts').textContent=sums.attempts;
-      const attempts=Object.values(progress.answers).flatMap(validAttempts);
-      const correct=attempts.filter(attempt=>attempt.correct).length;
-      $('dictionaryAccuracy').textContent=attempts.length?`${Math.round(correct/attempts.length*100)}%（${correct}/${attempts.length}）`:'—';
+      const outcomes=Object.values(progress.answers)
+        .map(answer=>typeof answer?.lastCorrect==='boolean'?answer.lastCorrect:validAttempts(answer).at(-1)?.correct)
+        .filter(outcome=>typeof outcome==='boolean');
+      const correct=outcomes.filter(Boolean).length;
+      $('dictionaryAccuracy').textContent=outcomes.length?`${Math.round(correct/outcomes.length*100)}%`:'—';
       const gap=sourceKey==='mock2'?' ／ 原本PDFに存在しない16問は未収録':'';
       const formsGap=sourceKey==='dentalMaterials'?` ／ 原本50問中、正答表示のない${manifest.unresolved.length}問は未収録`:'';
       status.textContent=`原本ID・正答・解説画面を検証済み（全${manifest.count}問）${gap}${formsGap}`;

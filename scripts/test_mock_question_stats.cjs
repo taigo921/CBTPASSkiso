@@ -52,9 +52,9 @@ context.renderMockHome();
 assert.deepEqual(marks(q1.no),['ng','ok'],'legacy subject attempt uses saved timestamp');
 assert.match(stats(q1.no),/正答率 50%（1\/2）/);
 assert.match(stats(q2.no),/正答率 —/);
-assert.match(subjectOption(subject).textContent,/正答率 0%（0\/1）/);
-assert.match(blockButton(1).textContent,/正答率 100%（1\/1）/);
-assert.match(context.el('mockSummary').textContent,/正答率 100%（1\/1）/);
+assert.match(subjectOption(subject).textContent,/正答率 0%$/);
+assert.match(blockButton(1).textContent,/正答率 100%$/);
+assert.match(context.el('mockSummary').textContent,/正答率 100%$/);
 subjectAnswers[`1:${q1.no}`].updatedAt=10;
 context.renderMockHome();
 assert.deepEqual(marks(q1.no),['ok','ng'],'per-answer timestamp takes precedence over saved timestamp');
@@ -66,7 +66,7 @@ assert.match(subjectOption(subject).textContent,/正答率 —/);
 storage.set(subjectKey,{mode:'exam',answers:Object.fromEntries(subjectQs.map(q=>[q.key,q.key===`1:${q1.no}`?wrong(q,Infinity):correct(q,NaN)]))});
 context.renderMockHome();
 assert.deepEqual(marks(q1.no),['ok','ng']);
-assert.match(subjectOption(subject).textContent,new RegExp(`（${subjectQs.length-1}/${subjectQs.length}）`));
+assert.match(subjectOption(subject).textContent,new RegExp(`正答率 ${Math.round((subjectQs.length-1)/subjectQs.length*100)}%$`));
 assert.doesNotMatch(stats(q1.no),/NaN|Infinity/);
 
 for(const block of [5,6]){
@@ -83,8 +83,8 @@ for(const block of [5,6]){
   storage.set(key,{answers:Object.fromEntries(qs.map(item=>[item.no,correct(item,10)]))});
   context.renderMockHome();
   assert.deepEqual(marks(q.no),['ok','ng']);
-  assert.match(blockButton(block).textContent,new RegExp(`正答率 100%（${qs.length}/${qs.length}）`));
-  assert.match(context.el('mockSummary').textContent,/正答率 100%/);
+  assert.match(blockButton(block).textContent,/正答率 100%$/);
+  assert.match(context.el('mockSummary').textContent,/正答率 100%$/);
 }
 
 context.window.cbtUser={uid:'other'};
