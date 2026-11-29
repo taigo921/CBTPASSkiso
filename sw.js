@@ -1,4 +1,4 @@
-const APP_BUILD='20261129-latest-accuracy';
+const APP_BUILD='20261130-daily-questions';
 const CACHE_NAME='cbtpass-offline-v1';
 const APP_SHELL=[
   './',

@@ -59,14 +59,14 @@
 
 ## 学習分析・学習時間・XP
 
-- 機能: 問題集1・2とCBT ANSWER各巻の現在正答率、苦手分野、回答時間、日別・教材別学習時間、XP、レベル、ランク、連続正解・連続使用。現在正答率は、回答済みの各問題について最新回答だけを1件ずつ集計する。
+- 機能: 問題集1・2とCBT ANSWER各巻の現在正答率、苦手分野、回答時間、日別・教材別学習時間、全教材の日別問題数と教材別累計、XP、レベル、ランク、連続正解・連続使用。現在正答率は、回答済みの各問題について最新回答だけを1件ずつ集計する。
 - Route / 画面: `#stats` とホームのgame card、完了画面。
-- 主なUI: `#studyTimeChart`、`#rankList`、`#slowList`、`#fastList`、`#levelUp`。
+- 主なUI: `#studyTimeChart`（勉強時間の棒と問題数の折れ線を同じ日付軸に表示）、`#rankList`、`#slowList`、`#fastList`、`#levelUp`。
 - state / hooks相当: `statsByBook`、`studyTime`、`game`、`openStats()`、`renderStudyTime()`、`awardXp()`、`rankInfo()`、`levelInfo()`。
 - API / service: `saveStats()`、`saveGame()`、`addStudyTime()`、`cloudSyncSoon()`。
 - DB: LocalStorage `cbt_stats_books_v1`、`cbt_study_time_v1`、`cbt_game_v1`。Firestoreの個人進捗。
 - 関連ファイル: `index.html` のgamification/stats、`scripts/test_rank_progression.cjs`。
-- 他Featureとの依存: Practiceが一次データを生成する。Leaderboardへは集計値だけを提供する。
+- 他Featureとの依存: Practice、辞典・歯科理工、麻布模試の保存済み回答から問題数を集計する。Leaderboardへは集計値だけを提供する。
 
 ## 麻布模試・科目別演習
 

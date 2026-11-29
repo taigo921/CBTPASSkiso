@@ -45,6 +45,7 @@ node scripts/test_question_progress.cjs
 node scripts/test_list_question_stats.cjs
 node scripts/test_list_low_accuracy_sort.cjs
 node scripts/test_current_accuracy.cjs
+node scripts/test_daily_question_counts.cjs
 node scripts/test_reported_question_images.cjs
 node scripts/test_dictionary_practice.cjs
 node scripts/test_dictionary3_practice.cjs
@@ -73,6 +74,7 @@ Firestore権限を変えた場合は、実プロジェクトではなくロー�
 |問題JSON・問題数|JSON parse、UID重複・answer・画像、該当画面。登録は `BOOKS` と `sw.js` も確認|
 |通常演習・進捗|sync、progress preservation、browser two-device|
 |学習ルート|paper progress、route review、study plan load、question progress、sync|
+|学習分析|current accuracy、daily question counts|
 |模試|mock exam、mock subjects|
 |辞典manifest・画像・演習|dictionary practice、dictionary browser、dental materials Forms。原本を再生成する場合、辞典②・③は未解決0件、学校Formsはmanifest記録の未確定3件から増えていないこと|
 |XP・ランク|rank progression、sync|

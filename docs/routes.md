@@ -14,7 +14,7 @@
 |`#studyPlan`|日次学習ルート、calendar、追加学習、本の進捗|Study Route|plan buttons/calendar/paper form|両問題集、shared plan、成績|`renderStudyPlan()` とplan関数群|
 |`#quiz`|通常問題・計画・セクションの共通出題|Practice Session|question/choices/figure/answer/footer|問題、`session`、本別成績|`startSession()`, `renderQuestion()`, `pick()`, `next()`|
 |`#finish`|session結果と問題別review|Practice Session|score、review accordion|`session.records`|`finish()`|
-|`#stats`|学習時間、苦手分野、速度分析|Browse & Analysis|time chart、rank/slow/fast lists|本別成績、学習時間、settings|`openStats()`, `renderStudyTime()`|
+|`#stats`|学習時間、全教材の日別問題数、苦手分野、速度分析|Browse & Analysis|勉強時間の棒と問題数の折れ線を重ねたグラフ、rank/slow/fast lists|本別成績、学習時間、辞典・歯科理工・麻布模試の回答記録、settings|`openStats()`, `renderStudyTime()`|
 |`#list`|全問題を状態で絞り込み、単問開始|Browse & Analysis|`#filterBar`, `#listBody`|問題、本別成績|`openList()`, `renderList()`|
 |`#sectionList`|セクションと出題modeを選択|Browse & Analysis|section mode buttons/list|問題、本別成績、settings|`openSectionList()`, `renderSectionList()`|
 |`#sectionStart`|掲載順modeの開始位置を選択|Browse & Analysis|`#sectionStartBody`|問題、端末内section再開位置|`openSectionStart()`, `startSectionModeSession()`|
