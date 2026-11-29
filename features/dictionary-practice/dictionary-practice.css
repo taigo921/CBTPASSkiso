@@ -9,8 +9,9 @@
 .dictionary-home-card { padding: 16px; }
 .dictionary-home-card h2 { margin: 0 0 6px; font-size: 18px; }
 .dictionary-home-card p { margin: 6px 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
-.dictionary-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
+.dictionary-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
 .dictionary-summary div { padding: 11px 5px; border-radius: 11px; background: #f1f6ff; text-align: center; color: var(--muted); font-size: 10px; }
+#dictionaryAccuracy { font-size: 14px; overflow-wrap: anywhere; }
 .dictionary-summary b { display: block; color: var(--green-d); font-size: 18px; }
 .dictionary-groups { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px; }
 .dictionary-group { border: 1px solid var(--line); border-radius: 11px; background: #fff; padding: 10px; color: var(--green-d); font-weight: 800; cursor: pointer; }

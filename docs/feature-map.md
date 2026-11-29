@@ -70,12 +70,13 @@
 
 ## 麻布模試・科目別演習
 
+- 正答率: 問題一覧はブロック本番と科目別演習の回答を合算し、連問ブロックと科目別の本番形式は全問終了後に反映する。ブロック選択・概要はブロック本番、科目選択は科目別演習を集計する。
 - 機能: 6ブロックの問題画像、回答、連問の前進制御、公式解説、別冊写真、科目横断演習。科目別演習は、各問の確定直後に正誤・公式解説を確認する「1問ずつ答え合わせ」（初期値）と、全問終了後にまとめて確認する「本番形式」を選べる。回答開始後は保存済みのモードを固定し、完了後は前後移動・不正解だけの絞り込みで見直す。
 - Route / 画面: `#mockHome`、`#mockExam`、`#mockSubjectPractice`。
 - 主なUI: `#mockBlockSelector`、`#mockQuestionList`、`#mockExamChoices`、`#mockExamResult`、`#mockSubjectSelect`、`[data-mock-subject-mode]`、`#mockSubjectResult`、`#mockSubjectReviewNav`。
 - state / hooks相当: `selectedMockBlock`、`mockProgress`、`mockSubjectSession`（`mode`、画面内だけの `feedbackKey`、`wrongOnly` を含む）、`renderMockHome()`、`renderMockExam()`、`startMockSubjectPractice()`。
 - API / service: `saveMockProgress()`、`saveMockSubjectPractice()`、画像拡大viewer。
-- DB: ブロック別 `togo_mock_azabu2026_block*_v1_{uid}` は圧縮進捗の `mockExams` として同期し、回答成績をランキング集計へ渡す。科目別 `togo_mock_subject_v1_{uid}_{subject}` は端末のみで、従来の `answers` に `mode` を追加する。`mode` のない回答済み旧データは本番形式として扱う。
+- DB: ブロック別 `togo_mock_azabu2026_block*_v1_{uid}` は圧縮進捗の `mockExams` として同期し、回答成績をランキング集計へ渡す。科目別 `togo_mock_subject_v1_{uid}_{subject}` は端末のみで、`mode` と確定回答ごとの `updatedAt` を持つ。旧回答の時刻は科目保存データの `updatedAt` を使う。`mode` のない回答済み旧データは本番形式として扱う。
 - 関連ファイル: `index.html` のmock部分、`mock-assets/azabu-2026/blocks.js`、`subjects.js`、`photo-pages.js` と画像、`scripts/test_mock_exam.cjs`、`scripts/test_mock_subjects.cjs`。
 - 他Featureとの依存: 通常問題集・通常成績・XPとは分離。Progressはブロック別進捗を同期し、Leaderboardはその公開集計だけを使う。
 
@@ -93,7 +94,7 @@
 ## 歯科理工Forms演習
 
 - 機能: 学校配布の歯科理工Formsで正答確認済みの47問を、CBT辞典とは別のホームタブから解く。単一選択と複数選択を採点し、回答後に正答参照画像を表示する。共用UIで問題別お気に入りと、間違えた問題だけ／お気に入りだけの演習も行う。
-- Route / 画面: ホームの `[data-book="dentalMaterials"]`、共用UIの `#dictionaryHome` と `#dictionaryPractice`。
+- Route / 画面: ホームの `[data-book="dentalMaterials"]`、共用UIの `#dictionaryHome`、`#dictionaryList`、`#dictionaryPractice`。一覧は掲載順・正答率が低い順に切り替えられる。
 - 主なUI: 歯科理工tab、`#dictionaryStart`、`#dictionaryQuestionImage`、`#dictionaryChoices`、`#dictionaryResult`、`#dictionaryExplanationImage`。
 - state / hooks相当: `dentalMaterialsHomeSelected` と、共用viewer内の `SOURCES.dentalMaterials`、manifest、専用progress。
 - API / service: 歯科理工manifestの静的fetch、LocalStorage、共通 `openImageZoom()`、`cloudSyncSoon()`。

@@ -1,4 +1,4 @@
-const APP_BUILD='20261129-versioned-app-assets';
+const APP_BUILD='20261129-material-accuracy';
 const CACHE_NAME='cbtpass-offline-v1';
 const APP_SHELL=[
   './',

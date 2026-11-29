@@ -61,7 +61,7 @@ elements.mockSubjectReviewEmpty.textContent='不正解の問題はありませ�
 ctx.el=id=>elements[id];
 ctx.document={createElement:()=>new FakeElement(),querySelectorAll:()=>[]};
 ctx.window.startScreenTimer=ctx.window.stopScreenTimer=ctx.window.hideScreenTimer=()=>{};
-ctx.showOnly=()=>{};ctx.xmasSleighQuestionShown=()=>{};ctx.setProgress=()=>{};ctx.openImageZoom=()=>{};ctx.safeSet=()=>{};
+ctx.showOnly=()=>{};ctx.xmasSleighQuestionShown=()=>{};ctx.setProgress=()=>{};ctx.openImageZoom=()=>{};let savedPractice;ctx.safeSet=(key,value)=>{savedPractice={key,value:structuredClone(value)};};
 const scrollToCalls=[];ctx.window.cbtUser={uid:'tester'};ctx.window.scrollTo=options=>scrollToCalls.push(options);ctx.setTimeout=callback=>callback();
 function setSession(session){ctx.__session=session;vm.runInContext('mockSubjectSession=__session',ctx);}
 function render(){ctx.renderMockSubjectPractice();}
@@ -69,6 +69,8 @@ function pick(index){elements.mockSubjectChoices.children[index].onclick();}
 
 setSession({subject:'テスト科目',qs:sampleQs,answers:{},mode:'instant',owner:'tester',reviewIndex:0,feedbackKey:null,wrongOnly:false});
 render();pick(0);elements.mockSubjectSubmit.onclick();
+assert.equal(savedPractice.key,ctx.mockSubjectKey('テスト科目'));
+assert.ok(savedPractice.value.answers['1:1'].updatedAt>0,'confirmed answers keep an individual timestamp');
 assert.equal(elements.mockSubjectImage.src,'q1.jpg','instant feedback stays on confirmed question');
 assert.match(elements.mockSubjectResult.textContent,/⭕️ 正解.*あなたの回答：A.*正解：A。1問目の解説/);
 assert.equal(elements.mockSubjectResult.classList.contains('hidden'),false,'instant shows correctness immediately');
@@ -109,5 +111,5 @@ assert.equal(elements.mockSubjectReviewEmpty.classList.contains('hidden'),true,'
 
 assert.match(source,/data-mock-subject-mode="instant"[^>]*>1問ずつ答え合わせ/);
 assert.match(source,/data-mock-subject-mode="exam"[^>]*>本番形式（最後にまとめて）/);
-assert.match(source,/20261129-versioned-app-assets/);
+assert.match(source,/20261129-material-accuracy/);
 console.log('PASS mock subjects: mappings, instant/exam modes, resume, explanations, completed review navigation and wrong-only filtering');

@@ -26,7 +26,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261129-versioned-app-assets">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261129-material-accuracy">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -546,12 +546,14 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
   .litem .lic .cf.anx{color:var(--amber);background:var(--amber-bg);}
   .litem .lic .cf.sure{color:var(--correct);background:var(--correct-bg);}
   .litem .lic .cf.skip{color:var(--wrong);background:var(--wrong-bg);}
-  .litem .lstats{width:100%;display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;padding:5px 0 0 74px;color:var(--muted);font-size:11.5px;line-height:1.45;}
-  .litem .lstats-recent{display:inline-flex;gap:4px;}
-  .litem .lstats-result{font-weight:900;}
-  .litem .lstats-result.ok{color:var(--correct);}
-  .litem .lstats-result.ng{color:var(--wrong);}
-  .litem .lstats-sep{color:var(--line);}
+  .lstats{width:100%;display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;padding:5px 0 0;color:var(--muted);font-size:11.5px;line-height:1.45;}
+  .litem .lstats{padding-left:74px;}
+  #mockQuestionList .lstats{justify-content:center;}
+  .lstats-recent{display:inline-flex;gap:4px;}
+  .lstats-result{font-weight:900;}
+  .lstats-result.ok{color:var(--correct);}
+  .lstats-result.ng{color:var(--wrong);}
+  .lstats-sep{color:var(--line);}
   @media(max-width:350px){.litem .lstats{padding-left:0;}.litem .lstats-sep{display:none;}}
   .litem.resume-point{border-color:var(--green);background:#F1F6FF;box-shadow:0 5px 18px rgba(29,78,216,.13);}
   .resume-tag{flex:none;font-size:11px;font-weight:800;color:#fff;background:var(--green);border-radius:999px;padding:3px 8px;white-space:nowrap;}
@@ -1545,6 +1547,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
           <div><b id="dictionaryAnswered">0</b>解答済み</div>
           <div><b id="dictionaryCorrect">0</b>前回正解</div>
           <div><b id="dictionaryAttempts">0</b>総回答</div>
+          <div><b id="dictionaryAccuracy">—</b>正答率</div>
         </div>
         <div class="sec-h hidden" id="dictionaryFilterLabel">絞り込み</div>
         <div class="dictionary-modes" id="dictionaryModes" role="group" aria-label="出題する問題を選ぶ">
@@ -1816,10 +1819,10 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
         <button type="button" class="fbtn" data-dictionary-mode="all">すべて</button>
         <button type="button" class="fbtn" data-dictionary-mode="wrong">✗ 間違えた問題</button>
         <button type="button" class="fbtn" data-dictionary-mode="fav">★ お気に入り</button>
-        <button type="button" class="fbtn" data-dictionary-mode="A">A</button>
-        <button type="button" class="fbtn" data-dictionary-mode="B">B</button>
-        <button type="button" class="fbtn" data-dictionary-mode="C">C</button>
-        <button type="button" class="fbtn" data-dictionary-mode="ungraded">未評価</button>
+        <button type="button" class="fbtn" data-dictionary-mode="A" data-dictionary-grade-filter>A</button>
+        <button type="button" class="fbtn" data-dictionary-mode="B" data-dictionary-grade-filter>B</button>
+        <button type="button" class="fbtn" data-dictionary-mode="C" data-dictionary-grade-filter>C</button>
+        <button type="button" class="fbtn" data-dictionary-mode="ungraded" data-dictionary-grade-filter>未評価</button>
       </div>
       <div class="list-control-label" id="dictionaryListSortLabel">並び順</div>
       <div class="filterbar" role="group" aria-labelledby="dictionaryListSortLabel">
@@ -2058,10 +2061,10 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20261129-versioned-app-assets"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20261129-versioned-app-assets"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20261129-versioned-app-assets"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20261129-versioned-app-assets"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20261129-material-accuracy"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20261129-material-accuracy"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20261129-material-accuracy"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20261129-material-accuracy"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2142,13 +2145,13 @@ let mockHomeSelected=false,dictionaryHomeSelected=false,dentalMaterialsHomeSelec
 let selectedMockBlock=1;
 function mockQuestions(block=selectedMockBlock){return block===1?AZABU_MOCK_2026_BLOCK1:(window.TOGO_MOCK_BLOCKS?.[block]||[]);}
 function mockPhotoPage(block,no){return window.TOGO_MOCK_PHOTO_PAGES?.[`${block}-${no}`]||'';}
-function mockForwardOnly(){return selectedMockBlock===5||selectedMockBlock===6;}
+function mockForwardOnly(block=selectedMockBlock){return block===5||block===6;}
 function mockFrontier(){const i=mockQuestions().findIndex(q=>!mockProgress.answers[q.no]?.answered);return i<0?mockQuestions().length:i;}
-function mockStorageKey(){return `togo_mock_azabu2026_block${selectedMockBlock}_v1_`+(window.cbtUser?.uid||'local');}
+function mockStorageKey(block=selectedMockBlock){return `togo_mock_azabu2026_block${block}_v1_`+(window.cbtUser?.uid||'local');}
 function loadMockProgress(){
   const saved=safeGet(mockStorageKey())||{};
   mockProgress={index:Number.isInteger(saved.index)?Math.max(0,Math.min(mockQuestions().length-1,saved.index)):0,answers:{}};
-  for(const q of mockQuestions()){const a=saved.answers?.[q.no];if(a&&typeof a.picked==='string'&&a.picked.length===1&&(q.choices||'ABCDE').includes(a.picked))mockProgress.answers[q.no]={picked:a.picked,answered:a.answered===true,updatedAt:+a.updatedAt||0};}
+  for(const q of mockQuestions()){const a=saved.answers?.[q.no];if(mockValidPick(q,a))mockProgress.answers[q.no]={picked:a.picked,answered:a.answered===true,updatedAt:+a.updatedAt||0};}
   mockProgress.updatedAt=+saved.updatedAt||0;
   if(mockForwardOnly())mockProgress.index=mockFrontier();
 }
@@ -2183,13 +2186,49 @@ function mockSubjectSavedMode(saved,answeredCount=0){
 function mockSubjectReviewIndices(session){
   return session.qs.map((q,index)=>({q,index})).filter(({q})=>!session.wrongOnly||session.answers[q.key]?.picked!==q.answer).map(({index})=>index);
 }
+function mockValidPick(q,answer){
+  return typeof answer?.picked==='string'&&answer.picked.length===1&&(q.choices||'ABCDE').includes(answer.picked);
+}
+function mockAnswerTimestamp(value){
+  const timestamp=typeof value==='number'||typeof value==='string'?Number(value):0;
+  return Number.isFinite(timestamp)&&timestamp>0?timestamp:0;
+}
+function mockGradedAttempts(qs,saved,keyFor,requiresCompletion,fallbackTimestamp=0){
+  const answered=qs.filter(q=>{
+    const answer=saved?.answers?.[keyFor(q)];
+    return answer?.answered===true&&mockValidPick(q,answer);
+  });
+  if(requiresCompletion&&answered.length<qs.length)return null;
+  return new Map(answered.map(q=>{
+    const key=keyFor(q),answer=saved.answers[key];
+    return [key,{correct:answer.picked===q.answer,updatedAt:mockAnswerTimestamp(answer.updatedAt)||fallbackTimestamp}];
+  }));
+}
+function mockAccuracyLabel(attempts){
+  return `正答率 ${questionAccuracyText([...attempts.values()].filter(attempt=>attempt.correct).length,attempts.size)}`;
+}
+function mockQuestionStatsHtml(examAttempt,subjectAttempt){
+  const attempts=[examAttempt,subjectAttempt].filter(Boolean).sort((a,b)=>b.updatedAt-a.updatedAt);
+  const correct=attempts.filter(attempt=>attempt.correct).length;
+  return questionStatsHtml(attempts.slice(0,5).map(attempt=>attempt.correct),correct,attempts.length);
+}
 function renderMockSubjectPicker(){
   const select=el('mockSubjectSelect'),selected=select.value;
   const subjects=[...new Set([1,2,3,4,5,6].flatMap(block=>mockQuestions(block).map(q=>mockQuestionSubject(block,q.no))).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja'));
   select.innerHTML='';
   const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='科目を選んでください';select.appendChild(placeholder);
-  for(const subject of subjects){const option=document.createElement('option');option.value=subject;option.textContent=`${subject}（${mockSubjectQuestions(subject).length}問）`;select.appendChild(option);}
+  const visibleAttempts=new Map();
+  for(const subject of subjects){
+    const qs=mockSubjectQuestions(subject),saved=safeGet(mockSubjectKey(subject));
+    const mode=mockSubjectSavedMode(saved,mockSubjectAnsweredCount(qs,saved));
+    const attempts=mockGradedAttempts(qs,saved,q=>q.key,mode==='exam',mockAnswerTimestamp(saved?.updatedAt));
+    for(const [key,attempt] of attempts||[])visibleAttempts.set(key,attempt);
+    const option=document.createElement('option');option.value=subject;
+    option.textContent=`${subject}（${qs.length}問） ・ ${attempts?mockAccuracyLabel(attempts):'正答率 —'}`;
+    select.appendChild(option);
+  }
   select.value=subjects.includes(selected)?selected:'';updateMockSubjectStart();
+  return visibleAttempts;
 }
 function updateMockSubjectStart(){
   const subject=el('mockSubjectSelect').value,qs=mockSubjectQuestions(subject),saved=subject?safeGet(mockSubjectKey(subject)):null;
@@ -2207,7 +2246,13 @@ function startMockSubjectPractice(){
   const subject=el('mockSubjectSelect').value,qs=mockSubjectQuestions(subject);
   if(!qs.length){toast('科目を選んでください');return;}
   const saved=safeGet(mockSubjectKey(subject)),answers={};
-  for(const q of qs){const a=saved?.answers?.[q.key];if(a&&typeof a.picked==='string'&&(q.choices||'ABCDE').includes(a.picked)&&a.picked.length===1)answers[q.key]={picked:a.picked,answered:a.answered===true};}
+  for(const q of qs){
+    const answer=saved?.answers?.[q.key];
+    if(!mockValidPick(q,answer))continue;
+    const record={picked:answer.picked,answered:answer.answered===true};
+    if(record.answered)record.updatedAt=mockAnswerTimestamp(answer.updatedAt)||mockAnswerTimestamp(saved.updatedAt);
+    answers[q.key]=record;
+  }
   const answeredCount=mockSubjectAnsweredCount(qs,{answers});
   mockSubjectSession={subject,qs,answers,mode:mockSubjectSavedMode(saved,answeredCount),owner:window.cbtUser?.uid||'local',reviewIndex:0,feedbackKey:null,wrongOnly:false};
   saveMockSubjectPractice();
@@ -2248,7 +2293,8 @@ function renderMockSubjectPractice(){
     if(showingFeedback){s.feedbackKey=null;if(allAnswered)s.reviewIndex=index;renderMockSubjectPractice();window.scrollTo({top:0,behavior:'smooth'});return;}
     if(!s.answers[q.key]?.picked||s.answers[q.key].answered)return;
     window.stopScreenTimer();
-    s.answers[q.key].answered=true;if(s.mode==='instant')s.feedbackKey=q.key;
+    s.answers[q.key].answered=true;s.answers[q.key].updatedAt=Date.now();
+    if(s.mode==='instant')s.feedbackKey=q.key;
     if(s.mode==='instant'&&typeof xmasAnswerFx==='function')xmasAnswerFx(s.answers[q.key].picked===q.answer,typeof choices.querySelector==='function'?choices.querySelector('.selected'):null);
     saveMockSubjectPractice();renderMockSubjectPractice();
     if(s.mode==='instant')setTimeout(()=>el('mockSubjectResult').scrollIntoView({behavior:'smooth',block:'start'}),60);
@@ -2272,13 +2318,19 @@ function renderMockSubjectPractice(){
 }
 
 function renderMockHome(){
-  renderMockSubjectPicker();
+  const subjectAttempts=renderMockSubjectPicker();
+  loadMockProgress();
+  let selectedAttempts;
   const selector=el('mockBlockSelector');selector.innerHTML='';
   for(let block=1;block<=6;block++){
     const button=document.createElement('button');button.type='button';button.className='mock-choice';
     button.classList.toggle('selected',block===selectedMockBlock);
     button.setAttribute('aria-pressed',String(block===selectedMockBlock));
-    button.textContent=`ブロック${block}　${mockQuestions(block).length}問${block>=5?'（連問）':''}`;
+    const qs=mockQuestions(block),linked=mockForwardOnly(block);
+    const saved=block===selectedMockBlock?mockProgress:safeGet(mockStorageKey(block));
+    const attempts=mockGradedAttempts(qs,saved,q=>q.no,linked);
+    if(block===selectedMockBlock)selectedAttempts=attempts;
+    button.textContent=`ブロック${block}　${qs.length}問${linked?'（連問）':''}${attempts?` ・ ${mockAccuracyLabel(attempts)}`:''}`;
     button.addEventListener('click',()=>{selectedMockBlock=block;mockListFilter='all';renderMockHome();});selector.appendChild(button);
   }
   const ready=mockQuestions().length>0;
@@ -2290,7 +2342,6 @@ function renderMockHome(){
     el('mockBlockNotice').textContent=`ブロック${selectedMockBlock}は準備中です。問題の取り込みが終わると、ここから開始できます。`;
     return;
   }
-  loadMockProgress();
   const qs=mockQuestions(),total=qs.length,linked=mockForwardOnly(),complete=mockFrontier()===total;
   const answered=qs.filter(q=>mockProgress.answers[q.no]?.answered);
   const correct=answered.filter(q=>mockProgress.answers[q.no].picked===q.answer).length;
@@ -2298,7 +2349,7 @@ function renderMockHome(){
   el('mockResumeBtn').disabled=linked&&complete;
   el('mockResumeTitle').textContent=linked&&complete?'全問終了':Object.keys(mockProgress.answers).length?'続きから再開':`ブロック${selectedMockBlock}を始める`;
   el('mockResumeInfo').textContent=linked&&complete?'下の一覧から解説を確認できます':`問${mockProgress.index+1}から ・ 解答済み ${answered.length}/${total}問`;
-  el('mockSummary').textContent=`解答済み ${answered.length}問 ／ 未解答 ${total-answered.length}問`+(!linked||complete?` ／ 正解 ${correct}問`:' ／ 連問：回答確定後は戻れません。正誤・解説は全問終了後に表示します。');
+  el('mockSummary').textContent=`解答済み ${answered.length}問 ／ 未解答 ${total-answered.length}問`+(!linked||complete?` ／ 正解 ${correct}問 ／ ${mockAccuracyLabel(selectedAttempts)}`:' ／ 連問：回答確定後は戻れません。正誤・解説は全問終了後に表示します。');
   document.querySelectorAll('[data-mock-filter]').forEach(b=>b.classList.toggle('on',b.dataset.mockFilter===mockListFilter));
   const list=el('mockQuestionList');list.innerHTML='';
   for(const q of qs){
@@ -2307,6 +2358,9 @@ function renderMockHome(){
     const button=document.createElement('button');button.type='button';button.className='mock-choice';
     if(done&&(!linked||complete))button.classList.add(correct?'correct':'wrong');
     button.textContent=`問${q.no}　${mockQuestionSubject(selectedMockBlock,q.no)}　${done?(linked&&!complete?'確定済み':(correct?'○ 正解':'× 不正解')):(a?'選択中':'未解答')}${linked&&complete?'・解説':''}`;
+    const statsRow=document.createElement('span');
+    statsRow.innerHTML=mockQuestionStatsHtml(selectedAttempts?.get(q.no),subjectAttempts.get(`${selectedMockBlock}:${q.no}`));
+    button.appendChild(statsRow);
     button.disabled=linked&&!complete&&q.no-1!==mockFrontier();
     button.addEventListener('click',()=>linked&&complete?openMockExplanation(q):openMockExam(q.no-1));list.appendChild(button);
   }
@@ -2399,7 +2453,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261129-versioned-app-assets';
+const SERVICE_WORKER_BUILD='20261129-material-accuracy';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -5038,12 +5092,17 @@ function safeQuestionStatCount(value){
   const number=Number(value);
   return Number.isFinite(number)&&number>0?Math.floor(Math.min(number,Number.MAX_SAFE_INTEGER)):0;
 }
+function questionAccuracyText(correct,total){
+  return total?`${Math.round(correct/total*100)}%（${correct}/${total}）`:'—';
+}
+function questionStatsHtml(recent,correct,total){
+  const recentHtml=recent.length?`<span class="lstats-recent">${recent.map(isCorrect=>`<b class="lstats-result ${isCorrect?'ok':'ng'}" aria-label="${isCorrect?'正解':'不正解'}">${isCorrect?'○':'×'}</b>`).join('')}</span>`:'未解答';
+  return `<span class="lstats"><span>直近：${recentHtml}</span><span class="lstats-sep">｜</span><span>正答率 ${questionAccuracyText(correct,total)}</span></span>`;
+}
 function listQuestionStatsHtml(uid,r,rankAttemptsByUid){
   const correct=safeQuestionStatCount(r?.correct),wrong=safeQuestionStatCount(r?.wrong),total=correct+wrong;
   const recent=recentQuestionAttempts(uid,r,5,stats,rankAttemptsByUid).slice().reverse();
-  const recentHtml=recent.length?`<span class="lstats-recent">${recent.map(attempt=>`<b class="lstats-result ${attempt.correct&&!attempt.skip?'ok':'ng'}" aria-label="${attempt.correct&&!attempt.skip?'正解':'不正解'}">${attempt.correct&&!attempt.skip?'○':'×'}</b>`).join('')}</span>`:'未解答';
-  const accuracy=total?`${Math.round(correct/total*100)}%（${correct}/${total}）`:'—';
-  return `<div class="lstats"><span>直近：${recentHtml}</span><span class="lstats-sep">｜</span><span>正答率 ${accuracy}</span></div>`;
+  return questionStatsHtml(recent.map(attempt=>attempt.correct&&!attempt.skip),correct,total);
 }
 function appendListQuestionRow(body,q,rankAttemptsByUid){
   const r=stats.perQ[qkey(q)]||{};

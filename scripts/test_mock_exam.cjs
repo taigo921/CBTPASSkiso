@@ -33,7 +33,8 @@ vm.runInContext(fs.readFileSync(path.join(root,'mock-assets/azabu-2026/blocks.js
 vm.runInContext(fs.readFileSync(path.join(root,'mock-assets/azabu-2026/photo-pages.js'),'utf8'),context);
 const data=source.slice(source.indexOf('const AZABU_MOCK_2026_BLOCK1='),source.indexOf('const DEFAULT_QUESTIONS_BY_BOOK'));
 const logic=source.slice(source.indexOf('function formatMockExamTime('),source.indexOf('function setProgress('));
-vm.runInContext(data+logic+`
+const stats=source.slice(source.indexOf('function questionAccuracyText('),source.indexOf('function listQuestionStatsHtml('));
+vm.runInContext(data+logic+stats+`
 function renderHome(){renderMockHome();}
 check([1,2,3,4,5,6].map(b=>mockQuestions(b).length).join(',')==='60,60,60,60,40,40','all 320 questions');
 selectedMockBlock=1;openMockExam(0);check(!el('mockPhotoZoom').classList.contains('hidden'),'photo-booklet button shown');

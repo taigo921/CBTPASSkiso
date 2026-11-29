@@ -73,7 +73,7 @@ const row=helpers.listRows('all','published',[{sourceId:'001',mock:2,block:3}],{
 })[0];
 assert.deepEqual({...row,recent:[...row.recent]},{
   index:0,sourceId:'001',group:'ブロック3',lastCorrect:false,favorite:true,grade:'B',
-  recent:history.slice(-5),correct:3,total:6
+  recent:history.slice(-5).reverse(),correct:3,total:6
 });
 
 function element(dataset={}){
@@ -91,7 +91,7 @@ function element(dataset={}){
     querySelectorAll(){return children;},
     addEventListener:(name,handler)=>{listeners[name]=handler;},
     click:()=>listeners.click?.(),
-    setAttribute(){},removeAttribute(){},hasAttribute(){return false;}
+    setAttribute(){},removeAttribute(){},hasAttribute(name){return name==='data-dictionary-grade-filter'&&['A','B','C','ungraded'].includes(dataset.dictionaryMode);}
   };
 }
 
@@ -119,8 +119,11 @@ function element(dataset={}){
   const mockData=JSON.parse(fs.readFileSync(path.join(root,'dictionary-assets/mock-exams/manifest.json'),'utf8'));
   const formsData=JSON.parse(fs.readFileSync(path.join(root,'dictionary-assets/dental-materials/manifest.json'),'utf8'));
   let scope='dictionary';
+  let formsResponse;
+  const loadErrors=[];
+  const summaryValues=()=>['Answered','Correct','Attempts','Accuracy'].map(name=>get('dictionary'+name).textContent);
   const runtime={
-    console,
+    console:{...console,error:error=>loadErrors.push(error.message)},
     window:{
       showOnly(id){
         for(const screen of ['dictionaryList','dictionaryPractice','home'])get(screen).classList.toggle('hidden',screen!==id);
@@ -135,6 +138,7 @@ function element(dataset={}){
       readyState:'complete',getElementById:get,createElement:()=>element(),createDocumentFragment:()=>element(),
       querySelector:()=>null,
       querySelectorAll(selector){
+        if(selector==='[data-dictionary-grade-filter]')return [...homeModeButtons,...modeButtons].filter(button=>button.hasAttribute('data-dictionary-grade-filter'));
         if(selector==='[data-dictionary-mode]')return [...homeModeButtons,...modeButtons];
         if(selector==='[data-dictionary-source]')return sourceButtons;
         if(selector==='#dictionaryGrade [data-grade]')return [gradeButton];
@@ -142,8 +146,11 @@ function element(dataset={}){
       }
     },
     localStorage:{getItem:key=>store.get(key),setItem:(key,value)=>store.set(key,value)},
-    fetch:async url=>({ok:true,json:async()=>url.includes('dental-materials')
-      ?formsData:url.includes('mock-exams')?mockData:data})
+    fetch:async url=>{
+      const isForms=url.includes('dental-materials');
+      if(isForms&&formsResponse)return formsResponse;
+      return {ok:true,json:async()=>isForms?formsData:url.includes('mock-exams')?mockData:data};
+    }
   };
   vm.runInNewContext(source,runtime);
   const feature=runtime.window.dictionaryPractice;
@@ -191,14 +198,72 @@ function element(dataset={}){
   modeButtons[modes.indexOf('wrong')].click();
   assert.equal(get('dictionaryListCount').textContent,'0 問（絞り込み中）');
   assert.match(get('dictionaryListBody').markup,/該当する問題がありません。/);
-  get('dictionaryListBack').click();
+  store.set('togo_dictionary2_progress_v1_local',JSON.stringify(saved));
+  await get('dictionaryListBack').click();
   assert.equal(get('dictionaryList').classList.contains('hidden'),true);
-  await feature.renderHome('dentalMaterials');
-  assert.equal(get('dictionaryOpenList').classList.contains('hidden'),true);
-  await feature.openList();
+  assert.deepEqual(summaryValues(),[4,2,5,'60%（3/5）']);
+  sortButtons[orders.indexOf('lowacc')].click();
+  let resolveForms;
+  formsResponse=new Promise(resolve=>{resolveForms=resolve;});
+  scope='dentalMaterials';
+  const loadingForms=feature.renderHome(scope);
+  assert.match(get('dictionaryHomeTitle').textContent,/歯科理工 Forms/);
+  const placeholders=['—','—','—','—'];
+  assert.deepEqual(summaryValues(),placeholders,'the new title immediately clears the previous material summary');
+  resolveForms({ok:false,status:503});
+  await loadingForms;
+  assert.deepEqual(loadErrors,['manifest HTTP 503']);
+  assert.match(get('dictionaryStatus').textContent,/読み込めませんでした/);
+  assert.deepEqual(summaryValues(),placeholders,'a failed manifest load leaves the summary cleared');
+  formsResponse=null;
+  await feature.renderHome(scope);
+  assert.equal(get('dictionaryAccuracy').textContent,'—');
+  const [firstForm,secondForm]=formsData.items;
+  store.set('togo_dental_materials_forms_progress_v1_local',JSON.stringify({
+    index:2,
+    answers:{
+      [firstForm.sourceId]:{lastCorrect:true,attempts:[{correct:false},{correct:true},{correct:'invalid'}]},
+      [secondForm.sourceId]:{lastCorrect:false,attempts:[{correct:false}]}
+    },
+    grades:{[firstForm.sourceId]:{g:'A'}}
+  }));
+  await runtime.window.renderHome();
+  assert.deepEqual(summaryValues(),[2,1,4,'33%（1/3）']);
+  assert.equal(sortButtons[orders.indexOf('published')].classList.contains('on'),true);
+  assert.equal(get('dictionaryStart').textContent,'続きから再開');
+  await get('dictionaryStart').click();
+  assert.equal(get('dictionaryNumber').textContent,formsData.items[2].sourceId,'Forms opens its saved position after switching from low accuracy sort');
+  await get('dictionaryHomeBack').click();
+  assert.equal(get('dictionaryOpenList').classList.contains('hidden'),false);
+  assert.equal(get('dictionaryOpenList').disabled,false);
+  assert.equal(get('dictionarySortControls').classList.contains('hidden'),false);
+  assert.equal(homeModeButtons[modes.indexOf('A')].classList.contains('hidden'),true);
+  assert.equal(modeButtons[modes.indexOf('A')].classList.contains('hidden'),true);
+  const listMarkup=html.slice(html.indexOf('id="dictionaryList"'),html.indexOf('id="dictionaryListBody"'));
+  for(const grade of ['A','B','C','ungraded'])assert.ok(listMarkup.includes(`data-dictionary-mode="${grade}" data-dictionary-grade-filter`));
+  sortButtons[orders.indexOf('published')].click();
+  await get('dictionaryOpenList').click();
+  assert.equal(get('dictionaryList').classList.contains('hidden'),false);
+  assert.match(get('dictionaryListTitle').textContent,/歯科理工 Forms 問題一覧/);
+  assert.equal(get('dictionaryListBack').textContent,'歯科理工へ');
+  const formRows=()=>get('dictionaryListBody').children.filter(item=>item.className==='litem');
+  assert.equal(formRows()[0].querySelector('.lno').textContent,firstForm.sourceId);
+  assert.doesNotMatch(formRows()[0].markup,/class="cf /);
+  sortButtons[orders.indexOf('lowacc')].click();
+  assert.equal(formRows()[0].querySelector('.lno').textContent,secondForm.sourceId);
+  formRows()[0].click();
+  assert.equal(get('dictionaryNumber').textContent,secondForm.sourceId);
+  assert.equal(get('dictionaryHomeBack').textContent,'問題一覧へ');
+  await get('dictionaryHomeBack').click();
+  assert.equal(get('dictionaryList').classList.contains('hidden'),false);
+  await get('dictionaryListBack').click();
   assert.equal(get('dictionaryList').classList.contains('hidden'),true);
   await get('dictionaryStart').click();
   assert.equal(get('dictionaryHomeBack').textContent,'歯科理工へ');
+  await get('dictionaryHomeBack').click();
+  assert.match(get('dictionaryHomeTitle').textContent,/歯科理工/);
+  sortButtons[orders.indexOf('published')].click();
+  scope='dictionary';
 
   function answer(item){
     for(const button of get('dictionaryChoices').children){

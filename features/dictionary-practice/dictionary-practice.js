@@ -27,7 +27,6 @@
   const owner=()=>window.cbtUser?.uid||'local';
   const source=()=>SOURCES[sourceKey];
   const supportsGrades=()=>sourceKey!=='dentalMaterials';
-  const activeSort=()=>supportsGrades()?sortOrder:'published';
   const storeKey=()=>source().prefix+owner();
 
   function normalizeProgress(value){
@@ -130,16 +129,16 @@
     }).map(item=>item.index);
   }
 
-  function listRows(selectedMode,order,items,value){
+  function listRows(selectedMode,order,items,value,showGrades=true){
     return orderedIndices(selectedMode,order,items,value).map(index=>{
-      const {sourceId,mock,block}=items[index];
+      const {sourceId,mock,block,group}=items[index];
       const answer=value?.answers?.[sourceId],attempts=validAttempts(answer);
       const grade=value?.grades?.[sourceId]?.g;
       return {
-        index,sourceId,group:mock?`ブロック${block}`:dictionaryGroup(sourceId),
+        index,sourceId,group:mock?`ブロック${block}`:(group||dictionaryGroup(sourceId)),
         lastCorrect:answer?.lastCorrect,favorite:value?.favorites?.[sourceId]?.on===true,
-        grade:GRADES.includes(grade)?grade:null,
-        recent:attempts.slice(-5).map(attempt=>attempt.correct),
+        grade:showGrades&&GRADES.includes(grade)?grade:null,
+        recent:attempts.slice(-5).reverse().map(attempt=>attempt.correct),
         correct:attempts.filter(attempt=>attempt.correct).length,total:attempts.length
       };
     });
@@ -164,7 +163,7 @@
 
   function renderList(){
     const selectedMode=mode,order=sortOrder;
-    const rows=listRows(selectedMode,order,manifest.items,progress);
+    const rows=listRows(selectedMode,order,manifest.items,progress,supportsGrades());
     const body=$('dictionaryListBody');
     $('dictionaryListCount').textContent=`${rows.length} 問${selectedMode==='all'?'':'（絞り込み中）'}`;
     if(!rows.length){body.innerHTML='<div class="empty">該当する問題がありません。</div>';return;}
@@ -191,13 +190,14 @@
   }
 
   async function openList(){
-    if(!supportsGrades()||window.canUseExtraMaterials?.()===false)return;
+    if(window.canUseExtraMaterials?.()===false)return;
     const requestedKey=sourceKey;
     try{if(!manifest)await loadManifest();}
     catch(error){console.error(error);return;}
     if(sourceKey!==requestedKey||!manifest||window.canUseExtraMaterials?.()===false)return;
     loadProgress();renderHomeMode();
     $('dictionaryListTitle').textContent=`📋 ${source().shortTitle} 問題一覧`;
+    $('dictionaryListBack').textContent=sourceKey==='dentalMaterials'?'歯科理工へ':'辞典ホームへ';
     renderList();
     window.showOnly('dictionaryList');
     $('footer').classList.add('hidden');
@@ -210,7 +210,7 @@
 
   function setSource(next){
     if(!SOURCES[next]||next===sourceKey)return false;
-    sourceKey=next;manifest=null;loadPromise=null;progress=normalizeProgress(null);currentIndex=0;mode='all';sessionMode='all';sessionSort='published';sessionIndices=null;sessionPosition=0;
+    sourceKey=next;manifest=null;loadPromise=null;progress=normalizeProgress(null);currentIndex=0;mode='all';sortOrder='published';sessionMode='all';sessionSort='published';sessionIndices=null;sessionPosition=0;
     return true;
   }
 
@@ -228,7 +228,7 @@
       if(count)count.textContent=(key===mode?selected:filteredIndices(key,manifest.items,progress)).length;
     });
     const start=$('dictionaryStart');
-    const order=activeSort();
+    const order=sortOrder;
     document.querySelectorAll('[data-dictionary-sort]').forEach(button=>{
       const on=button.dataset.dictionarySort===order;
       button.classList.toggle('on',on);button.setAttribute('aria-pressed',String(on));
@@ -257,17 +257,21 @@
     const status=$('dictionaryStatus');
     if(status)status.textContent=`${selected.shortTitle}を読み込み中…`;
     $('dictionaryHomeTitle').textContent=`📚 ${selected.title}`;
+    for(const id of ['dictionaryAnswered','dictionaryCorrect','dictionaryAttempts','dictionaryAccuracy']){
+      $(id).textContent='—';
+    }
     const description=$('dictionaryHomeDescription');
     if(description)description.textContent=scope==='dentalMaterials'
       ?'学校配布の歯科理工Formsを解きます。回答成績はランキングに含まれますが、通常問題集・CBT辞典・学習ルート・XPとは別記録です。'
       :'辞典②・③の問題画像を解き、回答後に公式解説を確認できます。回答成績はランキングに含まれますが、通常問題集・学習ルート・XPとは別記録です。';
     document.querySelector('.dictionary-sources')?.classList.toggle('hidden',scope==='dentalMaterials');
     document.querySelectorAll('[data-dictionary-source]').forEach(button=>button.classList.toggle('on',button.dataset.dictionarySource===sourceKey));
-    for(const id of ['dictionaryFilterLabel','dictionarySortControls'])$(id)?.classList.toggle('hidden',!supportsGrades());
+    $('dictionaryFilterLabel')?.classList.toggle('hidden',!supportsGrades());
+    $('dictionarySortControls')?.classList.remove('hidden');
     document.querySelectorAll('[data-dictionary-grade-filter]').forEach(button=>button.classList.toggle('hidden',!supportsGrades()));
     const listButton=$('dictionaryOpenList');
-    listButton?.classList.toggle('hidden',!supportsGrades());
-    if(listButton)listButton.disabled=!supportsGrades()||!manifest;
+    listButton?.classList.remove('hidden');
+    if(listButton)listButton.disabled=!manifest;
     renderGroupButtons();
     try{
       const loaded=await loadManifest();
@@ -277,11 +281,14 @@
       $('dictionaryAnswered').textContent=sums.answered;
       $('dictionaryCorrect').textContent=sums.correct;
       $('dictionaryAttempts').textContent=sums.attempts;
+      const attempts=Object.values(progress.answers).flatMap(validAttempts);
+      const correct=attempts.filter(attempt=>attempt.correct).length;
+      $('dictionaryAccuracy').textContent=attempts.length?`${Math.round(correct/attempts.length*100)}%（${correct}/${attempts.length}）`:'—';
       const gap=sourceKey==='mock2'?' ／ 原本PDFに存在しない16問は未収録':'';
       const formsGap=sourceKey==='dentalMaterials'?` ／ 原本50問中、正答表示のない${manifest.unresolved.length}問は未収録`:'';
       status.textContent=`原本ID・正答・解説画面を検証済み（全${manifest.count}問）${gap}${formsGap}`;
       renderHomeMode();
-      if(listButton)listButton.disabled=!supportsGrades();
+      if(listButton)listButton.disabled=false;
     }catch(error){
       if(sourceKey!==requestedKey)return;
       console.error(error);status.textContent=`${source().shortTitle}を読み込めませんでした。通信を確認して開き直してください。`;
@@ -292,7 +299,7 @@
   function selectSource(next){if(setSource(next))renderHome('dictionary');}
 
   async function open(index,requestedMode=mode,group){
-    const requestedSource=sourceKey,order=activeSort();
+    const requestedSource=sourceKey,order=sortOrder;
     try{await loadManifest();if(sourceKey!==requestedSource||!manifest)return;loadProgress();}
     catch(error){console.error(error);return;}
     if(!supportsGrades()&&(GRADES.includes(requestedMode)||requestedMode==='ungraded'))requestedMode='all';
@@ -360,7 +367,7 @@
     $('routeBackBtn').classList.add('hidden');
     $('pbarFill').style.width=`${sessionOrdinal()/sessionLength()*100}%`;
     $('dictionaryPracticeTitle').textContent=source().shortTitle;
-    $('dictionaryHomeBack').textContent=sourceKey==='dentalMaterials'?'歯科理工へ':returnToList?'問題一覧へ':'辞典一覧へ';
+    $('dictionaryHomeBack').textContent=returnToList?'問題一覧へ':sourceKey==='dentalMaterials'?'歯科理工へ':'辞典一覧へ';
     $('dictionaryNumber').textContent=item.sourceId;
     $('dictionaryProgress').textContent=sessionMode==='all'?`${sessionOrdinal()} / ${sessionLength()}問`:`${sessionOrdinal()} / ${sessionLength()}問（${modeLabel(sessionMode)}）`;
     renderFavorite();
@@ -469,7 +476,7 @@
   function updateReviewControls(){
     renderHomeMode();
     const list=$('dictionaryList');
-    if(list&&!list.classList.contains('hidden')&&supportsGrades())renderList();
+    if(list&&!list.classList.contains('hidden'))renderList();
   }
 
   function bind(){
@@ -478,7 +485,7 @@
     $('dictionaryStart')?.addEventListener('click',()=>open(undefined,mode));
     document.querySelectorAll('[data-dictionary-source]').forEach(button=>button.addEventListener('click',()=>selectSource(button.dataset.dictionarySource)));
     document.querySelectorAll('[data-dictionary-mode]').forEach(button=>button.addEventListener('click',()=>{if(!supportsGrades()&&button.hasAttribute('data-dictionary-grade-filter'))return;mode=button.dataset.dictionaryMode;updateReviewControls();}));
-    document.querySelectorAll('[data-dictionary-sort]').forEach(button=>button.addEventListener('click',()=>{if(!supportsGrades())return;sortOrder=button.dataset.dictionarySort;updateReviewControls();}));
+    document.querySelectorAll('[data-dictionary-sort]').forEach(button=>button.addEventListener('click',()=>{sortOrder=button.dataset.dictionarySort;updateReviewControls();}));
     document.querySelectorAll('#dictionaryGrade [data-grade]').forEach(button=>button.addEventListener('click',()=>toggleGrade(button.dataset.grade)));
     bindGroupButtons();
     $('dictionaryHomeBack')?.addEventListener('click',returnFromPractice);
