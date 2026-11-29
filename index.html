@@ -26,7 +26,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261130-daily-questions">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261130-study-ranges">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -487,13 +487,13 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
   .stat-sec h3{font-size:15px;font-weight:800;margin:0 0 12px;display:flex;align-items:center;gap:8px;}
   .study-time-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;}
   .study-time-card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:13px 5px;text-align:center;box-shadow:var(--shadow);}
-  .study-time-card b{display:block;color:var(--green);font-size:18px;line-height:1.2;font-variant-numeric:tabular-nums;}
+  .study-time-card b{display:block;color:var(--green);font-size:clamp(12px,3.6vw,18px);line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap;}
   .study-time-card span{display:block;color:var(--muted);font-size:10px;font-weight:700;margin-top:5px;}
   .study-time-panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 12px;box-shadow:var(--shadow);}
-  .study-time-head{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+  .study-time-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px;}
   .study-time-head b{font-size:12px;color:var(--green-d);}
-  .study-time-ranges{display:flex;gap:5px;margin-left:auto;}
-  .study-time-ranges button{border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;padding:5px 9px;font-size:10px;font-weight:800;cursor:pointer;}
+  .study-time-ranges{display:flex;flex-wrap:wrap;gap:5px;margin-left:auto;}
+  .study-time-ranges button{border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;padding:5px 9px;font-size:10px;font-weight:800;white-space:nowrap;cursor:pointer;}
   .study-time-ranges button.on{background:var(--green);border-color:var(--green);color:#fff;}
   .study-chart-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;padding:2px 0 4px;}
   .study-chart{position:relative;height:174px;display:flex;min-width:100%;}
@@ -515,7 +515,6 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
   .study-time-books b{display:block;color:var(--green-d);font-size:13px;font-variant-numeric:tabular-nums;}
   #answerVolumeSelector button span{display:block;margin-top:2px;font-size:10px;color:var(--muted);}
   .study-time-note{margin:8px 2px 0;color:var(--muted);font-size:10px;line-height:1.55;}
-  @media(max-width:390px){.study-time-card b{font-size:15px}}
   .rank{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;box-shadow:var(--shadow);}
   .rank-head{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;margin-bottom:8px;}
   .rank-head .nm{flex:1;}
@@ -1901,8 +1900,8 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
           <div class="study-time-card"><b id="studyQuestionsWeek">0問</b><span>直近7日</span></div>
           <div class="study-time-card"><b id="studyQuestionsTotal">0問</b><span>累計</span></div>
         </div>
-        <div class="study-time-head"><b id="studyTimeChartTitle">直近7日の勉強時間と問題数</b><div class="study-time-ranges"><button type="button" class="on" data-study-range="7">7日</button><button type="button" data-study-range="30">30日</button></div></div>
-        <div class="study-chart-legend"><span><b aria-hidden="true">■</b> 勉強時間（分）</span><span><b class="study-chart-questions" aria-hidden="true">●</b> 解いた問題数（問）</span></div>
+        <div class="study-time-head"><b id="studyTimeChartTitle">直近7日の勉強時間と問題数</b><div class="study-time-ranges"><button type="button" class="on" data-study-range="7" aria-pressed="true">7日</button><button type="button" data-study-range="30" aria-pressed="false">30日</button><button type="button" data-study-range="all" aria-pressed="false">全期間</button><button type="button" data-study-range="week" aria-pressed="false">週ごと</button><button type="button" data-study-range="month" aria-pressed="false">月ごと</button></div></div>
+        <div class="study-chart-legend"><span><b aria-hidden="true">■</b> 勉強時間</span><span><b class="study-chart-questions" aria-hidden="true">●</b> 解いた問題数（問）</span></div>
         <div class="study-chart-scroll"><div class="study-chart" id="studyTimeChart"></div></div>
         <div class="study-time-books" id="studyQuestionsBreakdown">
           <div>問題集1<b id="studyTimeBook1">0分</b><b id="studyQuestions-book1">0問</b></div>
@@ -2083,10 +2082,10 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20261130-daily-questions"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20261130-daily-questions"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20261130-daily-questions"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20261130-daily-questions"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20261130-study-ranges"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20261130-study-ranges"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20261130-study-ranges"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20261130-study-ranges"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2477,7 +2476,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261130-daily-questions';
+const SERVICE_WORKER_BUILD='20261130-study-ranges';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -5071,25 +5070,81 @@ function renderStudyQuestions(today,{days,materials,unassigned}){
   el('studyQuestions-unassigned').textContent=amount(unassigned);
   el('studyQuestionsUnassignedCard').hidden=!unassigned;
 }
-function renderStudyChart(chart,today,keys,timeFor,questionDays){
-  const maxTime=Math.max(1,...keys.map(timeFor));
-  const maxQuestions=Math.max(1,...keys.map(key=>questionDays[key]||0));
-  const isWeek=keys.length===7;
-  const points=keys.map((key,index)=>({
-    x:(index+0.5)/keys.length*100,
-    y:100-(questionDays[key]||0)/maxQuestions*100
+function studyChartWeekStart(day){
+  const weekday=new Date(day+'T12:00:00').getDay();
+  return addPlanDays(day,-((weekday+6)%7));
+}
+function studyChartPeriods(today,range,days,questionDays){
+  const secondsFor=day=>{
+    const seconds=Number(days[day]?.seconds);
+    return Number.isFinite(seconds)&&seconds>0?seconds:0;
+  };
+  const dayPeriod=key=>({key,seconds:secondsFor(key),questions:questionDays[key]||0});
+  if(range===7||range===30)return studyChartDayKeys(today,range).map(dayPeriod);
+
+  const earliest=addPlanDays(today,-399);
+  let first=today;
+  const totalsByKey={};
+  const recordedDays=new Set([...Object.keys(days),...Object.keys(questionDays)]);
+  for(const day of recordedDays){
+    if(day>today||!/^\d{4}-\d{2}-\d{2}$/.test(day)||addPlanDays(day,0)!==day)continue;
+    const {seconds,questions}=dayPeriod(day);
+    if(!seconds&&!questions)continue;
+    if(day<first)first=day<earliest?earliest:day;
+    if(day<earliest)continue;
+    if(range==='week'||range==='month'){
+      const key=range==='week'?studyChartWeekStart(day):day.slice(0,7);
+      const totals=totalsByKey[key]||(totalsByKey[key]={key,seconds:0,questions:0});
+      totals.seconds+=seconds;
+      totals.questions+=questions;
+    }
+  }
+  const periods=[];
+  if(range==='all'){
+    for(let day=first;day<=today;day=addPlanDays(day,1))periods.push(dayPeriod(day));
+  }else if(range==='week'){
+    const currentWeek=studyChartWeekStart(today);
+    for(let key=studyChartWeekStart(first);key<=currentWeek;key=addPlanDays(key,7)){
+      periods.push(totalsByKey[key]||{key,seconds:0,questions:0});
+    }
+  }else{
+    const month=new Date(first.slice(0,7)+'-01T12:00:00');
+    const currentMonth=today.slice(0,7);
+    for(let key=dateKey(month).slice(0,7);key<=currentMonth;key=dateKey(month).slice(0,7)){
+      periods.push(totalsByKey[key]||{key,seconds:0,questions:0});
+      month.setMonth(month.getMonth()+1);
+    }
+  }
+  return periods;
+}
+function renderStudyChart(chart,today,range,periods){
+  const maxTime=periods.reduce((max,{seconds})=>Math.max(max,seconds),1);
+  const maxQuestions=periods.reduce((max,{questions})=>Math.max(max,questions),1);
+  const isSevenDays=range===7,isWeek=range==='week',isMonth=range==='month';
+  const isGrouped=isWeek||isMonth;
+  const currentKey=isWeek?studyChartWeekStart(today):isMonth?today.slice(0,7):today;
+  const currentLabel=isWeek?'今週':isMonth?'今月':'今日';
+  const points=periods.map(({questions},index)=>({
+    x:(index+0.5)/periods.length*100,
+    y:100-questions/maxQuestions*100
   }));
   const line=points.map(({x,y})=>`${x},${y}`).join(' ');
   const dots=points.map(({x,y})=>`<circle cx="${x}%" cy="${y}%" r="3.5"></circle>`).join('');
-  chart.style.minWidth=isWeek?'100%':`${keys.length*41}px`;
-  chart.innerHTML=keys.map(key=>{
-    const seconds=timeFor(key),height=seconds?Math.max(4,seconds/maxTime*100):0;
-    const minutes=seconds&&seconds<60?'&lt;1':Math.round(seconds/60);
-    const questions=questionDays[key]||0;
-    const [,month,day]=key.split('-').map(Number);
-    const label=isWeek?['日','月','火','水','木','金','土'][new Date(key+'T12:00:00').getDay()]:`${month}/${day}`;
-    const detail=`${month}/${day} ${minutes}分・${questions}問`;
-    return `<div class="study-chart-day${key===today?' today':''}" role="img" title="${detail}" aria-label="${detail}"><strong>${minutes}分<small>${questions}問</small></strong><div class="study-chart-bar"><i style="height:${height}%"></i></div><span>${label}${key===today?'<br>今日':''}</span></div>`;
+  chart.style.minWidth=isSevenDays?'100%':`${periods.length*(isGrouped?58:41)}px`;
+  chart.innerHTML=periods.map(({key,seconds,questions})=>{
+    const height=seconds?Math.max(4,seconds/maxTime*100):0;
+    const minutes=seconds&&seconds<60?'&lt;1':isGrouped&&seconds<3600?Math.floor(seconds/60):Math.round(seconds/60);
+    const duration=isGrouped&&seconds>=3600?`${Math.round(seconds/360)/10}時間`:`${minutes}分`;
+    const [year,month,day]=key.split('-').map(Number);
+    let period=isMonth?`${year}/${String(month).padStart(2,'0')}`:range==='all'?`${year}/${month}/${day}`:`${month}/${day}`;
+    if(isWeek){
+      const [,endMonth,endDay]=addPlanDays(key,6).split('-').map(Number);
+      period=`${year}/${month}/${day}〜${endMonth}/${endDay}`;
+    }
+    const label=isMonth?period:isWeek?`${month}/${day}〜`:isSevenDays?['日','月','火','水','木','金','土'][new Date(key+'T12:00:00').getDay()]:`${month}/${day}`;
+    const detail=`${period} ${minutes}分・${questions}問`;
+    const isCurrent=key===currentKey;
+    return `<div class="study-chart-day${isCurrent?' today':''}" role="img" title="${detail}" aria-label="${detail}"><strong>${duration}<small>${questions}問</small></strong><div class="study-chart-bar"><i style="height:${height}%"></i></div><span>${label}${isCurrent?`<br>${currentLabel}`:''}</span></div>`;
   }).join('')+`<svg class="study-chart-line" aria-hidden="true"><svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" overflow="visible"><polyline points="${line}" vector-effect="non-scaling-stroke"></polyline></svg>${dots}</svg>`;
 }
 function renderStudyTime(){
@@ -5100,15 +5155,20 @@ function renderStudyTime(){
   let book1=0,book2=0,answer=0;Object.values(days).forEach(day=>{book1+=+day.book1||0;book2+=+day.book2||0;ANSWER_BOOK_KEYS.forEach(book=>answer+=+day[book]||0);});
   el('studyTimeBook1').textContent=formatStudyDuration(book1);el('studyTimeBook2').textContent=formatStudyDuration(book2);
   el('studyTimeAnswer').textContent=formatStudyDuration(answer);
-  const keys=studyChartDayKeys(today,studyChartRange),valueFor=key=>+days[key]?.seconds||0;
   const questionCounts=dailyQuestionCounts(now);
   const chart=el('studyTimeChart');
-  renderStudyChart(chart,today,keys,valueFor,questionCounts.days);
+  const periods=studyChartPeriods(today,studyChartRange,days,questionCounts.days);
+  renderStudyChart(chart,today,studyChartRange,periods);
   const scroller=chart.parentElement;
-  scroller.scrollLeft=studyChartRange===30?scroller.scrollWidth-scroller.clientWidth:0;
+  scroller.scrollLeft=studyChartRange===7?0:Math.max(0,scroller.scrollWidth-scroller.clientWidth);
   renderStudyQuestions(today,questionCounts);
-  el('studyTimeChartTitle').textContent=`直近${studyChartRange}日の勉強時間と問題数`;
-  document.querySelectorAll('[data-study-range]').forEach(button=>button.classList.toggle('on',+button.dataset.studyRange===studyChartRange));
+  const titlePrefix=studyChartRange==='all'?'全期間の':studyChartRange==='week'?'週ごとの':studyChartRange==='month'?'月ごとの':`直近${studyChartRange}日の`;
+  el('studyTimeChartTitle').textContent=titlePrefix+'勉強時間と問題数';
+  document.querySelectorAll('[data-study-range]').forEach(button=>{
+    const active=button.dataset.studyRange===String(studyChartRange);
+    button.classList.toggle('on',active);
+    button.setAttribute('aria-pressed',String(active));
+  });
 }
 function openStats(){
   showOnly('stats');el('footer').classList.add('hidden');setProgress(0);el('timerChip').classList.remove('show');
@@ -5389,7 +5449,7 @@ el('fileInput').addEventListener('change',e=>{
 document.querySelectorAll('.book-tab').forEach(b=>b.addEventListener('click',()=>switchBook(b.dataset.book)));
 document.querySelectorAll('[data-answer-book]').forEach(button=>button.addEventListener('click',()=>switchBook(button.dataset.answerBook)));
 el('statsBtn').addEventListener('click',openStats);
-document.querySelectorAll('[data-study-range]').forEach(button=>button.addEventListener('click',()=>{studyChartRange=+button.dataset.studyRange||7;renderStudyTime();}));
+document.querySelectorAll('[data-study-range]').forEach(button=>button.addEventListener('click',()=>{studyChartRange=Number(button.dataset.studyRange)||button.dataset.studyRange;renderStudyTime();}));
 el('listBtn').addEventListener('click',openList);
 el('paperProgressPanel').addEventListener('toggle',()=>{if(el('paperProgressPanel').open)loadPaperChoices();});
 el('paperBook').addEventListener('change',loadPaperChoices);
