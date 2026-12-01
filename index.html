@@ -26,7 +26,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261130-study-ranges">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261201-timer-every-question">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1782,7 +1782,6 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
   <section id="mockExam" class="hidden mock-exam">
     <div class="mock-exam-head">
       <div><h1 id="mockExamTitle">2026 9/19 麻布模試</h1><p id="mockExamProgress">問題を準備中</p></div>
-      <div class="mock-exam-clock">経過 <span id="mockExamClock">00:00</span></div>
     </div>
     <div class="mock-exam-card">
       <div class="row-btns"><button class="ghost-btn" id="mockListBtn">問題一覧へ</button><button class="ghost-btn" id="mockPrevBtn">前の問題</button><button class="ghost-btn" id="mockNextBtn">次の問題</button></div>
@@ -2082,10 +2081,10 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20261130-study-ranges"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20261130-study-ranges"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20261130-study-ranges"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20261130-study-ranges"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20261201-timer-every-question"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20261201-timer-every-question"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20261201-timer-every-question"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20261201-timer-every-question"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2476,7 +2475,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261130-study-ranges';
+const SERVICE_WORKER_BUILD='20261201-timer-every-question';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -4253,9 +4252,9 @@ function renderMockExam(){
     });
     choices.appendChild(button);
   });
-  if(mockExamState.clock)clearInterval(mockExamState.clock);
-  const updateClock=()=>el('mockExamClock').textContent=formatMockExamTime((Date.now()-mockExamState.startedAt)/1000);
-  updateClock();mockExamState.clock=setInterval(updateClock,1000);
+  if(mockExamState.clock){clearInterval(mockExamState.clock);mockExamState.clock=null;}
+  if(mockExamState.answered)window.hideScreenTimer();
+  else window.startScreenTimer(`mock:${selectedMockBlock}:${q.no}`);
   if(mockExamState.answered)showMockResult();
   window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -4272,6 +4271,7 @@ function submitMockExam(){
   if(!mockExamState.picked)return;
   if(!mockForwardOnly()&&typeof xmasAnswerFx==='function')xmasAnswerFx(mockExamState.picked===q.answer,[...el('mockExamChoices').querySelectorAll('button')].find(button=>button.classList.contains('selected')));
   mockExamState.answered=true;
+  window.stopScreenTimer();
   saveMockProgress();
   if(mockForwardOnly()){mockExamState.index=mockFrontier();renderMockExam();}
   else showMockResult();
@@ -4286,6 +4286,7 @@ function renderMockExplanationImages(q){
 function openMockExplanation(q){
   if(!mockForwardOnly()||mockFrontier()!==mockQuestions().length)return;
   showOnly('mockExam');el('footer').classList.add('hidden');
+  window.hideScreenTimer();
   for(const id of ['mockExamImage','mockExamChoices','mockExamSubmit','mockExamZoom','mockPrevBtn','mockNextBtn'])el(id).classList.add('hidden');
   el('mockExamTitle').textContent=`2026 9/19 麻布模試：ブロック${selectedMockBlock}の解説`;
   el('mockExamNumber').textContent=`問${q.no} ／ ${mockQuestionSubject(selectedMockBlock,q.no)}`;el('mockExamProgress').textContent='回答は確定済みです。変更はできません。';
@@ -4861,7 +4862,8 @@ function submit(skip){
   });
   el('skipRow').classList.add('hidden');
   el('skipBtn').disabled=true;
-  el('timerChip').classList.remove('show'); clearInterval(timer.iv);
+  // 回答後も解答時間を止めた状態で表示し続ける（模試・辞典と同じ）。
+  clearInterval(timer.iv);el('timerVal').textContent=t.toFixed(1);el('timerChip').classList.add('show');
 
   // 記録
   const r=rec(qkey(q));

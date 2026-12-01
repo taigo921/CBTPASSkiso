@@ -26,7 +26,7 @@ class Element{
  querySelectorAll(){return this.children;}
  click(){if(!this.disabled)this.events.click?.();}
 }
-const elements={},storage={},context={window:{cbtUser:{uid:'test-a'},scrollTo(){}},document:{createElement:()=>new Element(),querySelectorAll:()=>[]},el:id=>elements[id]||(elements[id]=new Element()),safeGet:k=>storage[k]?JSON.parse(storage[k]):null,safeSet:(k,v)=>{storage[k]=JSON.stringify(v);},setInterval:()=>1,clearInterval(){},toast(){},showOnly(){},xmasSleighQuestionShown(){},openImageZoom(){},check,console};
+const elements={},storage={},timerCalls=[],context={window:{cbtUser:{uid:'test-a'},scrollTo(){},startScreenTimer:key=>timerCalls.push('start:'+key),stopScreenTimer:()=>timerCalls.push('stop'),hideScreenTimer:()=>timerCalls.push('hide')},document:{createElement:()=>new Element(),querySelectorAll:()=>[]},el:id=>elements[id]||(elements[id]=new Element()),safeGet:k=>storage[k]?JSON.parse(storage[k]):null,safeSet:(k,v)=>{storage[k]=JSON.stringify(v);},setInterval:()=>1,clearInterval(){},toast(){},showOnly(){},xmasSleighQuestionShown(){},openImageZoom(){},check,console};
 vm.createContext(context);
 context.cloudSyncSoon=()=>{};
 vm.runInContext(fs.readFileSync(path.join(root,'mock-assets/azabu-2026/blocks.js'),'utf8'),context);
@@ -99,4 +99,9 @@ for(const record of cropManifest.questions){
  check(record.crop[1]<record.crop[3]&&record.crop[3]-record.crop[1]===record.height,`block 1 question-only boundary ${record.question}`);
  check(fs.existsSync(path.join(root,`mock-assets/azabu-2026/block1/pages/page-${String(record.sourcePage).padStart(3,'0')}.jpg`)),`block 1 source page ${record.question}`);
 }
+// Every unanswered mock question shows the shared header timer; answering stops it at the answer time.
+check(timerCalls.includes('start:mock:1:1'),'unanswered mock question starts the header timer');
+check(timerCalls.some((call,i)=>call==='stop'&&timerCalls.slice(0,i).some(c=>c.startsWith('start:mock:'))),'answering a mock question stops the header timer');
+check(!source.includes('id="mockExamClock"'),'the separate in-page mock clock is replaced by the header timer');
+check(/clearInterval\(timer\.iv\);el\('timerVal'\)\.textContent=t\.toFixed\(1\);el\('timerChip'\)\.classList\.add\('show'\)/.test(source),'normal questions keep the stopped answer time visible after answering');
 console.log(`PASS: ${checks} checks; JavaScript syntax, 320 question counts, block/user isolation, save/resume, 80 linked confirmations, navigation locks, choices, and assets.`);

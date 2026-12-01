@@ -1,4 +1,4 @@
-const APP_BUILD='20261130-study-ranges';
+const APP_BUILD='20261201-timer-every-question';
 const CACHE_NAME='cbtpass-offline-v1';
 const APP_SHELL=[
   './',
