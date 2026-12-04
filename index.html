@@ -4681,7 +4681,8 @@ function resumeSession(savedOverride=null){
 let answered=false, picked=null, choiceCanonicalToDisplay={};
 function shuffledChoices(q){
   const displayKeys=Object.keys(q.choices);
-  const canonicalKeys=shuffle(displayKeys.slice());
+  // 画像付きの問題は画像内に選択肢記号(A〜E)が写っていることがあるため、並べ替えずに原本の順で出す
+  const canonicalKeys=q.has_image?displayKeys.slice():shuffle(displayKeys.slice());
   choiceCanonicalToDisplay={};
   return canonicalKeys.map((canonicalKey,index)=>{
     const displayKey=displayKeys[index];
