@@ -13,6 +13,41 @@ assert.match(html,/updateStudyPlan\(qkey\(q\),correct\);\n  window\.cbtPush\?\.s
 assert.match(html,/window\.cbtPush\?\.onLogin\?\.\(\);/);
 assert.match(html,/window\.cbtPush\?\.beforeLogout\?\.\(\)/);
 
+// First-run suggestion: shown once after login, again 3 days after "あとで", never once enabled/denied.
+const promptStart=html.indexOf('const PUSH_PROMPT_KEY'),promptEnd=html.indexOf('window.cbtPush = {');
+assert.ok(promptStart>0&&promptEnd>promptStart);
+const promptCode=html.slice(promptStart,promptEnd);
+const modal={shown:false,classList:{add(){modal.shown=true;},remove(){modal.shown=false;}}};
+const nodes={pushPromptModal:modal,pushPromptText:{textContent:''},pushPromptYes:{textContent:''},pushPromptLater:{textContent:'',hidden:false}};
+const store={},toasts=[],enabled=[];
+const pctx={PUSH_VAPID_KEY:'key',auth:{currentUser:{uid:'u'}},apple:false,standalone:true,permission:'default',enabledHere:false,now:1_000_000,
+  document:{getElementById:id=>nodes[id],querySelector:()=>null},
+  localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=String(v);}},
+  toast:m=>toasts.push(m)};
+pctx.Date={now:()=>pctx.now};
+vm.createContext(pctx);
+vm.runInContext(`
+  function pushIsAppleMobile(){return apple;}
+  function pushStandalone(){return standalone;}
+  function pushBrowserReady(){return true;}
+  function pushEnabledHere(){return enabledHere;}
+  var Notification={get permission(){return permission;}};
+  function enablePush(){enabledCalls.push(1);}
+  ${promptCode}`,Object.assign(pctx,{enabledCalls:enabled}));
+const run=()=>vm.runInContext('maybePromptPush()',pctx);
+run();assert.equal(modal.shown,true,'first login shows the suggestion');
+nodes.pushPromptLater.onclick();assert.equal(modal.shown,false);assert.equal(toasts.length,1);
+pctx.now+=3*24*3600*1000-1;run();assert.equal(modal.shown,false,'not again within 3 days');
+pctx.now+=2;run();assert.equal(modal.shown,true,'again after 3 days');
+nodes.pushPromptYes.onclick();assert.equal(enabled.length,1,'"オンにする" asks for permission from the tap');
+pctx.now+=4*24*3600*1000;pctx.enabledHere=true;pctx.permission='granted';run();assert.equal(modal.shown,false,'never once enabled');
+pctx.enabledHere=false;pctx.permission='denied';run();assert.equal(modal.shown,false,'never once denied');
+// Safari (not on the home screen): one install hint only.
+for(const k of Object.keys(store))delete store[k];
+pctx.apple=true;pctx.standalone=false;pctx.permission='default';run();
+assert.equal(modal.shown,true);assert.match(nodes.pushPromptText.textContent,/ホーム画面に追加/);assert.equal(nodes.pushPromptLater.hidden,true);
+nodes.pushPromptYes.onclick();run();assert.equal(modal.shown,false,'install hint only once');
+
 // pushPlanStatus: done flag and day-off list come from the shared route.
 const start=html.indexOf('function pushPlanStatus(){'),end=html.indexOf('window.cbtPushPlanStatus=pushPlanStatus;');
 const ctx={plan:null,today:'2026-12-05'};vm.createContext(ctx);

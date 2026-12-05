@@ -90,6 +90,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
   .modal .uname-err{color:#d8453b;min-height:16px;margin:0 0 8px;font-size:12px;}
   .modal button{width:100%;background:#1D4ED8;color:#fff;border:none;padding:13px;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;}
   .modal button:disabled{opacity:.5;}
+  .modal button.modal-sub-btn{background:transparent;color:#52647F;margin-top:8px;font-weight:600;}
   .avatar-crop-modal{max-width:380px;text-align:center;}
   .avatar-crop-frame{position:relative;width:min(72vw,280px);aspect-ratio:1;margin:14px auto;border-radius:50%;overflow:hidden;background:#E2EAF6;box-shadow:0 0 0 4px #fff,0 0 0 7px var(--green);touch-action:none;cursor:grab;}
   .avatar-crop-frame.dragging{cursor:grabbing;}
@@ -1477,6 +1478,16 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
     <input id="unameInput" maxlength="16" placeholder="例：たいご" autocomplete="off">
     <p class="uname-err" id="unameErr"></p>
     <button id="unameSave">決定</button>
+  </div>
+</div>
+
+<!-- ▼ 毎日の通知のおすすめ（初回・「あとで」から3日後に1回） -->
+<div id="pushPromptModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pushPromptTitle">
+  <div class="modal">
+    <h3 id="pushPromptTitle">🔔 毎日の通知をオンにしよう</h3>
+    <p id="pushPromptText">朝8時と、ノルマが終わってない日の夜9時にお知らせするよ。</p>
+    <button id="pushPromptYes">オンにする</button>
+    <button id="pushPromptLater" class="modal-sub-btn">あとで</button>
   </div>
 </div>
 
@@ -7240,6 +7251,35 @@ initXmasThemeRuntime();
     try{localStorage.removeItem(PUSH_ENABLED_KEY);localStorage.removeItem(PUSH_STATUS_SENT_KEY);}catch(_){}
     renderPushStatus();
   }
+  const PUSH_PROMPT_KEY = 'cbt_push_prompt_v1';
+  const PUSH_PROMPT_LATER_MS = 3*24*60*60*1000;
+  function pushPromptState(){try{return JSON.parse(localStorage.getItem(PUSH_PROMPT_KEY)||'{}')||{};}catch(_){return {};}}
+  function savePushPromptState(state){try{localStorage.setItem(PUSH_PROMPT_KEY,JSON.stringify(state));}catch(_){}}
+  function closePushPrompt(){document.getElementById('pushPromptModal')?.classList.remove('show');}
+  // ログイン直後に1回だけ勧める。許可の確認はタップ中にしか出せないので、ボタンから enablePush を呼ぶ。
+  function maybePromptPush(){
+    const modal=document.getElementById('pushPromptModal');
+    if(!modal || !PUSH_VAPID_KEY || !auth.currentUser)return;
+    if(document.querySelector('.modal-backdrop.show,#guideViewer:not(.hidden),#imageZoomViewer:not(.hidden),#schoolGate:not([hidden])'))return;
+    const state=pushPromptState(),installNeeded=pushIsAppleMobile() && !pushStandalone();
+    const text=document.getElementById('pushPromptText'),yes=document.getElementById('pushPromptYes'),later=document.getElementById('pushPromptLater');
+    if(installNeeded){
+      // Safariで開いている人には、ホーム画面への追加を1回だけ案内する（ホーム画面版は保存領域が別なので、そちらで改めて勧める）。
+      if(state.installShown)return;
+      text.textContent='Safariの共有ボタン（□↑）→「ホーム画面に追加」をして、ホーム画面のtoGOから開くと、朝8時と夜9時に通知が届くよ。';
+      yes.textContent='わかった';later.hidden=true;
+      yes.onclick=()=>{savePushPromptState({...state,installShown:true});closePushPrompt();};
+      modal.classList.add('show');return;
+    }
+    if(!pushBrowserReady() || Notification.permission==='denied')return;
+    if(pushEnabledHere() && Notification.permission==='granted')return;
+    if((+state.nextAt||0)>Date.now())return;
+    text.textContent='朝8時と、ノルマが終わってない日の夜9時にお知らせするよ。';
+    yes.textContent='オンにする';later.hidden=false;
+    yes.onclick=()=>{savePushPromptState({...state,nextAt:Date.now()+PUSH_PROMPT_LATER_MS});closePushPrompt();enablePush();};
+    later.onclick=()=>{savePushPromptState({...state,nextAt:Date.now()+PUSH_PROMPT_LATER_MS});closePushPrompt();toast('3日後にもう一度お知らせします');};
+    modal.classList.add('show');
+  }
   window.cbtPush = {
     statusChanged(){
       clearTimeout(pushState.statusTimer);
@@ -7247,6 +7287,7 @@ initXmasThemeRuntime();
     },
     async onLogin(){
       renderPushStatus();
+      setTimeout(maybePromptPush,1500);
       if(!PUSH_VAPID_KEY || !pushEnabledHere() || !pushBrowserReady() || Notification.permission!=='granted')return;
       // トークンは端末側で更新されることがあるので、開くたびに登録し直す。
       try{await savePushDevice(await pushToken());await writePushStatus();}catch(error){console.warn('push refresh error',error);}
