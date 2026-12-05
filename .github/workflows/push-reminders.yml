@@ -1,0 +1,65 @@
+name: Daily reminders
+on:
+  schedule:
+    - cron: '55 22 * * *'  # 07:55 JST morning reminder (GitHub may start a few minutes late)
+    - cron: '55 11 * * *'  # 20:55 JST evening reminder for unfinished routes
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: morning = everyone, evening = unfinished routes only
+        type: choice
+        options: [morning, evening]
+        default: morning
+      dry_run:
+        description: Count targets without sending
+        type: boolean
+        default: true
+permissions:
+  contents: read
+concurrency:
+  group: push-reminders
+  cancel-in-progress: false
+jobs:
+  send:
+    if: github.repository == 'taigo921/CBTPASSkiso' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Decide what to send
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          INPUT_KIND: ${{ inputs.kind }}
+          INPUT_DRY: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          # Until the Web Push key is in the app nobody can be registered, so do nothing.
+          if grep -q "const PUSH_VAPID_KEY = '';" index.html; then echo "ready=false" >> "$GITHUB_OUTPUT"; echo "Web Push key not set yet"; exit 0; fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = schedule ]; then
+            if [ "$SCHEDULE" = '55 22 * * *' ]; then kind=morning; else kind=evening; fi
+            echo "args=$kind" >> "$GITHUB_OUTPUT"
+          else
+            args="$INPUT_KIND --ignore-hour"
+            if [ "$INPUT_DRY" = true ]; then args="$args --dry-run"; fi
+            echo "args=$args" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: google-github-actions/auth@v2
+        if: steps.plan.outputs.ready == 'true'
+        with:
+          workload_identity_provider: projects/1081031054072/locations/global/workloadIdentityPools/cbtpass-github/providers/reminders-1283596898
+          service_account: cbtpass-reminder-sender@cbtpass-a680e.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v2
+        if: steps.plan.outputs.ready == 'true'
+      - name: Send reminders
+        if: steps.plan.outputs.ready == 'true'
+        env:
+          ARGS: ${{ steps.plan.outputs.args }}
+        run: python3 scripts/cloud/send_reminders.py $ARGS

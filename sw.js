@@ -1,4 +1,4 @@
-const APP_BUILD='20261201-timer-every-question';
+const APP_BUILD='20261205-daily-reminders';
 const CACHE_NAME='cbtpass-offline-v1';
 const APP_SHELL=[
   './',
@@ -24,7 +24,8 @@ const UPDATED_DATA_FILES=[
 const FIREBASE_SDKS=[
   'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js',
   'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js',
-  'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js'
+  'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js',
+  'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js'
 ];
 
 async function putIfCacheable(cache,request,response){
@@ -111,5 +112,37 @@ self.addEventListener('fetch',event=>{
       return cached;
     }
     return putIfCacheable(cache,request,await fetch(request,refreshOptions));
+  })());
+});
+
+// 毎日の通知（GitHub ActionsからFirebase Cloud Messaging経由で届く）。
+// iPhoneは届いた通知を必ず表示しないと通知権限を失うため、内容が読めなくても既定の文面で表示する。
+function reminderFromPush(event){
+  let payload={};
+  try{payload=event.data?event.data.json():{};}catch(_){payload={};}
+  const data=payload.data||{},notification=payload.notification||{};
+  return {
+    title:String(data.title||notification.title||'toGO'),
+    body:String(data.body||notification.body||'今日の学習を始めよう'),
+    url:String(data.url||'./'),
+    tag:String(data.tag||'togo-reminder')
+  };
+}
+self.addEventListener('push',event=>{
+  const reminder=reminderFromPush(event);
+  event.waitUntil(self.registration.showNotification(reminder.title,{
+    body:reminder.body,tag:reminder.tag,icon:'./icon-192.png',badge:'./icon-192.png',data:{url:reminder.url}
+  }));
+});
+self.addEventListener('notificationclick',event=>{
+  event.notification.close();
+  const target=new URL(event.notification.data?.url||'./',self.registration.scope);
+  if(target.origin!==self.location.origin)return;
+  event.waitUntil((async()=>{
+    const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    for(const client of windows){
+      if(new URL(client.url).origin===target.origin&&'focus' in client)return client.focus();
+    }
+    return self.clients.openWindow(target.href);
   })());
 });

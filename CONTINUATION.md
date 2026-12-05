@@ -24,6 +24,7 @@
 
 ## 現在の作業
 
+- 毎日の通知（課金なし・Sparkのまま）：朝7:55 UTC+9起動＝登録端末全員、夜20:55起動＝ルート有効かつ今日の必須課題が未完了の人だけ。送信は `.github/workflows/push-reminders.yml` → `scripts/cloud/send_reminders.py`（FCM HTTP v1、鍵なしWIF）。端末登録 `pushDevices/{token SHA先頭40}`、判定用 `pushStatus/{uid}`（date/active/done/restDates）。`PUSH_VAPID_KEY` が空の間はボタン非表示・送信もスキップ。有効化手順：①Firebaseでウェブプッシュ鍵ペアを作り公開鍵を `PUSH_VAPID_KEY` へ ②Cloud Shellで `scripts/cloud/setup_push_reminders.sh` ③Firebase rules workflowで `firestore.rules` を公開。
 - 全問題でヘッダーの ⏱ タイマーを表示。通常演習は回答後も止まった解答時間を表示し続ける（以前は回答で消えていた）。麻布模試は画面内の「経過」時計をやめ、科目別演習・辞典と同じヘッダータイマー（未回答で開始、回答で停止、回答済みは非表示）に統一。build ID `20261201-timer-every-question`。
 
 - 追加教材「CBT ANSWER」4巻（`answer1`〜`answer4`）のアプリ側対応を実装。単一のANSWERタブから4巻を選び、通常問題集と同じ一覧・演習・解説・お気に入り・分析・同期・XP・ランキングを使う。空の巻は「準備中」で無効、最後の巻を端末保存する。管理者／追加教材許可ユーザーだけ利用でき、権限喪失時は問題集1へ戻る。学習ルート・今日の課題・総復習・間違い直し・本の進捗には含めない。問題JSONは別作業のため未登録で、`data/` は変更していない。build IDは `20261111-answer-books`。コミット、push、公開は未実施。

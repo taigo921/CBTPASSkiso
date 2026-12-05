@@ -60,6 +60,9 @@ jobs:
           node scripts/test_dental_materials_forms.cjs
           node scripts/test_dictionary_review_modes.cjs
           node scripts/test_rank_progression.cjs
+          node scripts/test_push_client.cjs
+          PYTHONDONTWRITEBYTECODE=1 python3 -I scripts/test_send_reminders.py
+          bash -n scripts/cloud/setup_push_reminders.sh
           git diff --check
           python3 - <<'PY'
           import json, pathlib
@@ -110,4 +113,4 @@ jobs:
           extra_rules_test=""
           if [ -f "$GITHUB_WORKSPACE/scripts/test_school_rules.cjs" ]; then extra_rules_test=" && node $GITHUB_WORKSPACE/scripts/test_school_rules.cjs"; fi
           cd "$RUNNER_TEMP/firestore-run"
-          "$RUNNER_TEMP/access-tools/node_modules/.bin/firebase" emulators:exec --only firestore --project demo-cbtpass-access --config firebase.json "node $GITHUB_WORKSPACE/scripts/test_access_rules.cjs && node $GITHUB_WORKSPACE/scripts/test_leaderboard_rules.cjs$extra_rules_test"
+          "$RUNNER_TEMP/access-tools/node_modules/.bin/firebase" emulators:exec --only firestore --project demo-cbtpass-access --config firebase.json "node $GITHUB_WORKSPACE/scripts/test_access_rules.cjs && node $GITHUB_WORKSPACE/scripts/test_leaderboard_rules.cjs && node $GITHUB_WORKSPACE/scripts/test_push_rules.cjs$extra_rules_test"

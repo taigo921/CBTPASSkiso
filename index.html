@@ -23,15 +23,17 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="toGO">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261201-timer-every-question">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261205-daily-reminders">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
   /* ▼ ログイン関所 */
@@ -1647,6 +1649,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
       <button class="mode" id="listBtn"><div class="ic">📋</div><div class="t"><b>問題一覧から選ぶ</b><span>状態を見ながら1問ずつ解く</span></div><div class="arr">›</div></button>
       <button class="mode" id="statsBtn"><div class="ic">📊</div><div class="t"><b>学習分析・勉強時間</b><span id="studyTimeHome">今日の勉強時間 0分</span></div><div class="arr">›</div></button>
       <button class="mode hidden" id="accessAdminBtn"><div class="ic">🔒</div><div class="t"><b>ユーザーのアクセス管理</b><span>管理者専用・アクセス停止／休止解除・追加教材の許可</span></div><div class="arr">›</div></button>
+      <button class="mode hidden" id="pushBtn"><div class="ic">🔔</div><div class="t"><b>毎日の通知</b><span id="pushStatus">朝8時と夜9時にお知らせ</span></div><div class="arr">›</div></button>
       <button class="mode hidden" id="rankBtn"><div class="ic">🏆</div><div class="t"><b>みんなのランキング</b><span>全教材の合計成績・レベルを比較</span></div><div class="arr">›</div></button>
     </div>
     <div class="offline-status pending" id="offlineStatus" aria-live="polite">📥 オフライン準備を確認中…</div>
@@ -2081,10 +2084,10 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20261201-timer-every-question"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20261201-timer-every-question"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20261201-timer-every-question"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20261201-timer-every-question"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20261205-daily-reminders"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20261205-daily-reminders"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20261205-daily-reminders"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20261205-daily-reminders"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2475,7 +2478,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261201-timer-every-question';
+const SERVICE_WORKER_BUILD='20261205-daily-reminders';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -3884,7 +3887,17 @@ function renderStudyPlan(){
   const rows=planUpcomingRows(s),upcoming=el('planUpcoming');
   upcoming.innerHTML=rows.length?rows.map(row=>`<button type="button" class="plan-upcoming${row.key===s.today?' today':''}" data-plan-date="${row.key}"><time>${formatPlanDate(row.key)}</time><span>${row.augustPrep?'8月軽め ・ ':(row.light?'軽め（'+escapeHtml(row.reason)+'）・ ':(row.highLoad?'多め ・ ':''))}復習 ${row.review}問 ＋ 新規 ${row.fresh}問</span><b>${row.review+row.fresh}問</b><i>›</i></button>`).join(''):'<div class="empty">仕上げ目標日までの勉強可能日がありません。</div>';
   renderPlanCalendar(s.p);
+  window.cbtPush?.statusChanged?.();
 }
+/* 夜の通知用：今日の必須課題が終わったか、今後の休み日をクラウドへ伝える（問題の中身は送らない） */
+function pushPlanStatus(){
+  const p=planFor(),today=dateKey(),assignment=p.active?p.assignments?.[today]:null;
+  const done=!!assignment&&(!!assignment.done||planAssignmentProgress(assignment).done);
+  const restDates=[];
+  for(let i=0;i<14;i++){const key=addPlanDays(today,i);if(!isPlanStudyDay(key,p))restDates.push(key);}
+  return {date:today,active:!!p.active,done,restDates};
+}
+window.cbtPushPlanStatus=pushPlanStatus;
 function openStudyPlan(){
   el('footer').classList.add('hidden');el('timerChip').classList.remove('show');setProgress(0);
   if(!planFor().active)rebuildStudyPlan();
@@ -4883,6 +4896,7 @@ function submit(skip){
   r.history=r.history.slice(-20);
   updateQuestionCorrectStreak(r,correct,previousQuestionStreak);
   if(planBookForUid(qkey(q))&&planFor().active)updateStudyPlan(qkey(q),correct);
+  window.cbtPush?.statusChanged?.();
   if(session.mode==='plan'){
     const progress=markPlanAssignment(qkey(q));
     const assignment=!session.extra?planFor().assignments[session.assignmentDate||dateKey()]:null;
@@ -6536,7 +6550,8 @@ initXmasThemeRuntime();
   window.cbtUser = null;
   window.cbtLogout = function(){
     try{ if(window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); }catch(e){}
-    auth.signOut().finally(()=>location.reload());
+    // この端末へ前のユーザー宛ての通知が届き続けないよう、ログアウト前に端末登録を消す。
+    Promise.resolve(window.cbtPush?.beforeLogout?.()).catch(()=>{}).finally(()=>auth.signOut().finally(()=>location.reload()));
   };
 
   async function emailPasswordLogin(){
@@ -7132,8 +7147,117 @@ initXmasThemeRuntime();
       try{ if(cloudData && window.cbtMergeCloud) window.cbtMergeCloud(cloudData); }
       catch(error){console.warn('initial cloud merge error',error);setCloudSyncState('unavailable',{error:String(error?.message||'merge failed')});}
       window.cbtSyncNow();
+      window.cbtPush?.onLogin?.();
     });
   }
+  // ===== 毎日の通知（朝8時＝全員／夜9時＝今日の課題が未完了の人） =====
+  // 送信はGitHub Actions（scripts/cloud/send_reminders.py）が行う。ここは端末の登録と課題状況の保存だけ。
+  // Firebaseコンソール → プロジェクトの設定 → Cloud Messaging → ウェブプッシュ証明書の「鍵ペア」（公開鍵なのでコードに書いてよい）
+  const PUSH_VAPID_KEY = '';
+  const PUSH_ENABLED_KEY = 'cbt_push_enabled_v1';
+  const PUSH_STATUS_SENT_KEY = 'cbt_push_status_sent_v1';
+  const pushState = {deviceId:'', statusTimer:0};
+  function pushStandalone(){
+    return window.navigator.standalone===true || !!window.matchMedia?.('(display-mode: standalone)').matches;
+  }
+  function pushIsAppleMobile(){
+    return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+  }
+  function pushBrowserReady(){
+    return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  }
+  function pushLabel(text){const target=document.getElementById('pushStatus');if(target)target.textContent=text;}
+  function pushEnabledHere(){
+    try{return localStorage.getItem(PUSH_ENABLED_KEY)===auth.currentUser?.uid;}catch(_){return false;}
+  }
+  function renderPushStatus(){
+    // 鍵を設定するまではボタンごと隠す（ルール公開・送信側の準備が終わってから出す）。
+    document.getElementById('pushBtn')?.classList.toggle('hidden',!PUSH_VAPID_KEY);
+    if(!PUSH_VAPID_KEY)return;
+    if(pushIsAppleMobile() && !pushStandalone()){pushLabel('ホーム画面に追加したアプリから設定できます');return;}
+    if(!pushBrowserReady()){pushLabel('この端末・ブラウザは通知に対応していません');return;}
+    if(Notification.permission==='denied'){pushLabel('通知がオフです（端末の設定で許可してください）');return;}
+    pushLabel(pushEnabledHere() && Notification.permission==='granted'?'オン：朝8時と夜9時（未完了の日だけ）':'オフ：タップしてオンにする');
+  }
+  async function pushToken(){
+    if(!(await firebase.messaging.isSupported()))throw Error('この端末は通知に対応していません');
+    const registration=await navigator.serviceWorker.ready;
+    const token=await firebase.messaging().getToken({vapidKey:PUSH_VAPID_KEY, serviceWorkerRegistration:registration});
+    if(!token)throw Error('通知の登録に失敗しました');
+    return token;
+  }
+  async function savePushDevice(token){
+    const user=auth.currentUser;if(!user)throw Error('ログインしてください');
+    const deviceId=(await sha256(token)).slice(0,40);
+    await db.collection('pushDevices').doc(deviceId).set({
+      uid:user.uid, token, platform:pushIsAppleMobile()?'ios':'web',
+      updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+    });
+    pushState.deviceId=deviceId;
+    try{localStorage.setItem(PUSH_ENABLED_KEY,user.uid);}catch(_){}
+  }
+  async function writePushStatus(force=false){
+    const user=auth.currentUser;
+    if(!user || !pushEnabledHere() || typeof window.cbtPushPlanStatus!=='function')return;
+    const status=window.cbtPushPlanStatus();
+    const fingerprint=user.uid+'|'+JSON.stringify(status);
+    let previous='';try{previous=localStorage.getItem(PUSH_STATUS_SENT_KEY)||'';}catch(_){}
+    if(!force && previous===fingerprint)return;
+    await db.collection('pushStatus').doc(user.uid).set({...status, updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    try{localStorage.setItem(PUSH_STATUS_SENT_KEY,fingerprint);}catch(_){}
+  }
+  async function enablePush(){
+    if(!PUSH_VAPID_KEY){toast('通知はもうすぐ使えるようになります');return;}
+    if(pushIsAppleMobile() && !pushStandalone()){
+      alert('iPhone・iPadで通知を受け取るには、Safariの共有ボタン →「ホーム画面に追加」をして、ホーム画面のtoGOアイコンから開いてください。');return;
+    }
+    if(!pushBrowserReady()){toast('この端末・ブラウザは通知に対応していません');return;}
+    if(pushEnabledHere() && Notification.permission==='granted'){
+      if(confirm('この端末の毎日の通知をオフにしますか？')){await disablePush();toast('通知をオフにしました');}
+      return;
+    }
+    pushLabel('設定中…');
+    try{
+      const permission=await Notification.requestPermission();
+      if(permission!=='granted'){renderPushStatus();toast('通知が許可されませんでした');return;}
+      await savePushDevice(await pushToken());
+      await writePushStatus(true);
+      toast('通知をオンにしました（朝8時・夜9時）');
+    }catch(error){
+      console.warn('push enable error',error);
+      toast('通知を設定できませんでした：'+String(error?.message||error));
+    }
+    renderPushStatus();
+  }
+  async function disablePush(){
+    const user=auth.currentUser;
+    try{
+      const token=await pushToken();
+      const deviceId=(await sha256(token)).slice(0,40);
+      if(user)await db.collection('pushDevices').doc(deviceId).delete();
+      await firebase.messaging().deleteToken().catch(()=>{});
+    }catch(error){console.warn('push disable error',error);}
+    try{localStorage.removeItem(PUSH_ENABLED_KEY);localStorage.removeItem(PUSH_STATUS_SENT_KEY);}catch(_){}
+    renderPushStatus();
+  }
+  window.cbtPush = {
+    statusChanged(){
+      clearTimeout(pushState.statusTimer);
+      pushState.statusTimer=setTimeout(()=>writePushStatus().catch(error=>console.warn('push status error',error)),3000);
+    },
+    async onLogin(){
+      renderPushStatus();
+      if(!PUSH_VAPID_KEY || !pushEnabledHere() || !pushBrowserReady() || Notification.permission!=='granted')return;
+      // トークンは端末側で更新されることがあるので、開くたびに登録し直す。
+      try{await savePushDevice(await pushToken());await writePushStatus();}catch(error){console.warn('push refresh error',error);}
+      renderPushStatus();
+    },
+    async beforeLogout(){if(pushEnabledHere())await disablePush();}
+  };
+  document.getElementById('pushBtn')?.addEventListener('click',()=>enablePush());
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)window.cbtPush.statusChanged();});
+  renderPushStatus();
+
   auth.onAuthStateChanged(handleAuthState);
 })();
 </script>
