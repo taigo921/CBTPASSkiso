@@ -160,7 +160,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
   .hero p{margin:0;color:var(--muted);font-size:14px;}
 
   .book-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 4px;padding:5px;background:#eaf0fa;border-radius:18px;}
-  @media(min-width:680px){.book-switch{grid-template-columns:repeat(6,minmax(0,1fr));}.book-switch:not(.extra-materials-enabled){grid-template-columns:repeat(2,minmax(0,1fr));}}
+  @media(min-width:680px){.book-switch{grid-template-columns:repeat(7,minmax(0,1fr));}.book-switch:not(.extra-materials-enabled){grid-template-columns:repeat(2,minmax(0,1fr));}}
   .book-tab{border:0;background:transparent;color:var(--muted);border-radius:14px;padding:12px 8px;cursor:pointer;text-align:center;}
   .book-tab b{display:block;font-size:15px;font-weight:800;}
   .book-tab span{display:block;font-size:11px;margin-top:1px;}
@@ -1533,7 +1533,8 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
     <div class="book-switch" role="tablist" aria-label="問題集を切り替える">
       <button class="book-tab on" data-book="book1" role="tab" aria-selected="true"><b>問題集1</b><span>基礎系</span></button>
       <button class="book-tab" data-book="book2" role="tab" aria-selected="false"><b>問題集2</b><span>臨床系</span></button>
-      <button class="book-tab" data-book="answer" role="tab" aria-selected="false"><b>ANSWER</b><span>CBT対策＋画像</span></button>
+      <button class="book-tab" data-book="answer" role="tab" aria-selected="false"><b>ANSWER</b><span>CBT対策4冊</span></button>
+      <button class="book-tab" data-book="answer5" role="tab" aria-selected="false"><b>画像演習</b><span>病理・放射線</span></button>
       <button class="book-tab" data-book="mock" role="tab" aria-selected="false"><b>2026 9/19</b><span>麻布模試</span></button>
       <button class="book-tab" data-book="dictionary" role="tab" aria-selected="false"><b>CBT辞典</b><span>辞典②・③</span></button>
       <button class="book-tab" data-book="dentalMaterials" role="tab" aria-selected="false"><b>歯科理工</b><span>学校Forms</span></button>
@@ -1610,7 +1611,6 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
       <button type="button" data-answer-book="answer2">② 基礎編<span></span></button>
       <button type="button" data-answer-book="answer3">③ 臨床編<span></span></button>
       <button type="button" data-answer-book="answer4">④ 臨床編<span></span></button>
-      <button type="button" data-answer-book="answer5">⑤ 画像演習<span></span></button>
     </div>
     <div class="game-card" aria-label="レベルとランク">
       <div class="level-orb"><small>LEVEL</small><b id="gameLevel">1</b></div>
@@ -2131,6 +2131,9 @@ const ROUTE_BOOK_KEYS=['book1','book2'];
 const ANSWER_BOOK_KEYS=['answer1','answer2','answer3','answer4','answer5'];
 const QUESTION_BOOK_KEYS=[...ROUTE_BOOK_KEYS,...ANSWER_BOOK_KEYS];
 const isAnswerBook=book=>ANSWER_BOOK_KEYS.includes(book);
+// 画像演習は保存・権限をANSWERと共有するが、ホームでは独立したタブとして扱う
+const ATLAS_BOOK='answer5';
+const isAnswerVolume=book=>isAnswerBook(book)&&book!==ATLAS_BOOK;
 const answerVolumeReady=book=>isAnswerBook(book)&&((BOOKS[book].files||[]).length>0||(DEFAULT_QUESTIONS_BY_BOOK[book]||[]).length>0);
 
 // 模試は通常の問題集・忘却曲線・同期成績に混ぜない。公式解答まで照合できた問題から追加する。
@@ -2565,7 +2568,7 @@ function canUseExtraMaterials(user=window.cbtUser){
 function updateExtraMaterialsAccess(returnHome=true){
   const allowed=canUseExtraMaterials();
   document.querySelector('.book-switch')?.classList.toggle('extra-materials-enabled',allowed);
-  document.querySelectorAll('.book-tab[data-book="answer"],.book-tab[data-book="mock"],.book-tab[data-book="dictionary"],.book-tab[data-book="dentalMaterials"]').forEach(tab=>tab.hidden=!allowed);
+  document.querySelectorAll('.book-tab[data-book="answer"],.book-tab[data-book="answer5"],.book-tab[data-book="mock"],.book-tab[data-book="dictionary"],.book-tab[data-book="dentalMaterials"]').forEach(tab=>tab.hidden=!allowed);
   if(allowed)return;
   const answerSelected=isAnswerBook(activeBook);
   const extraSelected=answerSelected||mockHomeSelected||dictionaryHomeSelected||dentalMaterialsHomeSelected;
@@ -4602,7 +4605,7 @@ function renderHome(){
   el('dictionaryHome').classList.toggle('hidden',!dictionaryHomeSelected&&!dentalMaterialsHomeSelected);
   el('bookTitle').textContent=dentalMaterialsHomeSelected?'歯科理工 Forms':dictionaryHomeSelected?'CBT辞典':mockHomeSelected?'2026 9/19 麻布模試':book.title;
   el('qcount').textContent=dentalMaterialsHomeSelected?'学校配布Forms・正答確認済み47問':dictionaryHomeSelected?'辞典②・③の専用演習':mockHomeSelected?'6ブロック・320問':answerSelected&&!answerVolumeReady(activeBook)?`${book.subtitle} ・ 準備中`:`${book.subtitle} ・ 全 ${QUESTIONS.length} 問`;
-  el('answerVolumeSelector').classList.toggle('hidden',!answerSelected||mockHomeSelected||dictionaryHomeSelected||dentalMaterialsHomeSelected);
+  el('answerVolumeSelector').classList.toggle('hidden',!answerSelected||activeBook===ATLAS_BOOK||mockHomeSelected||dictionaryHomeSelected||dentalMaterialsHomeSelected);
   document.querySelectorAll('[data-answer-book]').forEach(button=>{
     const volume=button.dataset.answerBook,ready=answerVolumeReady(volume);
     button.classList.toggle('on',volume===activeBook);button.disabled=!ready;
@@ -4610,7 +4613,7 @@ function renderHome(){
   });
   el('planModeBtn').classList.toggle('hidden',answerSelected);
   document.querySelectorAll('.book-tab').forEach(tab=>{
-    const selectedTab=dentalMaterialsHomeSelected?'dentalMaterials':dictionaryHomeSelected?'dictionary':mockHomeSelected?'mock':answerSelected?'answer':activeBook;
+    const selectedTab=dentalMaterialsHomeSelected?'dentalMaterials':dictionaryHomeSelected?'dictionary':mockHomeSelected?'mock':activeBook===ATLAS_BOOK?ATLAS_BOOK:answerSelected?'answer':activeBook;
     const on=tab.dataset.book===selectedTab;
     tab.classList.toggle('on',on);tab.setAttribute('aria-selected',on?'true':'false');
   });
@@ -4656,7 +4659,7 @@ async function switchBook(book){
   if((book==='answer'||isAnswerBook(book)||['mock','dictionary','dentalMaterials'].includes(book))&&!canUseExtraMaterials()){
     toast('この教材は管理者の許可が必要です');return;
   }
-  if(book==='answer')book=isAnswerBook(settings.answerBook)?settings.answerBook:'answer1';
+  if(book==='answer')book=isAnswerVolume(settings.answerBook)?settings.answerBook:'answer1';
   if(book==='mock'){mockHomeSelected=true;dictionaryHomeSelected=false;dentalMaterialsHomeSelected=false;renderHome();return;}
   if(book==='dictionary'){dictionaryHomeSelected=true;mockHomeSelected=false;dentalMaterialsHomeSelected=false;renderHome();return;}
   if(book==='dentalMaterials'){dentalMaterialsHomeSelected=true;dictionaryHomeSelected=false;mockHomeSelected=false;renderHome();return;}
@@ -4669,7 +4672,7 @@ async function switchBook(book){
   }
   if(session&&session.records&&session.idx<session.uids.length)saveSession();
   saveStats();
-  activeBook=book;settings.activeBook=book;if(isAnswerBook(book))settings.answerBook=book;saveSettings();
+  activeBook=book;settings.activeBook=book;if(isAnswerVolume(book))settings.answerBook=book;saveSettings();
   resetAnswerListFilter();
   const url=new URL(location.href);url.searchParams.set('book',book);history.replaceState(null,'',url);
   stats=statsByBook[activeBook];QUESTIONS=resolveQuestions();session=null;

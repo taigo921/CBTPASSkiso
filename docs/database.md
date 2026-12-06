@@ -117,7 +117,7 @@ LocalStorageが失敗した場合は最新値を `_memStore` に保持して警�
 
 通常問題の1要素は、`uid`、`display_no`、`section`、`category`、`subject`、`guide_ref`、`has_image`、`question`、`choices`、`answer`、`explanation_intro`、`explanation` を基本とし、図がある問題は `image_base64` または画像参照を持つ。UIDが回答履歴、計画、セクション、同期の結合keyであるため、公開後のUID変更はmigrationなしで行わない。
 
-CBT ANSWER（⑤は画像演習）は `answer1`〜`answer5` の通常演習用Question Catalogとして同じ問題形式を使い、UIDを `ANS1-`〜`ANS5-` で始めて既存問題と衝突させない。成績・session・XP・学習時間・ランキングは通常問題と同じ経路へ保存するが、`studyPlans.shared` には入れない。ファイル未登録の巻はpayloadへ空の詳細を送らない。
+CBT ANSWER（`answer5` は独立タブ「画像演習」）は `answer1`〜`answer5` の通常演習用Question Catalogとして同じ問題形式を使い、UIDを `ANS1-`〜`ANS5-` で始めて既存問題と衝突させない。成績・session・XP・学習時間・ランキングは通常問題と同じ経路へ保存するが、`studyPlans.shared` には入れない。ファイル未登録の巻はpayloadへ空の詳細を送らない。
 
 模試問題はblockと問番号の組で識別し、正解、選択肢key、問題画像、解説画像を持つ。科目分類は `(block, no)` から `subjects.js` で引く。通常問題のUID空間や成績へ混ぜない。
 
@@ -137,4 +137,4 @@ CBT ANSWER（⑤は画像演習）は `answer1`〜`answer5` の通常演習用Qu
 - access停止や授業制限で個人進捗を削除しない。
 - 許可メールhashは `index.html` の `ALLOW` と `firestore.rules` の `approvedHashes()` を一致させる。
 
-ANSWER⑤「画像演習」（`data/atlas-patho-radio.json`、UID `ANS5-XR-`／`ANS5-PA-`）は画像を持たない。`image_link`（問題画像）と `atlas_page`（解答後の解説ページ）は日本臨床口腔病理学会「口腔病理基本画像アトラス」（`https://www.jsop.or.jp/atlas/`）のURLだけを許可して新しいタブで開く。同学会の利用条件では不特定多数への公開に許諾が必要なため、画像を `image_base64` などでリポジトリへ取り込まない。問題文は `scripts/atlas_questions_data.py`、URL対応は `scripts/atlas_image_map.json` を正とし、`scripts/build_atlas_questions.py` で再生成する。
+画像演習（内部キー `answer5`、ホームではANSWERとは別の独立タブ。成績・同期・追加教材権限はANSWERと同じ経路。`data/atlas-patho-radio.json`、UID `ANS5-XR-`／`ANS5-PA-`）は画像を持たない。`image_link`（問題画像）と `atlas_page`（解答後の解説ページ）は日本臨床口腔病理学会「口腔病理基本画像アトラス」（`https://www.jsop.or.jp/atlas/`）のURLだけを許可して新しいタブで開く。同学会の利用条件では不特定多数への公開に許諾が必要なため、画像を `image_base64` などでリポジトリへ取り込まない。問題文は `scripts/atlas_questions_data.py`、URL対応は `scripts/atlas_image_map.json` を正とし、`scripts/build_atlas_questions.py` で再生成する。
