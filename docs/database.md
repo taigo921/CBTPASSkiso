@@ -19,7 +19,7 @@
 - 主なフィールド:
   - profile: `username`、`email`、`avatar`、`updatedAt`
   - root summary: `activeBook`、`answered`、`correct`、`accuracy`、`distinct`、`bestStreak`、`dayStreak`
-  - shared summary/state: `game`、`studyTime`、本別summaryの `books`（`book1`、`book2`、記録がある `answer1`〜`answer4`）
+  - shared summary/state: `game`、`studyTime`、本別summaryの `books`（`book1`、`book2`、記録がある `answer1`〜`answer5`）
   - packed detail manifest: `progressDataV2`。version、generation、chunk数、文字数を保持
 - リレーション: Firebase Auth userと1対1。本人の内容から `leaderboard/{uid}` を派生する。`accessControl/{uid}` がblockedなら本人の読書きを拒否する。
 - 使用Feature: Progress & Sync、プロフィール、通常演習、学習ルート、模試、分析、ランキング集計元。
@@ -91,9 +91,9 @@
 
 |key / pattern|内容|クラウド同期|
 |---|---|---|
-|`cbt_stats_books_v1`|`book1`、`book2`、`answer1`〜`answer4` の本別問題履歴・集計・rank attempts|はい。`users/{uid}/progressChunks` と本別summary|
+|`cbt_stats_books_v1`|`book1`、`book2`、`answer1`〜`answer5` の本別問題履歴・集計・rank attempts|はい。`users/{uid}/progressChunks` と本別summary|
 |`cbt_settings_v2`|選択中の本、最後に選んだANSWER巻、遅い回答の秒数、セクションmode|いいえ|
-|`cbt_session_v3_book1`, `_book2`, `_answer1`〜`_answer4`|通常演習の中断session|はい|
+|`cbt_session_v3_book1`, `_book2`, `_answer1`〜`_answer5`|通常演習の中断session|はい|
 |`cbt_session_v3_shared-plan`, `_route-review`|計画・総復習の中断session|はい|
 |`cbt_section_progress_v1`|セクション掲載順の端末内再開位置|いいえ|
 |`cbt_study_plan_v1`|shared study plan、日次割当、本の自己申告進捗|はい|
@@ -117,7 +117,7 @@ LocalStorageが失敗した場合は最新値を `_memStore` に保持して警�
 
 通常問題の1要素は、`uid`、`display_no`、`section`、`category`、`subject`、`guide_ref`、`has_image`、`question`、`choices`、`answer`、`explanation_intro`、`explanation` を基本とし、図がある問題は `image_base64` または画像参照を持つ。UIDが回答履歴、計画、セクション、同期の結合keyであるため、公開後のUID変更はmigrationなしで行わない。
 
-CBT ANSWERは `answer1`〜`answer4` の通常演習用Question Catalogとして同じ問題形式を使い、UIDを `ANS1-`〜`ANS4-` で始めて既存問題と衝突させない。成績・session・XP・学習時間・ランキングは通常問題と同じ経路へ保存するが、`studyPlans.shared` には入れない。ファイル未登録の巻はpayloadへ空の詳細を送らない。
+CBT ANSWER（⑤は画像演習）は `answer1`〜`answer5` の通常演習用Question Catalogとして同じ問題形式を使い、UIDを `ANS1-`〜`ANS5-` で始めて既存問題と衝突させない。成績・session・XP・学習時間・ランキングは通常問題と同じ経路へ保存するが、`studyPlans.shared` には入れない。ファイル未登録の巻はpayloadへ空の詳細を送らない。
 
 模試問題はblockと問番号の組で識別し、正解、選択肢key、問題画像、解説画像を持つ。科目分類は `(block, no)` から `subjects.js` で引く。通常問題のUID空間や成績へ混ぜない。
 
@@ -136,3 +136,5 @@ CBT ANSWERは `answer1`〜`answer4` の通常演習用Question Catalogとして�
 - leaderboard公開失敗はprivate progress同期の失敗として扱わない。
 - access停止や授業制限で個人進捗を削除しない。
 - 許可メールhashは `index.html` の `ALLOW` と `firestore.rules` の `approvedHashes()` を一致させる。
+
+ANSWER⑤「画像演習」（`data/atlas-patho-radio.json`、UID `ANS5-XR-`／`ANS5-PA-`）は画像を持たない。`image_link`（問題画像）と `atlas_page`（解答後の解説ページ）は日本臨床口腔病理学会「口腔病理基本画像アトラス」（`https://www.jsop.or.jp/atlas/`）のURLだけを許可して新しいタブで開く。同学会の利用条件では不特定多数への公開に許諾が必要なため、画像を `image_base64` などでリポジトリへ取り込まない。問題文は `scripts/atlas_questions_data.py`、URL対応は `scripts/atlas_image_map.json` を正とし、`scripts/build_atlas_questions.py` で再生成する。

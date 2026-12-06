@@ -391,6 +391,9 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
   .exp{margin-top:14px;border-top:1px dashed var(--line);padding-top:14px;}
   .exp h4{margin:0 0 10px;font-size:13px;color:var(--green);font-weight:800;}
   .exp-intro{font-size:14px;margin:0 0 12px;line-height:1.7;}
+  .atlas-link{display:inline-block;margin-top:8px;padding:8px 13px;border-radius:999px;background:#eaf2ff;border:1px solid #bfd2f2;color:var(--green-d);font-weight:800;font-size:13px;text-decoration:none;}
+  .atlas-source{margin-top:12px;padding-top:10px;border-top:1px dashed #d5dbe5;font-size:11.5px;line-height:1.6;color:var(--muted);word-break:break-all;}
+  .atlas-source .atlas-link{font-size:12px;margin:0 0 6px;}
   .exp-item{display:flex;gap:10px;font-size:14px;line-height:1.7;margin-bottom:10px;}
   .exp-item .m{font-weight:800;flex:none;font-size:15px;}
   .exp-item .m.o{color:var(--correct);} .exp-item .m.x{color:var(--wrong);}
@@ -1530,7 +1533,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
     <div class="book-switch" role="tablist" aria-label="問題集を切り替える">
       <button class="book-tab on" data-book="book1" role="tab" aria-selected="true"><b>問題集1</b><span>基礎系</span></button>
       <button class="book-tab" data-book="book2" role="tab" aria-selected="false"><b>問題集2</b><span>臨床系</span></button>
-      <button class="book-tab" data-book="answer" role="tab" aria-selected="false"><b>ANSWER</b><span>CBT対策4冊</span></button>
+      <button class="book-tab" data-book="answer" role="tab" aria-selected="false"><b>ANSWER</b><span>CBT対策＋画像</span></button>
       <button class="book-tab" data-book="mock" role="tab" aria-selected="false"><b>2026 9/19</b><span>麻布模試</span></button>
       <button class="book-tab" data-book="dictionary" role="tab" aria-selected="false"><b>CBT辞典</b><span>辞典②・③</span></button>
       <button class="book-tab" data-book="dentalMaterials" role="tab" aria-selected="false"><b>歯科理工</b><span>学校Forms</span></button>
@@ -1607,6 +1610,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
       <button type="button" data-answer-book="answer2">② 基礎編<span></span></button>
       <button type="button" data-answer-book="answer3">③ 臨床編<span></span></button>
       <button type="button" data-answer-book="answer4">④ 臨床編<span></span></button>
+      <button type="button" data-answer-book="answer5">⑤ 画像演習<span></span></button>
     </div>
     <div class="game-card" aria-label="レベルとランク">
       <div class="level-orb"><small>LEVEL</small><b id="gameLevel">1</b></div>
@@ -1787,6 +1791,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
           <p class="exp-intro hidden" id="expIntro"></p>
           <div id="expList"></div>
           <div class="guide" id="qGuide"></div>
+          <div class="atlas-source hidden" id="qAtlasSource"></div>
         </div>
       </div>
     </div>
@@ -2118,10 +2123,12 @@ const BOOKS = {
   answer1:{title:'ANSWER①',subtitle:'基礎編',questionCount:452,files:["data/answer1-A1-A4.json", "data/answer1-A5-A9.json", "data/answer1-B1-B2.json", "data/answer1-B3.json", "data/answer1-B4.json"],extra:true},
   answer2:{title:'ANSWER②',subtitle:'基礎編',questionCount:631,files:["data/answer2-C2.json", "data/answer2-C3.json", "data/answer2-C4-C5.json", "data/answer2-C6.json", "data/answer2-D.json"],extra:true},
   answer3:{title:'ANSWER③',subtitle:'臨床編',questionCount:773,files:["data/answer3-E1.json", "data/answer3-E2-1-E2-3.json", "data/answer3-E2-4-1-2.json", "data/answer3-E2-4-3-4.json", "data/answer3-E2-4-5.json", "data/answer3-E2-4-6.json", "data/answer3-E2-4-7-8.json", "data/answer3-E2-4-9-11.json"],extra:true},
-  answer4:{title:'ANSWER④',subtitle:'臨床編',questionCount:800,files:["data/answer4-E3-1-2.json", "data/answer4-E3-3-1.json", "data/answer4-E3-3-2.json", "data/answer4-E3-3-3.json", "data/answer4-E3-4-1.json", "data/answer4-E3-4-2a.json", "data/answer4-E3-4-2b.json", "data/answer4-E3-4-3.json", "data/answer4-E4-1a.json", "data/answer4-E4-1b.json", "data/answer4-E4-2.json", "data/answer4-E5-E6.json"],extra:true}
+  answer4:{title:'ANSWER④',subtitle:'臨床編',questionCount:800,files:["data/answer4-E3-1-2.json", "data/answer4-E3-3-1.json", "data/answer4-E3-3-2.json", "data/answer4-E3-3-3.json", "data/answer4-E3-4-1.json", "data/answer4-E3-4-2a.json", "data/answer4-E3-4-2b.json", "data/answer4-E3-4-3.json", "data/answer4-E4-1a.json", "data/answer4-E4-1b.json", "data/answer4-E4-2.json", "data/answer4-E5-E6.json"],extra:true},
+  // 画像は日本臨床口腔病理学会「口腔病理基本画像アトラス」へのリンクのみ（アプリ内に画像を持たない）
+  answer5:{title:'画像演習',subtitle:'病理・放射線（口腔病理基本画像アトラス）',questionCount:60,files:["data/atlas-patho-radio.json"],extra:true}
 };
 const ROUTE_BOOK_KEYS=['book1','book2'];
-const ANSWER_BOOK_KEYS=['answer1','answer2','answer3','answer4'];
+const ANSWER_BOOK_KEYS=['answer1','answer2','answer3','answer4','answer5'];
 const QUESTION_BOOK_KEYS=[...ROUTE_BOOK_KEYS,...ANSWER_BOOK_KEYS];
 const isAnswerBook=book=>ANSWER_BOOK_KEYS.includes(book);
 const answerVolumeReady=book=>isAnswerBook(book)&&((BOOKS[book].files||[]).length>0||(DEFAULT_QUESTIONS_BY_BOOK[book]||[]).length>0);
@@ -2854,7 +2861,7 @@ const qno=q=>q.display_no||q.id;
 function planQuestions(){return [...(DEFAULT_QUESTIONS_BY_BOOK.book1||[]),...(DEFAULT_QUESTIONS_BY_BOOK.book2||[])];}
 function planBookForUid(uid){return (DEFAULT_QUESTIONS_BY_BOOK.book1||[]).some(q=>qkey(q)===uid)?'book1':((DEFAULT_QUESTIONS_BY_BOOK.book2||[]).some(q=>qkey(q)===uid)?'book2':null);}
 function questionBookForUid(uid){
-  const answerMatch=String(uid||'').match(/^ANS([1-4])-/);if(answerMatch)return `answer${answerMatch[1]}`;
+  const answerMatch=String(uid||'').match(/^ANS([1-5])-/);if(answerMatch)return `answer${answerMatch[1]}`;
   return QUESTION_BOOK_KEYS.find(book=>(DEFAULT_QUESTIONS_BY_BOOK[book]||[]).some(q=>qkey(q)===uid))||null;
 }
 function planQuestion(uid){return planQuestions().find(q=>qkey(q)===uid);}
@@ -3136,6 +3143,16 @@ function renderGuideLinks(q){
   const guideSubject=subjectLabel(q);
   if(guideSubject){const subject=document.createElement('span');subject.className='guide-subject';subject.textContent=`／ 科目：${guideSubject}`;guide.appendChild(subject);}
   guide.classList.remove('hidden');
+}
+// 外部画像は口腔病理基本画像アトラスのURLだけを開く（データ改変で任意のURLへ飛ばさない）
+function atlasUrl(url){return typeof url==='string'&&url.startsWith('https://www.jsop.or.jp/atlas/')?url:'';}
+function renderAtlasSource(q){
+  const box=el('qAtlasSource');box.textContent='';
+  const page=atlasUrl(q.atlas_page);
+  if(!page&&!q.source){box.classList.add('hidden');return;}
+  if(page){const a=document.createElement('a');a.className='atlas-link';a.href=page;a.target='_blank';a.rel='noopener noreferrer';a.textContent='📖 アトラスで解説・ガイド付き画像を見る';box.appendChild(a);box.appendChild(document.createElement('br'));}
+  if(q.source){const s=document.createElement('span');s.textContent='出典：'+q.source;box.appendChild(s);}
+  box.classList.remove('hidden');
 }
 el('guideCloseBtn').addEventListener('click',closeGuide);
 el('guideScroll').addEventListener('scroll',updateGuideTitle,{passive:true});
@@ -4767,8 +4784,13 @@ function renderQuestion(){
     img.classList.add('hidden');
   }else{
     fig.classList.add('hidden');fig.removeAttribute('src');
-    if(q.has_image){img.textContent='🖼 '+(q.image_note||'この問題には画像があります。');img.classList.remove('hidden');}
-    else img.classList.add('hidden');
+    const atlasImage=atlasUrl(q.image_link);
+    if(atlasImage){
+      img.textContent='🖼 '+(q.image_note||'この問題の画像はリンク先で表示します。');
+      const a=document.createElement('a');a.className='atlas-link';a.href=atlasImage;a.target='_blank';a.rel='noopener noreferrer';a.textContent='🔗 画像を開く';
+      img.appendChild(document.createElement('br'));img.appendChild(a);img.classList.remove('hidden');
+    }else if(q.has_image){img.textContent='🖼 '+(q.image_note||'この問題には画像があります。');img.classList.remove('hidden');}
+    else{img.textContent='';img.classList.add('hidden');}
   }
   el('qFigZoomBtn').classList.toggle('hidden',fig.classList.contains('hidden'));
 
@@ -4954,6 +4976,7 @@ function submit(skip){
     list.appendChild(d);
   });
   renderGuideLinks(q);
+  renderAtlasSource(q);
   el('resultBlock').classList.remove('hidden');
   el('nextBtn').textContent=(session.idx<session.uids.length-1)?'次の問題へ ›':lastLabel();
   el('nextBtn').disabled=false;

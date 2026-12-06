@@ -1,0 +1,344 @@
+{
+ "P01": {
+  "title": "エナメル上皮腫（通常型）",
+  "page": "https://www.jsop.or.jp/atlas/odontogenic-tumors/ameloblastoma-conventional-type/",
+  "image": "https://www.jsop.or.jp/atlas/odontogenic-tumors/ameloblastoma-conventional-type/img/image03.jpg",
+  "label": "濾胞型（中拡大）"
+ },
+ "P02": {
+  "title": "歯原性角化囊胞",
+  "page": "https://www.jsop.or.jp/atlas/cyst/odontogenic-keratocyst/",
+  "image": "https://www.jsop.or.jp/atlas/cyst/odontogenic-keratocyst/img/image04.jpg",
+  "label": "歯原性角化囊胞（強拡大）"
+ },
+ "P03": {
+  "title": "歯根囊胞",
+  "page": "https://www.jsop.or.jp/atlas/cyst/radicular-cyst/",
+  "image": "https://www.jsop.or.jp/atlas/cyst/radicular-cyst/img/image04.jpg",
+  "label": "歯根囊胞（中拡大）"
+ },
+ "P04": {
+  "title": "石灰化歯原性囊胞",
+  "page": "https://www.jsop.or.jp/atlas/cyst/calcifying-odontogenic-cyst/",
+  "image": "https://www.jsop.or.jp/atlas/cyst/calcifying-odontogenic-cyst/img/image03.jpg",
+  "label": "幻影細胞（ghost cell）"
+ },
+ "P05": {
+  "title": "腺腫様歯原性腫瘍",
+  "page": "https://www.jsop.or.jp/atlas/odontogenic-tumors/adenomatoid-odontogenic-tumor/",
+  "image": "https://www.jsop.or.jp/atlas/odontogenic-tumors/adenomatoid-odontogenic-tumor/img/image04.jpg",
+  "label": "腺腫様歯原性腫瘍（強拡大）"
+ },
+ "P06": {
+  "title": "石灰化上皮性歯原性腫瘍",
+  "page": "https://www.jsop.or.jp/atlas/odontogenic-tumors/calcifying-epithelial-odontogenic-tumor/",
+  "image": "https://www.jsop.or.jp/atlas/odontogenic-tumors/calcifying-epithelial-odontogenic-tumor/img/image01.jpg",
+  "label": "石灰化上皮性歯原性腫瘍"
+ },
+ "P07": {
+  "title": "エナメル上皮線維腫",
+  "page": "https://www.jsop.or.jp/atlas/odontogenic-tumors/ameloblastic-fibroma/",
+  "image": "https://www.jsop.or.jp/atlas/odontogenic-tumors/ameloblastic-fibroma/img/image02.jpg",
+  "label": "エナメル上皮線維腫（中拡大）"
+ },
+ "P08": {
+  "title": "セメント芽細胞腫",
+  "page": "https://www.jsop.or.jp/atlas/odontogenic-tumors/cementoblastoma/",
+  "image": "https://www.jsop.or.jp/atlas/odontogenic-tumors/cementoblastoma/img/image02.jpg",
+  "label": "セメント芽細胞腫（弱拡大）"
+ },
+ "P09": {
+  "title": "歯原性粘液腫／粘液線維腫",
+  "page": "https://www.jsop.or.jp/atlas/odontogenic-tumors/odontogenic-myxoma_myxofibroma/",
+  "image": "https://www.jsop.or.jp/atlas/odontogenic-tumors/odontogenic-myxoma_myxofibroma/img/image03.jpg",
+  "label": "歯原性粘液腫（中拡大）"
+ },
+ "P10": {
+  "title": "歯牙腫",
+  "page": "https://www.jsop.or.jp/atlas/odontogenic-tumors/odontoma/",
+  "image": "https://www.jsop.or.jp/atlas/odontogenic-tumors/odontoma/img/image03.jpg",
+  "label": "集合型（弱拡大）"
+ },
+ "P11": {
+  "title": "多形腺腫",
+  "page": "https://www.jsop.or.jp/atlas/salivary-gland-lesions/pleomorphic-adenoma/",
+  "image": "https://www.jsop.or.jp/atlas/salivary-gland-lesions/pleomorphic-adenoma/img/image04.jpg",
+  "label": "軟骨様組織"
+ },
+ "P12": {
+  "title": "腺様囊胞癌",
+  "page": "https://www.jsop.or.jp/atlas/salivary-gland-lesions/adenoid-cystic-carcinoma/",
+  "image": "https://www.jsop.or.jp/atlas/salivary-gland-lesions/adenoid-cystic-carcinoma/img/image02.jpg",
+  "label": "腺様囊胞癌（弱拡大）"
+ },
+ "P13": {
+  "title": "粘表皮癌",
+  "page": "https://www.jsop.or.jp/atlas/salivary-gland-lesions/mucoepidermoid-carcinoma/",
+  "image": "https://www.jsop.or.jp/atlas/salivary-gland-lesions/mucoepidermoid-carcinoma/img/image02.jpg",
+  "label": "粘表皮癌"
+ },
+ "P14": {
+  "title": "Warthin腫瘍",
+  "page": "https://www.jsop.or.jp/atlas/salivary-gland-lesions/warthin-tumor/",
+  "image": "https://www.jsop.or.jp/atlas/salivary-gland-lesions/warthin-tumor/img/image01.jpg",
+  "label": "好酸性細胞質を有する上皮細胞"
+ },
+ "P15": {
+  "title": "腺房細胞癌",
+  "page": "https://www.jsop.or.jp/atlas/salivary-gland-lesions/acinic-cell-carcinoma/",
+  "image": "https://www.jsop.or.jp/atlas/salivary-gland-lesions/acinic-cell-carcinoma/img/image04.jpg",
+  "label": "腺房細胞癌（強拡大）"
+ },
+ "P16": {
+  "title": "扁平上皮癌",
+  "page": "https://www.jsop.or.jp/atlas/oral-mucosal-lesions/squamous_cell_carcinoma/",
+  "image": "https://www.jsop.or.jp/atlas/oral-mucosal-lesions/squamous_cell_carcinoma/img/image04.jpg",
+  "label": "高分化型扁平上皮癌"
+ },
+ "P17": {
+  "title": "尋常性天疱瘡",
+  "page": "https://www.jsop.or.jp/atlas/oral-mucosal-lesions/pemphigus-vulgalis/",
+  "image": "https://www.jsop.or.jp/atlas/oral-mucosal-lesions/pemphigus-vulgalis/img/image03.jpg",
+  "label": "棘融解による上皮内水疱"
+ },
+ "P18": {
+  "title": "類天疱瘡",
+  "page": "https://www.jsop.or.jp/atlas/oral-mucosal-lesions/bullous-pemphigoid/",
+  "image": "https://www.jsop.or.jp/atlas/oral-mucosal-lesions/bullous-pemphigoid/img/image07.jpg",
+  "label": "口腔粘膜の上皮下水疱（強拡大）"
+ },
+ "P19": {
+  "title": "口腔扁平苔癬",
+  "page": "https://www.jsop.or.jp/atlas/oral-mucosal-lesions/oral-lichen-planus/",
+  "image": "https://www.jsop.or.jp/atlas/oral-mucosal-lesions/oral-lichen-planus/img/image02.jpg",
+  "label": "扁平苔癬（弱拡大）"
+ },
+ "P20": {
+  "title": "アスペルギルス症",
+  "page": "https://www.jsop.or.jp/atlas/oral-mucosal-lesions/aspergillosis/",
+  "image": "https://www.jsop.or.jp/atlas/oral-mucosal-lesions/aspergillosis/img/image04.jpg",
+  "label": "真菌球（fungus ball）のGrocott染色"
+ },
+ "P21": {
+  "title": "放線菌症",
+  "page": "https://www.jsop.or.jp/atlas/oral-mucosal-lesions/actinomycosis/",
+  "image": "https://www.jsop.or.jp/atlas/oral-mucosal-lesions/actinomycosis/img/image04.jpg",
+  "label": "放線菌塊（強拡大）"
+ },
+ "P22": {
+  "title": "口腔結核症",
+  "page": "https://www.jsop.or.jp/atlas/oral-mucosal-lesions/oral-tuberculosis/",
+  "image": "https://www.jsop.or.jp/atlas/oral-mucosal-lesions/oral-tuberculosis/img/image02.jpg",
+  "label": "結核結節"
+ },
+ "P23": {
+  "title": "神経鞘腫",
+  "page": "https://www.jsop.or.jp/atlas/oral-mucosal-lesions/schwannoma/",
+  "image": "https://www.jsop.or.jp/atlas/oral-mucosal-lesions/schwannoma/img/image01.jpg",
+  "label": "Antoni A型（弱拡大）"
+ },
+ "P24": {
+  "title": "顆粒細胞腫",
+  "page": "https://www.jsop.or.jp/atlas/oral-mucosal-lesions/granular-cell-tumor/",
+  "image": "https://www.jsop.or.jp/atlas/oral-mucosal-lesions/granular-cell-tumor/img/image02.jpg",
+  "label": "顆粒細胞腫（強拡大）"
+ },
+ "P25": {
+  "title": "悪性黒色腫",
+  "page": "https://www.jsop.or.jp/atlas/oral-mucosal-lesions/malignant-melanoma/",
+  "image": "https://www.jsop.or.jp/atlas/oral-mucosal-lesions/malignant-melanoma/img/image03.jpg",
+  "label": "腫瘍細胞の密な増殖"
+ },
+ "P26": {
+  "title": "線維性異形成症",
+  "page": "https://www.jsop.or.jp/atlas/alveolar-bone_jaw-lesions/fibrous-dysplasia/",
+  "image": "https://www.jsop.or.jp/atlas/alveolar-bone_jaw-lesions/fibrous-dysplasia/img/image04.jpg",
+  "label": "線維性異形成症（強拡大）"
+ },
+ "P27": {
+  "title": "粘液囊胞",
+  "page": "https://www.jsop.or.jp/atlas/salivary-gland-lesions/mucous-cyst/",
+  "image": "https://www.jsop.or.jp/atlas/salivary-gland-lesions/mucous-cyst/img/image05.jpg",
+  "label": "溢出型粘液囊胞（中拡大）"
+ },
+ "P28": {
+  "title": "慢性増殖性歯髄炎",
+  "page": "https://www.jsop.or.jp/atlas/dental-pulp-periodontal-diseases/chronic-hyperplastic-pulpitis/",
+  "image": "https://www.jsop.or.jp/atlas/dental-pulp-periodontal-diseases/chronic-hyperplastic-pulpitis/img/image01.jpg",
+  "label": "歯髄ポリープ（弱拡大）"
+ },
+ "P29": {
+  "title": "エナメル質齲蝕",
+  "page": "https://www.jsop.or.jp/atlas/dental-caries-injury-resorption/enamel-caries/",
+  "image": "https://www.jsop.or.jp/atlas/dental-caries-injury-resorption/enamel-caries/img/image01.jpg",
+  "label": "隣接面に発症したエナメル質初期齲蝕（研磨標本）"
+ },
+ "P30": {
+  "title": "乳頭腫",
+  "page": "https://www.jsop.or.jp/atlas/oral-mucosal-lesions/papilloma/",
+  "image": "https://www.jsop.or.jp/atlas/oral-mucosal-lesions/papilloma/img/image02.jpg",
+  "label": "乳頭腫（弱拡大）"
+ },
+ "P31": {
+  "title": "動脈瘤様骨囊胞（脈瘤性骨囊胞）",
+  "page": "https://www.jsop.or.jp/atlas/cyst/aneurysmal-bone-cyst/",
+  "image": "https://www.jsop.or.jp/atlas/cyst/aneurysmal-bone-cyst/img/image03.jpg",
+  "label": "動脈瘤様骨囊胞（中拡大）"
+ },
+ "P32": {
+  "title": "Sjögren症候群",
+  "page": "https://www.jsop.or.jp/atlas/salivary-gland-lesions/sjoegrens-syndrome/",
+  "image": "https://www.jsop.or.jp/atlas/salivary-gland-lesions/sjoegrens-syndrome/img/image04.jpg",
+  "label": "Sjögren症候群"
+ },
+ "P33": {
+  "title": "Langerhans細胞組織球症",
+  "page": "https://www.jsop.or.jp/atlas/alveolar-bone_jaw-lesions/langerhans-cell-histiocytosis/",
+  "image": "https://www.jsop.or.jp/atlas/alveolar-bone_jaw-lesions/langerhans-cell-histiocytosis/img/image04.jpg",
+  "label": "Langerhans細胞組織球症（強拡大）"
+ },
+ "P34": {
+  "title": "骨肉腫",
+  "page": "https://www.jsop.or.jp/atlas/alveolar-bone_jaw-lesions/osteosarcoma/",
+  "image": "https://www.jsop.or.jp/atlas/alveolar-bone_jaw-lesions/osteosarcoma/img/image05.jpg",
+  "label": "骨肉腫（強拡大）"
+ },
+ "P35": {
+  "title": "甲状舌管囊胞（正中頸囊胞）",
+  "page": "https://www.jsop.or.jp/atlas/cyst/thyroglossal-duct-cyst/",
+  "image": "https://www.jsop.or.jp/atlas/cyst/thyroglossal-duct-cyst/img/image02.jpg",
+  "label": "甲状舌管囊胞（弱拡大）"
+ },
+ "R01": {
+  "title": "エナメル上皮腫（通常型）",
+  "page": "https://www.jsop.or.jp/atlas/odontogenic-tumors/ameloblastoma-conventional-type/",
+  "image": "https://www.jsop.or.jp/atlas/odontogenic-tumors/ameloblastoma-conventional-type/img/image01.jpg",
+  "label": "パノラマX線画像"
+ },
+ "R02": {
+  "title": "歯原性角化囊胞",
+  "page": "https://www.jsop.or.jp/atlas/cyst/odontogenic-keratocyst/",
+  "image": "https://www.jsop.or.jp/atlas/cyst/odontogenic-keratocyst/img/image01.jpg",
+  "label": "パノラマX線画像"
+ },
+ "R03": {
+  "title": "含歯性囊胞",
+  "page": "https://www.jsop.or.jp/atlas/cyst/dentigerous-cyst/",
+  "image": "https://www.jsop.or.jp/atlas/cyst/dentigerous-cyst/img/image01.jpg",
+  "label": "パノラマX線画像"
+ },
+ "R04": {
+  "title": "歯根囊胞",
+  "page": "https://www.jsop.or.jp/atlas/cyst/radicular-cyst/",
+  "image": "https://www.jsop.or.jp/atlas/cyst/radicular-cyst/img/image01.jpg",
+  "label": "パノラマX線画像"
+ },
+ "R05": {
+  "title": "残留囊胞",
+  "page": "https://www.jsop.or.jp/atlas/cyst/residual-cyst/",
+  "image": "https://www.jsop.or.jp/atlas/cyst/residual-cyst/img/image01.jpg",
+  "label": "パノラマX線画像"
+ },
+ "R06": {
+  "title": "単純性骨囊胞",
+  "page": "https://www.jsop.or.jp/atlas/cyst/simple-bone-cyst/",
+  "image": "https://www.jsop.or.jp/atlas/cyst/simple-bone-cyst/img/image01.jpg",
+  "label": "パノラマX線画像"
+ },
+ "R07": {
+  "title": "鼻口蓋管（切歯管）囊胞",
+  "page": "https://www.jsop.or.jp/atlas/cyst/nasopalatine-duct-cyst/",
+  "image": "https://www.jsop.or.jp/atlas/cyst/nasopalatine-duct-cyst/img/image01.jpg",
+  "label": "パノラマX線画像"
+ },
+ "R08": {
+  "title": "術後性上顎囊胞",
+  "page": "https://www.jsop.or.jp/atlas/cyst/postoperative-maxillary-cyst/",
+  "image": "https://www.jsop.or.jp/atlas/cyst/postoperative-maxillary-cyst/img/image01.jpg",
+  "label": "パノラマX線画像"
+ },
+ "R09": {
+  "title": "石灰化歯原性囊胞",
+  "page": "https://www.jsop.or.jp/atlas/cyst/calcifying-odontogenic-cyst/",
+  "image": "https://www.jsop.or.jp/atlas/cyst/calcifying-odontogenic-cyst/img/image01.jpg",
+  "label": "パノラマX線画像"
+ },
+ "R10": {
+  "title": "歯牙腫",
+  "page": "https://www.jsop.or.jp/atlas/odontogenic-tumors/odontoma/",
+  "image": "https://www.jsop.or.jp/atlas/odontogenic-tumors/odontoma/img/image01.jpg",
+  "label": "集合型のパノラマX線画像"
+ },
+ "R11": {
+  "title": "歯原性粘液腫／粘液線維腫",
+  "page": "https://www.jsop.or.jp/atlas/odontogenic-tumors/odontogenic-myxoma_myxofibroma/",
+  "image": "https://www.jsop.or.jp/atlas/odontogenic-tumors/odontogenic-myxoma_myxofibroma/img/image01.jpg",
+  "label": "パノラマX線画像"
+ },
+ "R12": {
+  "title": "腺腫様歯原性腫瘍",
+  "page": "https://www.jsop.or.jp/atlas/odontogenic-tumors/adenomatoid-odontogenic-tumor/",
+  "image": "https://www.jsop.or.jp/atlas/odontogenic-tumors/adenomatoid-odontogenic-tumor/img/image01.jpg",
+  "label": "オクルーザルX線画像"
+ },
+ "R13": {
+  "title": "線維性異形成症",
+  "page": "https://www.jsop.or.jp/atlas/alveolar-bone_jaw-lesions/fibrous-dysplasia/",
+  "image": "https://www.jsop.or.jp/atlas/alveolar-bone_jaw-lesions/fibrous-dysplasia/img/image02.jpg",
+  "label": "CT像"
+ },
+ "R14": {
+  "title": "開花性セメント質骨性異形成症",
+  "page": "https://www.jsop.or.jp/atlas/alveolar-bone_jaw-lesions/florid-cemento-osseous-dysplasia/",
+  "image": "https://www.jsop.or.jp/atlas/alveolar-bone_jaw-lesions/florid-cemento-osseous-dysplasia/img/image01.jpg",
+  "label": "パノラマX線画像"
+ },
+ "R15": {
+  "title": "骨肉腫",
+  "page": "https://www.jsop.or.jp/atlas/alveolar-bone_jaw-lesions/osteosarcoma/",
+  "image": "https://www.jsop.or.jp/atlas/alveolar-bone_jaw-lesions/osteosarcoma/img/image03.jpg",
+  "label": "CT像"
+ },
+ "R16": {
+  "title": "多発性骨髄腫（形質細胞骨髄腫）",
+  "page": "https://www.jsop.or.jp/atlas/alveolar-bone_jaw-lesions/multiple-myeloma/",
+  "image": "https://www.jsop.or.jp/atlas/alveolar-bone_jaw-lesions/multiple-myeloma/img/image04.jpg",
+  "label": "頭部X線画像"
+ },
+ "R17": {
+  "title": "唾石症",
+  "page": "https://www.jsop.or.jp/atlas/salivary-gland-lesions/sialolithiasis/",
+  "image": "https://www.jsop.or.jp/atlas/salivary-gland-lesions/sialolithiasis/img/image03.jpg",
+  "label": "CT像"
+ },
+ "R18": {
+  "title": "Sjögren症候群",
+  "page": "https://www.jsop.or.jp/atlas/salivary-gland-lesions/sjoegrens-syndrome/",
+  "image": "https://www.jsop.or.jp/atlas/salivary-gland-lesions/sjoegrens-syndrome/img/image03.jpg",
+  "label": "唾液腺造影検査画像"
+ },
+ "R19": {
+  "title": "Langerhans細胞組織球症",
+  "page": "https://www.jsop.or.jp/atlas/alveolar-bone_jaw-lesions/langerhans-cell-histiocytosis/",
+  "image": "https://www.jsop.or.jp/atlas/alveolar-bone_jaw-lesions/langerhans-cell-histiocytosis/img/image02.jpg",
+  "label": "デンタルX線画像"
+ },
+ "R20": {
+  "title": "外骨症",
+  "page": "https://www.jsop.or.jp/atlas/alveolar-bone_jaw-lesions/exostosis/",
+  "image": "https://www.jsop.or.jp/atlas/alveolar-bone_jaw-lesions/exostosis/img/image03.jpg",
+  "label": "下顎隆起のオクルーザルX線画像"
+ },
+ "R21": {
+  "title": "アスペルギルス症",
+  "page": "https://www.jsop.or.jp/atlas/oral-mucosal-lesions/aspergillosis/",
+  "image": "https://www.jsop.or.jp/atlas/oral-mucosal-lesions/aspergillosis/img/image01.jpg",
+  "label": "CT像"
+ },
+ "R22": {
+  "title": "顎骨骨髄炎",
+  "page": "https://www.jsop.or.jp/atlas/alveolar-bone_jaw-lesions/osteomyelitis-of-the-jaw/",
+  "image": "https://www.jsop.or.jp/atlas/alveolar-bone_jaw-lesions/osteomyelitis-of-the-jaw/img/image01.jpg",
+  "label": "CT像"
+ }
+}

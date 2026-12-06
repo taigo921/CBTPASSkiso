@@ -44,7 +44,7 @@
 - API / service: `saveStudyPlans()`、共通Practice session、`cloudSyncSoon()`。
 - DB: LocalStorage `cbt_study_plan_v1` とshared-plan/route-review session。ルート項目の `streakDay` は連続正解を最後に更新したローカル日付、日次割当の `retry` は問題UIDごとの最終誤答時刻と解消時刻を保持する。Firestoreの圧縮進捗内 `studyPlans`、`sessions`。
 - 関連ファイル: `index.html` のstudy plan/paper progress、`scripts/test_paper_progress.cjs`、`scripts/test_route_review.cjs`、`scripts/test_study_plan_load.cjs`、`scripts/test_plan_wrong_retry.cjs`、`scripts/test_question_progress.cjs`。
-- 他Featureとの依存: 問題集1・2のQuestion Catalog、Practice、Progress。CBT ANSWER（`ANS1-`〜`ANS4-`）は計画作成、今日の課題、総復習、間違い直し、本の進捗登録へ含めない。学習ルートが有効な間は対象2冊の共通Practiceで各問題のその日最初の回答だけが連続正解数を更新し、3連続に達した問題を既存割当からも完了扱いにする。回答数、正解数、XP、ランキング、学習時間、履歴は同日再回答でも従来どおり記録する。割当自体は `studyPlans.shared` が所有する。
+- 他Featureとの依存: 問題集1・2のQuestion Catalog、Practice、Progress。CBT ANSWER（`ANS1-`〜`ANS5-`）は計画作成、今日の課題、総復習、間違い直し、本の進捗登録へ含めない。学習ルートが有効な間は対象2冊の共通Practiceで各問題のその日最初の回答だけが連続正解数を更新し、3連続に達した問題を既存割当からも完了扱いにする。回答数、正解数、XP、ランキング、学習時間、履歴は同日再回答でも従来どおり記録する。割当自体は `studyPlans.shared` が所有する。
 
 ## 問題一覧・セクション演習
 
@@ -121,7 +121,7 @@
 - API / service: `window.cbtCloud.save/readLatest/subscribe`。
 - DB: `users/{uid}`。詳細は `database.md`。
 - 関連ファイル: `index.html` のstorage/sync/Firebase gateway、`scripts/README-sync.md`、sync/progress browser tests。
-- 他Featureとの依存: 学習Featureの保存先となる横断基盤。`books.answer1`〜`answer4` は回答・お気に入り・rank attemptsがある巻だけ送信し、存在しない旧payloadも有効として統合する。模試は `mockExams`、辞典・歯科理工は `practiceSets` の専用merge規則で統合する。保存Promiseが120秒で終わらない試行は世代を無効化して再試行し、古い完了結果で現在の同期状態を巻き戻さない。
+- 他Featureとの依存: 学習Featureの保存先となる横断基盤。`books.answer1`〜`answer5` は回答・お気に入り・rank attemptsがある巻だけ送信し、存在しない旧payloadも有効として統合する。模試は `mockExams`、辞典・歯科理工は `practiceSets` の専用merge規則で統合する。保存Promiseが120秒で終わらない試行は世代を無効化して再試行し、古い完了結果で現在の同期状態を巻き戻さない。
 
 ## プロフィール・ランキング
 

@@ -1,6 +1,6 @@
 # Screen and route map
 
-このアプリにURLルーターはない。すべて `index.html` 上のsectionで、`showOnly(id)` が表示を切り替える。認証・授業制限・viewerはsectionとは別のoverlayである。ブラウザURLで保持する画面状態は問題集選択の `?book=book1|book2|answer1|answer2|answer3|answer4`。ANSWERのURL状態は追加教材権限がない起動時に `book1` へ戻す。
+このアプリにURLルーターはない。すべて `index.html` 上のsectionで、`showOnly(id)` が表示を切り替える。認証・授業制限・viewerはsectionとは別のoverlayである。ブラウザURLで保持する画面状態は問題集選択の `?book=book1|book2|answer1|answer2|answer3|answer4|answer5`。ANSWERのURL状態は追加教材権限がない起動時に `book1` へ戻す。
 
 |Route / screen|目的|関連Feature|主なUI|使用データ|主要関連箇所|
 |---|---|---|---|---|---|
