@@ -149,3 +149,4 @@
 - `scripts/test_plan_wrong_retry.cjs` を追加し、`.github/workflows/tests.yml` のNode回帰へ登録した。
 - `tests.yml` の通常Node回帰21件、Firebase公開検査、shell構文、全21問題JSON、正答率回帰、`git diff --check` に成功。ブラウザNode回帰3件はすべてローカルHTTP server起動時の `listen EPERM 127.0.0.1` でテスト開始前に停止。
 - Service Worker build IDは後続の日次連続正解変更で `20261110-daily-streak` へ更新。コミット、push、公開は未実施。
+- 歯科理工Forms FORM-031（床の材質）の正解を A→B（PMMA）に修正。全47問の答え画像を照合し、他は一致。build 20261207-form031-answer。

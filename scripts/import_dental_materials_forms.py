@@ -63,7 +63,7 @@ VERIFIED = [
     VerifiedQuestion(28, "C", 79, 77, 78),
     VerifiedQuestion(29, "E", 76, 74, 75),
     VerifiedQuestion(30, "C", 73, 70, 72),
-    VerifiedQuestion(31, "A", 69, 67, 68),
+    VerifiedQuestion(31, "B", 69, 67, 68),
     VerifiedQuestion(32, "A", 66, 64, 65, choice_labels=("強度が高い", "加圧釜を使用する", "残留モノマーが多い", "第三級アミンを含有する", "成型時の収縮が小さい")),
     VerifiedQuestion(33, "C", 63, 61, 62),
     VerifiedQuestion(34, "B", 60, 58, 59),

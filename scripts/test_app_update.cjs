@@ -8,7 +8,7 @@ vm.createContext(ctx);vm.runInContext(source,ctx);
 (async()=>{
  await vm.runInContext('warmCache([...APP_SHELL,...FIREBASE_SDKS])',ctx);
  const build=html.match(/const SERVICE_WORKER_BUILD='([^']+)'/)?.[1];
- assert.equal(build,'20261205-daily-reminders');
+ assert.equal(build,'20261207-form031-answer');
  assert.equal(vm.runInContext('APP_BUILD',ctx),build);
  const pageUrl=new URL('https://app.test/toGO/index.html');
  const shellUrls=new Set(vm.runInContext('APP_SHELL',ctx).map(path=>new URL(path,pageUrl).href));

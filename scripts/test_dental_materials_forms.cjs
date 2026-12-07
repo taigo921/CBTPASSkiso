@@ -11,7 +11,7 @@ assert.deepEqual(manifest.unresolved.map(item=>item.formQuestionNumber),[45,48,5
 
 const covered=[...manifest.items.map(item=>item.formQuestionNumber),...manifest.unresolved.map(item=>item.formQuestionNumber)].sort((a,b)=>a-b);
 assert.deepEqual(covered,Array.from({length:50},(_,index)=>index+3));
-const expectedAnswers={3:'D',4:'C',5:'D',6:'B',7:'A',8:'C',9:'B',10:'C',11:'D',12:'C',13:'D',14:'A',15:'B',16:'E',17:'A',18:'C',19:'BD',20:'C',21:'D',22:'D',23:'A',24:'D',25:'A',26:'E',27:'DE',28:'C',29:'E',30:'C',31:'A',32:'A',33:'C',34:'B',35:'E',36:'A',37:'A',38:'E',39:'A',40:'B',41:'E',42:'C',43:'A',44:'E',46:'C',47:'B',49:'E',50:'B',51:'B'};
+const expectedAnswers={3:'D',4:'C',5:'D',6:'B',7:'A',8:'C',9:'B',10:'C',11:'D',12:'C',13:'D',14:'A',15:'B',16:'E',17:'A',18:'C',19:'BD',20:'C',21:'D',22:'D',23:'A',24:'D',25:'A',26:'E',27:'DE',28:'C',29:'E',30:'C',31:'B',32:'A',33:'C',34:'B',35:'E',36:'A',37:'A',38:'E',39:'A',40:'B',41:'E',42:'C',43:'A',44:'E',46:'C',47:'B',49:'E',50:'B',51:'B'};
 assert.deepEqual(Object.fromEntries(manifest.items.map(item=>[item.formQuestionNumber,item.answer])),expectedAnswers);
 
 const ids=new Set();
