@@ -34,6 +34,7 @@
 
 - 認証成功 → access確認 → 授業確認 → cloud merge → `#home`。
 - `#home` → 通常mode／学習計画／一覧／セクション → 共通 `#quiz` → `#finish` または元画面。
+- `#list` の低正答率順では、選択行または一括ボタンから表示順で `#quiz` へ進み、演習終了時と「一覧へ」で `#list` に戻る。
 - `#home` のANSWER tab → 許可ユーザーだけ4巻selector → 選択巻の通常mode／一覧／セクション／分析 → 共通 `#quiz`。学習計画入口は表示しない。権限喪失時は問題集1のhomeへ戻る。
 - `#home` の模試tab → `#mockExam` または `#mockSubjectPractice` → 模試home。
 - `#home` のCBT辞典tab → `#dictionaryPractice` → 辞典home。通常問題のfooter・timerは使わない。問題一覧経由では辞典home → `#dictionaryList` → `#dictionaryPractice` → `#dictionaryList` と戻り、一覧の戻るボタンで辞典homeへ戻る。

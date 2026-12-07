@@ -48,7 +48,7 @@
 
 ## 問題一覧・セクション演習
 
-- 機能: 状態で絞り込む一覧、累計正答率が低い順の一覧、一覧で「間違えた問題」に絞った全問の連続演習、セクション選択、モード選択、掲載順の再開位置。
+- 機能: 状態で絞り込む一覧、累計正答率が低い順の一覧と表示順を固定した連続演習、掲載順で「間違えた問題」に絞った全問の連続演習、セクション選択、モード選択、掲載順の再開位置。
 - Route / 画面: `#list`、`#sectionList`、`#sectionStart`、出題は `#quiz`。
 - 主なUI: `#filterBar`、`#listBody`、`#sectionListBody`、`[data-section-mode]`、`#sectionStartBody`。
 - state / hooks相当: `listFilter`、`pickedSection`、`settings.sectionMode`、`renderList()`、`startWrongListSession()`、`renderSectionList()`、`openSectionStart()`、`startSectionModeSession()`。

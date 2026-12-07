@@ -4250,7 +4250,9 @@ function showOnly(id){
   const screens=['home','studyPlan','quiz','mockExam','mockSubjectPractice','dictionaryPractice','dictionaryList','finish','stats','list','sectionList','sectionStart','leaderboard','accessAdmin'];
   const previous=screens.find(screen=>!el(screen).classList.contains('hidden'));
   if(previous!==id){window.hideScreenTimer();autoUpdateMaybeApply('transition');}
-  el('routeBackBtn').classList.toggle('hidden',id!=='quiz');
+  const routeBack=el('routeBackBtn');
+  routeBack.classList.toggle('hidden',id!=='quiz');
+  if(id==='quiz')routeBack.textContent=session?.listOrder?'一覧へ':'ルートへ';
   screens.forEach(s=>el(s).classList.toggle('hidden',s!==id));
   syncLabValuesButton(id);
   if(id!=='mockExam'&&mockExamState.clock){clearInterval(mockExamState.clock);mockExamState.clock=null;}
@@ -4991,7 +4993,7 @@ function next(){
   if(!answered){submit(false);return;}
   commitExplanationTime();
   if(session.idx<session.uids.length-1){session.idx++;saveSession();renderQuestion();}
-  else { if(session.single&&session.returnTo==='list'){clearSession();renderList();showOnly('list');el('footer').classList.add('hidden');} else if(session.single&&session.returnTo==='stats'){clearSession();openStats();} else if(session.mode==='plan'&&!session.extra&&session.assignmentDate&&session.assignmentDate<dateKey()){clearSession();session=null;openStudyPlan();toast('未達成分を完了。今日以降の計画を再計算しました');} else if(session.mode==='plan'&&!session.extra&&session.assignmentDate===dateKey()){
+  else { if(session.single&&session.returnTo==='list'){if(!session.listOrder)clearSession();renderList();showOnly('list');el('footer').classList.add('hidden');} else if(session.single&&session.returnTo==='stats'){clearSession();openStats();} else if(session.mode==='plan'&&!session.extra&&session.assignmentDate&&session.assignmentDate<dateKey()){clearSession();session=null;openStudyPlan();toast('未達成分を完了。今日以降の計画を再計算しました');} else if(session.mode==='plan'&&!session.extra&&session.assignmentDate===dateKey()){
     const assignment=planFor().assignments[session.assignmentDate],pending=assignment?.date===dateKey()?planRetryPendingUids(assignment):[];
     if(pending.length){session.uids.push(...pending);Object.assign(session.bookByUid||(session.bookByUid={}),Object.fromEntries(pending.map(uid=>[uid,planBookForUid(uid)])));session.retryRound=(session.retryRound||0)+1;session.idx++;session.resumeIdx=session.idx;saveSession();toast(`間違えた${pending.length}問をもう一度。正解するまで繰り返します`);renderQuestion();}else finish();
   } else finish(); }
@@ -5317,12 +5319,14 @@ function listQuestions(){
     return a.originalIndex-b.originalIndex;
   }).map(item=>item.q);
 }
-function startWrongListSession(startUid=null){
+function startListOrderSession(startUid=null){
+  const lowAccuracy=listSort==='lowacc';
   const filtered=listQuestions();
-  const pool=(listSort==='lowacc'?filtered:Object.values(groupBySection(filtered)).flat()).map(qkey);
-  if(listFilter!=='wrong'||!pool.length){toast('間違えた問題がありません');return;}
-  let idx=startUid?pool.indexOf(startUid):0;if(idx<0)idx=0;
-  session={mode:'review',uids:pool,idx,records:[],sessionCorrect:0,single:true,returnTo:'list'};
+  const pool=(lowAccuracy?filtered:Object.values(groupBySection(filtered)).flat()).map(qkey);
+  if(!lowAccuracy&&listFilter!=='wrong')return;
+  if(!pool.length){toast(lowAccuracy?'対象の問題がありません':'間違えた問題がありません');return;}
+  const idx=Math.max(0,pool.indexOf(startUid));
+  session={mode:lowAccuracy?'order':'review',uids:pool,idx,records:[],sessionCorrect:0,single:true,returnTo:'list',listOrder:lowAccuracy};
   el('footer').classList.remove('hidden');renderQuestion();
 }
 function safeQuestionStatCount(value){
@@ -5350,7 +5354,7 @@ function appendListQuestionRow(body,q,rankAttemptsByUid){
   const it=document.createElement('div');it.className='litem';
   it.innerHTML=`<div class="lrow"><span class="lno">${qno(q)}</span><span class="lst ${st}">${mark}</span>
     <span class="lq">${escapeHtml(q.question.split('\n')[0])}</span><span class="lic">${ic}</span></div>${listQuestionStatsHtml(qkey(q),r,rankAttemptsByUid)}`;
-  it.addEventListener('click',()=>listFilter==='wrong'?startWrongListSession(qkey(q)):startSectionSession(qkey(q),'list'));
+  it.addEventListener('click',()=>listSort==='lowacc'||listFilter==='wrong'?startListOrderSession(qkey(q)):startSectionSession(qkey(q),'list'));
   body.appendChild(it);
 }
 function renderList(){
@@ -5365,13 +5369,14 @@ function renderList(){
   const filtered=listQuestions();
   const total=filtered.length;
   const practice=el('listPracticeBtn');
-  practice.classList.toggle('hidden',listFilter!=='wrong'||!total);
-  practice.textContent=`間違えた問題をまとめて解く（${total}問）`;
+  const lowAccuracy=listSort==='lowacc';
+  practice.classList.toggle('hidden',!total||(!lowAccuracy&&listFilter!=='wrong'));
+  practice.textContent=lowAccuracy?`この順番で上から解く（${total}問）`:`間違えた問題をまとめて解く（${total}問）`;
   el('listCount').textContent=`${total} 問`+(listFilter!=='all'?'（絞り込み中）':'');
   if(!total){ body.innerHTML='<div class="empty">該当する問題がありません。</div>'; return; }
   const rankAttemptsByUid=new Map();
   (stats.rankAttempts||[]).forEach(attempt=>{if(!attempt?.u)return;const attempts=rankAttemptsByUid.get(attempt.u)||[];attempts.push(attempt);rankAttemptsByUid.set(attempt.u,attempts);});
-  if(listSort==='lowacc'){
+  if(lowAccuracy){
     const h=document.createElement('div');h.className='lsec';
     h.innerHTML=`正答率が低い順<span class="cnt">${total}</span>`;body.appendChild(h);
     filtered.forEach(q=>appendListQuestionRow(body,q,rankAttemptsByUid));
@@ -5593,7 +5598,7 @@ document.querySelectorAll('[data-section-mode]').forEach(button=>button.addEvent
 el('sectionStartBack').addEventListener('click',openSectionList);
 document.querySelectorAll('#filterBar .fbtn').forEach(b=>b.addEventListener('click',()=>{listFilter=b.dataset.f;renderList();}));
 document.querySelectorAll('#listSortBar .fbtn').forEach(b=>b.addEventListener('click',()=>{listSort=b.dataset.sort;renderList();}));
-el('listPracticeBtn').addEventListener('click',()=>startWrongListSession());
+el('listPracticeBtn').addEventListener('click',()=>startListOrderSession());
 el('resumeCard').addEventListener('click',resumeSession);
 el('nextBtn').addEventListener('click',next);
 el('prevBtn').addEventListener('click',prev);
@@ -5631,6 +5636,7 @@ el('imageZoomStage').addEventListener('pointercancel',endImageZoomPointer);
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!el('imageZoomViewer').classList.contains('hidden'))closeImageZoom();});
 el('routeBackBtn').addEventListener('click',()=>{
   commitExplanationTime();timer.active=false;timer.running=false;clearInterval(timer.iv);
+  if(session?.listOrder){openList();return;}
   if(session&&session.records&&session.idx<session.uids.length)saveSession();
   openStudyPlan();
 });
