@@ -1,4 +1,4 @@
-const APP_BUILD='20261207-form031-answer';
+const APP_BUILD='20261207-ranking-tabs';
 const CACHE_NAME='cbtpass-offline-v1';
 const APP_SHELL=[
   './',
