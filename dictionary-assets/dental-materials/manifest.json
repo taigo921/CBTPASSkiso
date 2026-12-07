@@ -600,13 +600,13 @@
       "number": 37,
       "formQuestionNumber": 39,
       "group": "2024 Forms",
-      "answer": "A",
+      "answer": "B",
       "choices": "ABCDE",
       "questionImage": "dictionary-assets/dental-materials/questions/form-039.webp",
       "explanationImage": "dictionary-assets/dental-materials/answers/form-039.webp",
       "sourcePages": {
         "question": 43,
-        "answer": 155
+        "answer": 41
       }
     },
     {
@@ -615,13 +615,13 @@
       "number": 38,
       "formQuestionNumber": 40,
       "group": "2024 Forms",
-      "answer": "B",
+      "answer": "A",
       "choices": "ABCDE",
       "questionImage": "dictionary-assets/dental-materials/questions/form-040.webp",
       "explanationImage": "dictionary-assets/dental-materials/answers/form-040.webp",
       "sourcePages": {
         "question": 40,
-        "answer": 41
+        "answer": 155
       }
     },
     {
