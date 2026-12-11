@@ -27,7 +27,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261211-quiet-block">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261211-device-check">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1686,7 +1686,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
     <div class="row-btns"><button class="ghost-btn" id="syncNowBtn">今すぐ同期</button><button class="ghost-btn" id="exportProgressBtn">進捗をバックアップ</button></div>
     <p class="mock-note" id="syncBackupStatus"></p>
     <p class="mock-note">同期修正版：9/23-4（詳細記録の保存方式を更新）</p>
-    <p class="mock-note" id="accountStatus">表示版：12/11-3・ログイン確認中</p>
+    <p class="mock-note" id="accountStatus">表示版：12/11-4・ログイン確認中</p>
 
     <div class="setting">
       <label>「遅い」の基準時間 <input type="number" id="slowSec" min="5" max="600" step="5"> 秒</label>
@@ -2119,10 +2119,10 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20261211-quiet-block"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20261211-quiet-block"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20261211-quiet-block"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20261211-quiet-block"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20261211-device-check"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20261211-device-check"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20261211-device-check"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20261211-device-check"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2518,7 +2518,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261211-quiet-block';
+const SERVICE_WORKER_BUILD='20261211-device-check';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -2536,14 +2536,36 @@ function loginDeviceInfo(nav=typeof navigator==='undefined'?{}:nav0()){
   const ua=String(nav.userAgent||''),touch=+nav.maxTouchPoints||0,platform=String(nav.platform||'');
   const kind=/iPhone|iPod/.test(ua)?'iPhone':/iPad/.test(ua)||(platform==='MacIntel'&&touch>1)?'iPad':/Android/.test(ua)?'Android':/Macintosh|Mac OS X/.test(ua)?'Mac':/Windows/.test(ua)?'Windows':'その他';
   const browser=/Line\//.test(ua)?'LINE':/EdgA?\/|Edg\//.test(ua)?'Edge':/CriOS|Chrome\//.test(ua)?'Chrome':/FxiOS|Firefox\//.test(ua)?'Firefox':/Safari\//.test(ua)?'Safari':'その他';
-  return {kind,browser,standalone:nav.standalone===true||nav.displayStandalone===true};
+  const w=Math.round(+nav.screenWidth||0),h=Math.round(+nav.screenHeight||0),ratio=Math.round(+nav.pixelRatio||0);
+  const info={kind,browser,standalone:nav.standalone===true||nav.displayStandalone===true};
+  // 画面サイズ（縦横は向きに関係なく短辺x長辺）。同じiPhone同士でも機種が違えば区別できる。
+  if(w>=100&&h>=100&&w<=9999&&h<=9999&&ratio>=1&&ratio<=4)info.screen=`${Math.min(w,h)}x${Math.max(w,h)}@${ratio}`;
+  return info;
 }
 function nav0(){
   let displayStandalone=false;try{displayStandalone=!!window.matchMedia?.('(display-mode: standalone)').matches;}catch(_){}
-  return {userAgent:navigator.userAgent,maxTouchPoints:navigator.maxTouchPoints,platform:navigator.platform,standalone:navigator.standalone,displayStandalone};
+  return {userAgent:navigator.userAgent,maxTouchPoints:navigator.maxTouchPoints,platform:navigator.platform,standalone:navigator.standalone,displayStandalone,screenWidth:screen?.width,screenHeight:screen?.height,pixelRatio:window.devicePixelRatio};
 }
 function loginDeviceLabel(device){
-  return `${LOGIN_DEVICE_KINDS.includes(device?.kind)?device.kind:'その他'}・${String(device?.browser||'その他')}${device?.standalone?'（ホーム画面アプリ）':''}`;
+  const screenSize=typeof device?.screen==='string'?device.screen.split('@')[0]:'';
+  return `${LOGIN_DEVICE_KINDS.includes(device?.kind)?device.kind:'その他'}・${String(device?.browser||'その他')}${device?.standalone?'（ホーム画面アプリ）':''}${screenSize?`・画面${screenSize}`:''}`;
+}
+// iPhone 1台＋iPad 1台が普通という前提で、それ以外の使い方を「要確認」にする。
+function loginDeviceWarnings(devices){
+  const rows=(devices||[]).filter(Boolean),warnings=[],flagged=new Set();
+  const others=rows.filter(d=>!['iPhone','iPad'].includes(d.kind));
+  if(others.length){warnings.push(`iPhone・iPad以外の端末（${[...new Set(others.map(d=>d.kind||'その他'))].join('・')}）`);others.forEach(d=>flagged.add(d));}
+  for(const kind of ['iPhone','iPad']){
+    const same=rows.filter(d=>d.kind===kind);if(same.length<2)continue;
+    const screens=new Set(same.map(d=>d.screen).filter(Boolean));
+    if(screens.size>=2){warnings.push(`${kind}が2台以上（画面サイズが違う＝別の機種）`);same.forEach(d=>flagged.add(d));continue;}
+    // 同じ使い方（ホーム画面アプリ同士／ブラウザ同士・同じブラウザ）が2つ以上あれば、別の端末かデータ消去。
+    const groups=new Map();
+    for(const d of same){const key=`${d.standalone?'app':'web'}:${d.standalone?'':d.browser}`;groups.set(key,[...(groups.get(key)||[]),d]);}
+    const dup=[...groups.values()].filter(list=>list.length>=2);
+    if(dup.length){warnings.push(`${kind}で同じ使い方の記録が2つ以上（別の${kind}か、データを消した可能性）`);dup.flat().forEach(d=>flagged.add(d));}
+  }
+  return {warnings,flagged};
 }
 // 最初に記録された端末より後に、直近7日以内で初めて記録された端末を「新しい端末」とする。
 function markNewLoginDevices(devices,now=Date.now()){
@@ -2641,7 +2663,7 @@ function canViewLeaderboard(user=window.cbtUser){
 }
 function updateLeaderboardAccess(){
   el('rankBtn').classList.toggle('hidden',!isLeaderboardMember());
-  el('accountStatus').textContent='表示版：12/11-3・'+(window.cbtUser?window.cbtUser.email+'・メール'+(window.cbtUser.emailVerified?'確認済み':'未確認'):'未ログイン');
+  el('accountStatus').textContent='表示版：12/11-4・'+(window.cbtUser?window.cbtUser.email+'・メール'+(window.cbtUser.emailVerified?'確認済み':'未確認'):'未ログイン');
   el('accessAdminBtn').classList.toggle('hidden',!canManageUsers());
   leaderboardUsersCache=null;
   el('accessAdminList').textContent='';el('accessAdminStatus').textContent='';el('adminStudyList').textContent='';el('adminStudyStatus').textContent='';el('adminStudySec').classList.toggle('hidden',true);
@@ -6357,9 +6379,9 @@ async function renderAccessAdmin(){
   try{
     const users=await window.cbtCloud.fetchAccessUsers();
     if(!canManageUsers()||window.cbtUser.uid!==viewer)return;
-    const newcomers=users.filter(u=>Array.isArray(u.devices)&&markNewLoginDevices(u.devices).some(d=>d.isNew));
-    status.textContent=`登録済み ${users.length}人`+(newcomers.length?`・🆕 直近${LOGIN_DEVICE_NEW_DAYS}日に新しい端末でログイン：${newcomers.map(u=>u.username||u.email||u.uid).join('、')}`:`・直近${LOGIN_DEVICE_NEW_DAYS}日に新しい端末でのログインはありません`);
-    // 新しい端末でログインした人を先頭に並べる。
+    const newcomers=users.filter(u=>Array.isArray(u.devices)&&loginDeviceWarnings(markNewLoginDevices(u.devices)).warnings.length);
+    status.textContent=`登録済み ${users.length}人`+(newcomers.length?`・⚠ 端末の使い方が要確認：${newcomers.map(u=>u.username||u.email||u.uid).join('、')}`:'・端末の使い方が要確認の人はいません（iPhone・iPad各1台まで）');
+    // 要確認の人を先頭に並べる。
     users.sort((a,b)=>newcomers.includes(b)-newcomers.includes(a));
     for(const user of users){
       const row=document.createElement('div');row.className='setting';
@@ -6420,13 +6442,13 @@ async function renderAccessAdmin(){
       const devices=document.createElement('div');devices.className='mock-note admin-devices';
       if(user.devices===null)devices.textContent='ログイン端末：読み取れません（Firestoreルール未反映の可能性）';
       else{
-        const marked=markNewLoginDevices(user.devices);user.newDevices=marked.filter(d=>d.isNew).length;
-        const title=document.createElement('div');title.textContent=marked.length?`ログイン端末：${marked.length}台`+(user.newDevices?`・🆕 直近${LOGIN_DEVICE_NEW_DAYS}日に新しい端末 ${user.newDevices}台`:''):'ログイン端末：記録なし';
-        if(user.newDevices)title.className='admin-device-new';
+        const marked=markNewLoginDevices(user.devices),{warnings,flagged}=loginDeviceWarnings(marked);
+        const title=document.createElement('div');title.textContent=marked.length?`ログイン端末：${marked.length}台`:'ログイン端末：記録なし';
         devices.append(title);
+        for(const warning of warnings){const w=document.createElement('div');w.className='admin-device-new';w.textContent=`⚠ 要確認：${warning}`;devices.append(w);}
         for(const d of marked){
-          const item=document.createElement('div');item.className='admin-device'+(d.isNew?' admin-device-new':'');
-          item.textContent=`${d.isNew?'🆕 ':''}${loginDeviceLabel(d)}／初回 ${formatJstMillis(d.firstMs)}／最終 ${formatJstMillis(d.lastMs)}`;
+          const item=document.createElement('div');item.className='admin-device'+(flagged.has(d)?' admin-device-new':'');
+          item.textContent=`${flagged.has(d)?'⚠ ':''}${loginDeviceLabel(d)}／初回 ${formatJstMillis(d.firstMs)}／最終 ${formatJstMillis(d.lastMs)}`;
           devices.append(item);
         }
       }
@@ -7181,6 +7203,7 @@ initXmasThemeRuntime();
     activityTimer=setInterval(()=>{
       const current=auth.currentUser;
       if(document.hidden||!current||current.uid!==user.uid||window.cbtUser?.uid!==user.uid)return;
+      recordLoginDevice(current);
       return recordActivity(current);
     },ACTIVITY_REFRESH_INTERVAL_MS);
   }
@@ -7304,6 +7327,7 @@ initXmasThemeRuntime();
       if(epoch!==accessEpoch)return;
       if(inactivityLockedUid===user.uid){inactivityLockedUid=null;rememberBlockedLoginNotice(false);setBlockedLoginImage(false);handleAuthState(user);return;}
       recordActivity(user,access.activity);
+      if(window.cbtUser?.uid===user.uid)recordLoginDevice(user);
     }catch(error){
       if(epoch!==accessEpoch)return;
       if(error.code==='access-inactive'){lockInactive(user,epoch);return;}

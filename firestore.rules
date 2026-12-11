@@ -78,7 +78,8 @@ service cloud.firestore {
       let d = request.resource.data;
       return deviceId.matches('^[0-9a-f]{32}$')
         && d.keys().hasAll(['kind','browser','standalone','firstSeenAt','lastSeenAt'])
-        && d.keys().hasOnly(['kind','browser','standalone','firstSeenAt','lastSeenAt'])
+        && d.keys().hasOnly(['kind','browser','standalone','screen','firstSeenAt','lastSeenAt'])
+        && (!('screen' in d) || (d.screen is string && d.screen.matches('^[0-9]{3,4}x[0-9]{3,4}@[1-4]$')))
         && d.kind in ['iPhone','iPad','Android','Mac','Windows','その他']
         && d.browser is string && d.browser.size() > 0 && d.browser.size() <= 20
         && d.standalone is bool

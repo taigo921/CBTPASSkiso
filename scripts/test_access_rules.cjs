@@ -103,7 +103,9 @@ const {doc,getDoc,getDocs,collection,setDoc,updateDoc,deleteDoc,runTransaction,s
   await no(setDoc(doc(anonymous,'loginDevices','learner','devices',dev),device()));
   await no(setDoc(doc(learner,'loginDevices','learner','devices','bad-id'),device()));
   for(const invalid of [{kind:'Phone'},{browser:''},{browser:'x'.repeat(21)},{standalone:'yes'},{lastSeenAt:Timestamp.fromMillis(0)},{firstSeenAt:Timestamp.fromMillis(0)},{email:'x'}])await no(setDoc(deviceRef(learner),device(invalid)));
+  for(const screen of ['390x844','390x844@5','12x844@3',390,'390x844@3; x'])await no(setDoc(deviceRef(learner),device({screen})));
   await ok(setDoc(deviceRef(learner),device()));
+  await ok(setDoc(deviceRef(learner),{kind:'iPhone',browser:'Safari',standalone:true,screen:'390x844@3',lastSeenAt:serverTimestamp()},{merge:true}));
   await ok(getDoc(deviceRef(learner)));
   await ok(setDoc(deviceRef(learner),{kind:'iPhone',browser:'Chrome',standalone:false,lastSeenAt:serverTimestamp()},{merge:true}));
   await no(setDoc(deviceRef(learner),{firstSeenAt:Timestamp.fromMillis(1),lastSeenAt:serverTimestamp()},{merge:true}));

@@ -19,4 +19,17 @@ rows=ctx.markNewLoginDevices([{firstSeenAt:ts(now-day),lastSeenAt:ts(now-day)}],
 rows=ctx.markNewLoginDevices([{firstSeenAt:ts(now-40*day),lastSeenAt:ts(now)},{firstSeenAt:ts(now-10*day),lastSeenAt:ts(now)}],now);assert.equal(rows.some(r=>r.isNew),false,'older than 7 days');
 assert.equal(ctx.markNewLoginDevices([],now).length,0);
 assert.equal(ctx.loginDeviceLabel({kind:'iPhone',browser:'Safari',standalone:true}),'iPhone・Safari（ホーム画面アプリ）');
-console.log('PASS login devices: device kind/browser detection, new-device marking (not first, within 7 days), labels');
+const iphone=ctx.loginDeviceInfo({userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Version/18.0 Mobile/15E148 Safari/604.1',screenWidth:932,screenHeight:430,pixelRatio:3,standalone:true});
+assert.equal(iphone.screen,'430x932@3','short side first regardless of orientation');
+assert.equal(ctx.loginDeviceInfo({userAgent:'',screenWidth:0,screenHeight:0,pixelRatio:2}).screen,undefined);
+assert.equal(ctx.loginDeviceLabel({kind:'iPhone',browser:'Safari',standalone:true,screen:'390x844@3'}),'iPhone・Safari（ホーム画面アプリ）・画面390x844');
+const W=list=>ctx.loginDeviceWarnings(list).warnings;
+const P=(screen,standalone=true,browser='Safari')=>({kind:'iPhone',browser,standalone,screen});
+const T=(screen,standalone=true)=>({kind:'iPad',browser:'Safari',standalone,screen});
+assert.equal(W([P('390x844@3'),T('820x1180@2')]).length,0,'one iPhone and one iPad is normal');
+assert.equal(W([P('390x844@3'),P('390x844@3',false),T('820x1180@2')]).length,0,'app and Safari on the same iPhone is normal');
+assert.match(W([P('390x844@3'),P('430x932@3'),T('820x1180@2')])[0],/iPhoneが2台以上/);
+assert.match(W([P(undefined),P(undefined)])[0],/同じ使い方/);
+assert.match(W([P('390x844@3'),{kind:'Android',browser:'Chrome'}])[0],/iPhone・iPad以外/);
+const r=ctx.loginDeviceWarnings([P('390x844@3'),P('430x932@3'),T('820x1180@2')]);assert.equal(r.flagged.size,2,'only the iPhones are flagged');
+console.log('PASS login devices: device kind/browser detection, new-device marking (not first, within 7 days), labels, screen size, iPhone+iPad baseline warnings');
