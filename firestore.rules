@@ -54,8 +54,10 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create, update: if isAdmin() && request.auth.uid != uid
         && request.resource.data.keys().hasAll(['blocked', 'updatedAt', 'updatedBy'])
-        && request.resource.data.keys().hasOnly(['blocked', 'updatedAt', 'updatedBy'])
+        && request.resource.data.keys().hasOnly(['blocked', 'quiet', 'updatedAt', 'updatedBy'])
         && request.resource.data.blocked is bool
+        // quiet: 本人に停止を知らせない停止。停止中のときだけ true を付けられる。
+        && (!('quiet' in request.resource.data) || (request.resource.data.quiet == true && request.resource.data.blocked == true))
         && request.resource.data.updatedBy == request.auth.uid
         && request.resource.data.updatedAt == request.time
         && exists(/databases/$(database)/documents/users/$(uid));

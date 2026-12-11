@@ -61,6 +61,16 @@ const {doc,getDoc,getDocs,collection,setDoc,updateDoc,deleteDoc,runTransaction,s
   await no(setDoc(doc(admin,'accessControl','owner'),record(true)));
   await no(setDoc(doc(admin,'accessControl','missing'),record(true)));
   for(const extra of [{blocked:'true'},{updatedBy:'learner'},{updatedAt:0},{extra:'no'}])await no(setDoc(doc(admin,'accessControl','learner'),{...record(true),...extra}));
+  // 目立たない停止：停止中のときだけ quiet:true を付けられ、停止の効果は通常の停止と同じ。
+  await no(setDoc(doc(admin,'accessControl','learner'),{...record(false),quiet:true}));
+  await no(setDoc(doc(admin,'accessControl','learner'),{...record(true),quiet:false}));
+  await no(setDoc(doc(admin,'accessControl','learner'),{...record(true),quiet:'yes'}));
+  await no(setDoc(doc(learner,'accessControl','learner'),{...record(true),quiet:true}));
+  await ok(setDoc(doc(admin,'accessControl','learner'),{...record(true),quiet:true}));
+  await no(getDoc(doc(learner,'users','learner')));await no(updateDoc(doc(learner,'users','learner'),{quietWrite:1}));
+  await ok(getDoc(doc(learner,'accessControl','learner')));
+  await ok(setDoc(doc(admin,'accessControl','learner'),record(false)));
+  await ok(getDoc(doc(learner,'users','learner')));
   await ok(setDoc(doc(admin,'accessControl','learner'),record(true)));
   await ok(getDocs(collection(admin,'accessControl')));
   await ok(getDoc(doc(learner,'accessControl','learner')));

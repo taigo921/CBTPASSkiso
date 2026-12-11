@@ -27,7 +27,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261211-login-devices">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261211-quiet-block">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1686,7 +1686,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
     <div class="row-btns"><button class="ghost-btn" id="syncNowBtn">今すぐ同期</button><button class="ghost-btn" id="exportProgressBtn">進捗をバックアップ</button></div>
     <p class="mock-note" id="syncBackupStatus"></p>
     <p class="mock-note">同期修正版：9/23-4（詳細記録の保存方式を更新）</p>
-    <p class="mock-note" id="accountStatus">表示版：12/11-2・ログイン確認中</p>
+    <p class="mock-note" id="accountStatus">表示版：12/11-3・ログイン確認中</p>
 
     <div class="setting">
       <label>「遅い」の基準時間 <input type="number" id="slowSec" min="5" max="600" step="5"> 秒</label>
@@ -2119,10 +2119,10 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20261211-login-devices"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20261211-login-devices"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20261211-login-devices"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20261211-login-devices"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20261211-quiet-block"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20261211-quiet-block"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20261211-quiet-block"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20261211-quiet-block"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2518,7 +2518,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261211-login-devices';
+const SERVICE_WORKER_BUILD='20261211-quiet-block';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -2641,7 +2641,7 @@ function canViewLeaderboard(user=window.cbtUser){
 }
 function updateLeaderboardAccess(){
   el('rankBtn').classList.toggle('hidden',!isLeaderboardMember());
-  el('accountStatus').textContent='表示版：12/11-2・'+(window.cbtUser?window.cbtUser.email+'・メール'+(window.cbtUser.emailVerified?'確認済み':'未確認'):'未ログイン');
+  el('accountStatus').textContent='表示版：12/11-3・'+(window.cbtUser?window.cbtUser.email+'・メール'+(window.cbtUser.emailVerified?'確認済み':'未確認'):'未ログイン');
   el('accessAdminBtn').classList.toggle('hidden',!canManageUsers());
   leaderboardUsersCache=null;
   el('accessAdminList').textContent='';el('accessAdminStatus').textContent='';el('adminStudyList').textContent='';el('adminStudyStatus').textContent='';el('adminStudySec').classList.toggle('hidden',true);
@@ -6369,12 +6369,16 @@ async function renderAccessAdmin(){
       const accessState=document.createElement('p');accessState.className='mock-note';
       const button=document.createElement('button');button.type='button';button.className='ghost-btn';
       const materialButton=document.createElement('button');materialButton.type='button';materialButton.className='ghost-btn';
+      // 停止されたことを本人に知らせず、通信エラーと同じ表示にする停止。
+      const quietButton=document.createElement('button');quietButton.type='button';quietButton.className='ghost-btn';quietButton.textContent='目立たずに停止';
       const self=user.uid===viewer;
       const renderUserAccess=()=>{
         user.inactive=!self&&!user.blocked&&activityIsInactive(user.activity,user.control);
         activity.textContent=`最終利用日時：${formatActivityJst(user.activity)}（日本時間）`;
-        accessState.textContent=`状態：${user.blocked?'手動ブロック中':user.inactive?'休止ロック中':'利用中'}`;
+        user.quiet=user.blocked&&user.control?.quiet===true;
+        accessState.textContent=`状態：${user.quiet?'目立たない停止中（本人には通信エラーに見えます）':user.blocked?'手動ブロック中':user.inactive?'休止ロック中':'利用中'}`;
         button.textContent=self?'管理者（停止できません）':(user.blocked||user.inactive)?'アクセス解除':'アクセス停止';button.disabled=self;
+        quietButton.hidden=self||user.blocked||user.inactive;
       };
       renderUserAccess();
       materialButton.textContent=self?'追加教材：管理者（常に利用可）':user.extra?'追加教材：許可を取り消す':'追加教材：許可する';materialButton.disabled=self;
@@ -6389,6 +6393,18 @@ async function renderAccessAdmin(){
           status.textContent=`${user.username||user.email||'ユーザー'}のアクセスを${nextBlocked?'停止':'解除'}しました`;
         }catch(_){status.textContent='変更できませんでした。一覧を更新し、Firebaseの権限設定・通信状態を確認してください。';}
         finally{button.disabled=false;}
+      };
+      quietButton.onclick=async()=>{
+        if(!canManageUsers()||window.cbtUser.uid!==viewer||self)return;
+        if(!confirm(`${user.username||user.email||'このユーザー'}を目立たずに停止しますか？\n本人の画面には「停止」ではなく通信エラーと同じ表示が出ます。`))return;
+        quietButton.disabled=true;status.textContent='変更を保存中…';
+        try{
+          await window.cbtCloud.setUserBlocked(user.uid,true,true);
+          if(!canManageUsers()||window.cbtUser.uid!==viewer)return;
+          user.blocked=true;user.control={blocked:true,quiet:true,updatedAt:new Date()};renderUserAccess();
+          status.textContent=`${user.username||user.email||'ユーザー'}を目立たずに停止しました`;
+        }catch(_){status.textContent='変更できませんでした。Firestoreルールが最新か、通信状態を確認してください。';}
+        finally{quietButton.disabled=false;}
       };
       materialButton.onclick=async()=>{
         if(!canManageUsers()||window.cbtUser.uid!==viewer)return;
@@ -6414,7 +6430,7 @@ async function renderAccessAdmin(){
           devices.append(item);
         }
       }
-      row.append(name,email,activity,accessState,devices,button,materialButton);list.append(row);
+      row.append(name,email,activity,accessState,devices,button,quietButton,materialButton);list.append(row);
     }
   }catch(_){status.textContent='一覧を取得できませんでした。管理者メール・Firebaseの権限設定・通信状態を確認してください。';}
 }
@@ -7052,14 +7068,14 @@ initXmasThemeRuntime();
       if(auth.currentUser?.uid!==user.uid)throw Error('ログインが変更されました');
       return rows;
     },
-    setUserBlocked: async function(uid,blocked){
+    setUserBlocked: async function(uid,blocked,quiet=false){
       const user=auth.currentUser;
-      if(!canManageUsers(user)||typeof uid!=='string'||!uid||uid.includes('/')||typeof blocked!=='boolean'||uid===user.uid)throw Error('この操作はできません');
+      if(!canManageUsers(user)||typeof uid!=='string'||!uid||uid.includes('/')||typeof blocked!=='boolean'||typeof quiet!=='boolean'||uid===user.uid)throw Error('この操作はできません');
       const ref=db.collection('accessControl').doc(uid);
       await db.runTransaction(async transaction=>{
         const profile=await transaction.get(db.collection('users').doc(uid));
         if(!profile.exists||auth.currentUser?.uid!==user.uid)throw Error('対象ユーザーまたはログインを確認してください');
-        transaction.set(ref,{blocked,updatedBy:user.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+        transaction.set(ref,{blocked,...(blocked&&quiet?{quiet:true}:{}),updatedBy:user.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
         if(blocked)transaction.delete(db.collection('leaderboard').doc(uid));
       });
     },
@@ -7242,7 +7258,8 @@ initXmasThemeRuntime();
       refreshSchoolClock(true)
     ]);
     const control=snap.exists?snap.data():null,activityData=activity.exists?activity.data():null;
-    if(control?.blocked===true)throw Object.assign(Error('blocked'),{code:'access-blocked'});
+    // 目立たない停止は、通信エラーと同じ扱い（access-blocked 以外のコード）にして停止表示を出さない。
+    if(control?.blocked===true)throw Object.assign(Error('blocked'),{code:control.quiet===true?'access-unavailable':'access-blocked'});
     if(!canManageUsers(user)&&activityIsInactive(activityData,control))throw Object.assign(Error('inactive'),{code:'access-inactive'});
     schoolPolicy=await window.cbtCloud.fetchSchoolPolicy();
     return {control,activity:activityData};
@@ -7255,7 +7272,10 @@ initXmasThemeRuntime();
     clearAccessSubscription();
     stopAccessSubscription=db.collection('accessControl').doc(user.uid).onSnapshot(snapshot=>{
       if(epoch!==accessEpoch||snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites)return;
-      if(snapshot.exists&&snapshot.data().blocked===true){
+      if(snapshot.exists&&snapshot.data().blocked===true&&snapshot.data().quiet===true){
+        inactivityLockedUid=null;rememberBlockedLoginNotice(false);
+        lockAccess('アクセス権を確認できません。通信状態を確認し、アプリを開き直してください。',false);
+      }else if(snapshot.exists&&snapshot.data().blocked===true){
         inactivityLockedUid=null;
         lockAccess('管理者によりアクセスが停止されています。管理者に連絡してください。',true);
         auth.signOut().catch(()=>{});
