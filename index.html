@@ -2565,7 +2565,16 @@ function loginDeviceWarnings(devices){
     const dup=[...groups.values()].filter(list=>list.length>=2);
     if(dup.length){warnings.push(`${kind}で同じ使い方の記録が2つ以上（別の${kind}か、データを消した可能性）`);dup.flat().forEach(d=>flagged.add(d));}
   }
-  return {warnings,flagged};
+  // 実際の台数の見込み（種類ごとに、画面サイズの種類数と同じ使い方の重複数の大きいほう）。2台までは赤くしない。
+  let estimated=others.length;
+  for(const kind of ['iPhone','iPad']){
+    const same=rows.filter(d=>d.kind===kind);if(!same.length)continue;
+    const screens=new Set(same.map(d=>d.screen).filter(Boolean)).size,groups=new Map();
+    for(const d of same){const key=`${d.standalone?'app':'web'}:${d.standalone?'':d.browser}`;groups.set(key,(groups.get(key)||0)+1);}
+    estimated+=Math.max(1,screens,...groups.values());
+  }
+  if(estimated<=2)return {warnings:[],flagged:new Set(),estimated};
+  return {warnings,flagged,estimated};
 }
 // 最初に記録された端末より後に、直近7日以内で初めて記録された端末を「新しい端末」とする。
 function markNewLoginDevices(devices,now=Date.now()){
@@ -6380,7 +6389,7 @@ async function renderAccessAdmin(){
     const users=await window.cbtCloud.fetchAccessUsers();
     if(!canManageUsers()||window.cbtUser.uid!==viewer)return;
     const newcomers=users.filter(u=>Array.isArray(u.devices)&&loginDeviceWarnings(markNewLoginDevices(u.devices)).warnings.length);
-    status.textContent=`登録済み ${users.length}人`+(newcomers.length?`・⚠ 端末の使い方が要確認：${newcomers.map(u=>u.username||u.email||u.uid).join('、')}`:'・端末の使い方が要確認の人はいません（iPhone・iPad各1台まで）');
+    status.textContent=`登録済み ${users.length}人`+(newcomers.length?`・⚠ 端末の使い方が要確認：${newcomers.map(u=>u.username||u.email||u.uid).join('、')}`:'・端末の使い方が要確認の人はいません（2台までは正常として扱います）');
     // 要確認の人を先頭に並べる。
     users.sort((a,b)=>newcomers.includes(b)-newcomers.includes(a));
     for(const user of users){
@@ -6443,7 +6452,8 @@ async function renderAccessAdmin(){
       if(user.devices===null)devices.textContent='ログイン端末：読み取れません（Firestoreルール未反映の可能性）';
       else{
         const marked=markNewLoginDevices(user.devices),{warnings,flagged}=loginDeviceWarnings(marked);
-        const title=document.createElement('div');title.textContent=marked.length?`ログイン端末：${marked.length}台`:'ログイン端末：記録なし';
+        const {estimated}=loginDeviceWarnings(marked);
+        const title=document.createElement('div');title.textContent=marked.length?`ログイン端末：記録${marked.length}件（実際は${estimated}台の見込み）`:'ログイン端末：記録なし';
         devices.append(title);
         for(const warning of warnings){const w=document.createElement('div');w.className='admin-device-new';w.textContent=`⚠ 要確認：${warning}`;devices.append(w);}
         for(const d of marked){

@@ -29,7 +29,11 @@ const T=(screen,standalone=true)=>({kind:'iPad',browser:'Safari',standalone,scre
 assert.equal(W([P('390x844@3'),T('820x1180@2')]).length,0,'one iPhone and one iPad is normal');
 assert.equal(W([P('390x844@3'),P('390x844@3',false),T('820x1180@2')]).length,0,'app and Safari on the same iPhone is normal');
 assert.match(W([P('390x844@3'),P('430x932@3'),T('820x1180@2')])[0],/iPhoneが2台以上/);
-assert.match(W([P(undefined),P(undefined)])[0],/同じ使い方/);
-assert.match(W([P('390x844@3'),{kind:'Android',browser:'Chrome'}])[0],/iPhone・iPad以外/);
+assert.match(W([P(undefined),P(undefined),T(undefined)])[0],/同じ使い方/);
+assert.equal(W([P('390x844@3'),P('430x932@3')]).length,0,'two devices are never red');
+assert.equal(W([P('390x844@3'),{kind:'Android',browser:'Chrome'}]).length,0,'two devices are never red');
+assert.equal(W([P('390x844@3'),P('390x844@3',false),T('820x1180@2')]).length,0);
+assert.equal(ctx.loginDeviceWarnings([P('390x844@3'),P('390x844@3',false),T('820x1180@2')]).estimated,2);
+assert.match(W([P('390x844@3'),T('820x1180@2'),{kind:'Android',browser:'Chrome'}])[0],/iPhone・iPad以外/);
 const r=ctx.loginDeviceWarnings([P('390x844@3'),P('430x932@3'),T('820x1180@2')]);assert.equal(r.flagged.size,2,'only the iPhones are flagged');
 console.log('PASS login devices: device kind/browser detection, new-device marking (not first, within 7 days), labels, screen size, iPhone+iPad baseline warnings');
