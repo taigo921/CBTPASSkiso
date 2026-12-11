@@ -27,7 +27,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261211-admin-study">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261211-login-devices">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -495,6 +495,9 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
   .study-time-card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:13px 5px;text-align:center;box-shadow:var(--shadow);}
   .study-time-card b{display:block;color:var(--green);font-size:clamp(12px,3.6vw,18px);line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap;}
   .study-time-card span{display:block;color:var(--muted);font-size:10px;font-weight:700;margin-top:5px;}
+  .admin-devices{margin:6px 0;}
+  .admin-device{padding:3px 0 3px 8px;border-left:3px solid var(--line);margin:3px 0;overflow-wrap:anywhere;}
+  .admin-device-new{color:#c0392b;font-weight:800;border-left-color:#c0392b;}
   .admin-study-user{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px;margin:10px 0;box-shadow:var(--shadow);}
   .admin-study-user summary{cursor:pointer;list-style:none;}
   .admin-study-user summary::-webkit-details-marker{display:none;}
@@ -1683,7 +1686,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
     <div class="row-btns"><button class="ghost-btn" id="syncNowBtn">今すぐ同期</button><button class="ghost-btn" id="exportProgressBtn">進捗をバックアップ</button></div>
     <p class="mock-note" id="syncBackupStatus"></p>
     <p class="mock-note">同期修正版：9/23-4（詳細記録の保存方式を更新）</p>
-    <p class="mock-note" id="accountStatus">表示版：12/11-1・ログイン確認中</p>
+    <p class="mock-note" id="accountStatus">表示版：12/11-2・ログイン確認中</p>
 
     <div class="setting">
       <label>「遅い」の基準時間 <input type="number" id="slowSec" min="5" max="600" step="5"> 秒</label>
@@ -2019,7 +2022,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 
   <section id="accessAdmin" class="hidden">
     <div class="row-btns"><button type="button" class="ghost-btn" id="accessAdminBack">‹ ホーム</button><button type="button" class="ghost-btn" id="accessAdminRefresh">一覧を更新</button></div>
-    <div class="hero"><h1 style="font-size:24px">ユーザーのアクセス管理</h1><p>登録済みユーザーの手動停止、休止ロック解除、最終利用日時と追加教材の利用許可を管理できます。学習記録は削除しません。</p></div>
+    <div class="hero"><h1 style="font-size:24px">ユーザーのアクセス管理</h1><p>登録済みユーザーの手動停止、休止ロック解除、最終利用日時・ログイン端末と追加教材の利用許可を管理できます。学習記録は削除しません。</p></div>
     <p class="mock-note">停止はオンラインのデータ読み書きに適用されます。通信のない端末には再接続時に反映します。管理者自身は停止できません。</p>
     <div class="setting"><b>授業中の利用制限（日本時間）</b><p class="mock-note">月〜金の8:40〜10:10・10:25〜11:55・12:55〜14:25・14:40〜16:10。土日・祝日・登録した休校日は利用できます。管理者は対象外です。祝日は2027年まで対応。</p><p><button type="button" class="ghost-btn" id="schoolReleaseClass">この授業の制限を解除</button></p><p id="schoolReleaseStatus" class="mock-note" role="status">早く授業が終わったときに押すと、全員が利用できます。次の授業から自動で制限を再開します。</p><label><input type="checkbox" id="schoolEnabled"> 授業中の制限を有効にする</label><p><label>休校日 <input type="date" id="schoolExemptDate"></label> <button type="button" class="ghost-btn" id="schoolAddDate">登録</button></p><div id="schoolExemptList"></div><p id="schoolAdminStatus" role="status"></p></div>
     <p id="accessAdminStatus" role="status"></p><div id="accessAdminList"></div>
@@ -2116,10 +2119,10 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20261211-admin-study"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20261211-admin-study"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20261211-admin-study"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20261211-admin-study"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20261211-login-devices"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20261211-login-devices"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20261211-login-devices"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20261211-login-devices"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2515,7 +2518,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261211-admin-study';
+const SERVICE_WORKER_BUILD='20261211-login-devices';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -2523,6 +2526,37 @@ const INACTIVITY_LIMIT_MS=7*24*60*60*1000;
 const ACTIVITY_WRITE_INTERVAL_MS=60*60*1000;
 const ACTIVITY_REFRESH_INTERVAL_MS=10*60*1000;
 const ACTIVITY_WRITE_KEY_PREFIX='togo_activity_written_v1_';
+// ログイン端末の記録。IDは端末ごとのランダム値で、個人を特定する情報は含めない。
+const LOGIN_DEVICE_ID_KEY='togo_login_device_id_v1';
+const LOGIN_DEVICE_WRITE_KEY_PREFIX='togo_login_device_written_v1_';
+const LOGIN_DEVICE_WRITE_INTERVAL_MS=60*60*1000;
+const LOGIN_DEVICE_NEW_DAYS=7;
+const LOGIN_DEVICE_KINDS=['iPhone','iPad','Android','Mac','Windows','その他'];
+function loginDeviceInfo(nav=typeof navigator==='undefined'?{}:nav0()){
+  const ua=String(nav.userAgent||''),touch=+nav.maxTouchPoints||0,platform=String(nav.platform||'');
+  const kind=/iPhone|iPod/.test(ua)?'iPhone':/iPad/.test(ua)||(platform==='MacIntel'&&touch>1)?'iPad':/Android/.test(ua)?'Android':/Macintosh|Mac OS X/.test(ua)?'Mac':/Windows/.test(ua)?'Windows':'その他';
+  const browser=/Line\//.test(ua)?'LINE':/EdgA?\/|Edg\//.test(ua)?'Edge':/CriOS|Chrome\//.test(ua)?'Chrome':/FxiOS|Firefox\//.test(ua)?'Firefox':/Safari\//.test(ua)?'Safari':'その他';
+  return {kind,browser,standalone:nav.standalone===true||nav.displayStandalone===true};
+}
+function nav0(){
+  let displayStandalone=false;try{displayStandalone=!!window.matchMedia?.('(display-mode: standalone)').matches;}catch(_){}
+  return {userAgent:navigator.userAgent,maxTouchPoints:navigator.maxTouchPoints,platform:navigator.platform,standalone:navigator.standalone,displayStandalone};
+}
+function loginDeviceLabel(device){
+  return `${LOGIN_DEVICE_KINDS.includes(device?.kind)?device.kind:'その他'}・${String(device?.browser||'その他')}${device?.standalone?'（ホーム画面アプリ）':''}`;
+}
+// 最初に記録された端末より後に、直近7日以内で初めて記録された端末を「新しい端末」とする。
+function markNewLoginDevices(devices,now=Date.now()){
+  const rows=(devices||[]).map(d=>({...d,firstMs:timestampMillis(d.firstSeenAt),lastMs:timestampMillis(d.lastSeenAt)})).filter(d=>Number.isFinite(d.firstMs));
+  rows.sort((a,b)=>b.lastMs-a.lastMs||b.firstMs-a.firstMs);
+  const earliest=Math.min(...rows.map(d=>d.firstMs));
+  for(const d of rows)d.isNew=rows.length>1&&d.firstMs>earliest&&now-d.firstMs<=LOGIN_DEVICE_NEW_DAYS*864e5;
+  return rows;
+}
+function formatJstMillis(ms){
+  if(!Number.isFinite(ms))return '記録なし';
+  return new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(ms));
+}
 const INACTIVITY_LOCK_MESSAGE='1週間利用がなかったため利用を停止しました。管理者に連絡してください。';
 let blockedLoginNotice=false;
 const activityWriteMemory=new Map();
@@ -2607,7 +2641,7 @@ function canViewLeaderboard(user=window.cbtUser){
 }
 function updateLeaderboardAccess(){
   el('rankBtn').classList.toggle('hidden',!isLeaderboardMember());
-  el('accountStatus').textContent='表示版：12/11-1・'+(window.cbtUser?window.cbtUser.email+'・メール'+(window.cbtUser.emailVerified?'確認済み':'未確認'):'未ログイン');
+  el('accountStatus').textContent='表示版：12/11-2・'+(window.cbtUser?window.cbtUser.email+'・メール'+(window.cbtUser.emailVerified?'確認済み':'未確認'):'未ログイン');
   el('accessAdminBtn').classList.toggle('hidden',!canManageUsers());
   leaderboardUsersCache=null;
   el('accessAdminList').textContent='';el('accessAdminStatus').textContent='';el('adminStudyList').textContent='';el('adminStudyStatus').textContent='';el('adminStudySec').classList.toggle('hidden',true);
@@ -6323,7 +6357,10 @@ async function renderAccessAdmin(){
   try{
     const users=await window.cbtCloud.fetchAccessUsers();
     if(!canManageUsers()||window.cbtUser.uid!==viewer)return;
-    status.textContent=`登録済み ${users.length}人`;
+    const newcomers=users.filter(u=>Array.isArray(u.devices)&&markNewLoginDevices(u.devices).some(d=>d.isNew));
+    status.textContent=`登録済み ${users.length}人`+(newcomers.length?`・🆕 直近${LOGIN_DEVICE_NEW_DAYS}日に新しい端末でログイン：${newcomers.map(u=>u.username||u.email||u.uid).join('、')}`:`・直近${LOGIN_DEVICE_NEW_DAYS}日に新しい端末でのログインはありません`);
+    // 新しい端末でログインした人を先頭に並べる。
+    users.sort((a,b)=>newcomers.includes(b)-newcomers.includes(a));
     for(const user of users){
       const row=document.createElement('div');row.className='setting';
       const name=document.createElement('b');name.textContent=user.username||'名前未登録';
@@ -6364,7 +6401,20 @@ async function renderAccessAdmin(){
         }catch(_){status.textContent='変更できませんでした。一覧を更新し、Firebaseの権限設定・通信状態を確認してください。';}
         finally{materialButton.disabled=self;}
       };
-      row.append(name,email,activity,accessState,button,materialButton);list.append(row);
+      const devices=document.createElement('div');devices.className='mock-note admin-devices';
+      if(user.devices===null)devices.textContent='ログイン端末：読み取れません（Firestoreルール未反映の可能性）';
+      else{
+        const marked=markNewLoginDevices(user.devices);user.newDevices=marked.filter(d=>d.isNew).length;
+        const title=document.createElement('div');title.textContent=marked.length?`ログイン端末：${marked.length}台`+(user.newDevices?`・🆕 直近${LOGIN_DEVICE_NEW_DAYS}日に新しい端末 ${user.newDevices}台`:''):'ログイン端末：記録なし';
+        if(user.newDevices)title.className='admin-device-new';
+        devices.append(title);
+        for(const d of marked){
+          const item=document.createElement('div');item.className='admin-device'+(d.isNew?' admin-device-new':'');
+          item.textContent=`${d.isNew?'🆕 ':''}${loginDeviceLabel(d)}／初回 ${formatJstMillis(d.firstMs)}／最終 ${formatJstMillis(d.lastMs)}`;
+          devices.append(item);
+        }
+      }
+      row.append(name,email,activity,accessState,devices,button,materialButton);list.append(row);
     }
   }catch(_){status.textContent='一覧を取得できませんでした。管理者メール・Firebaseの権限設定・通信状態を確認してください。';}
 }
@@ -6978,6 +7028,12 @@ initXmasThemeRuntime();
       const extra=new Map();materials.forEach(d=>extra.set(d.id,d.data().extra===true));
       const activity=new Map();activities.forEach(d=>activity.set(d.id,d.data()));
       const rows=[];profiles.forEach(d=>{const x=d.data(),c=control.get(d.id)||null;rows.push({uid:d.id,username:String(x.username||''),email:String(x.email||''),blocked:c?.blocked===true,control:c,activity:activity.get(d.id)||null,extra:extra.get(d.id)===true});});
+      // 端末記録はルール公開前だと読めない。その場合も一覧自体は表示する。
+      await Promise.all(rows.map(async row=>{
+        try{const snap=await db.collection('loginDevices').doc(row.uid).collection('devices').get({source:'server'});row.devices=[];snap.forEach(d=>row.devices.push({id:d.id,...d.data()}));}
+        catch(_){row.devices=null;}
+      }));
+      if(auth.currentUser?.uid!==user.uid)throw Error('ログインが変更されました');
       return rows.sort((a,b)=>a.email.localeCompare(b.email));
     },
     // 管理者専用：全ユーザーの同期済み学習記録（勉強時間・回答履歴）を読み取る。書き込みはしない。
@@ -7145,6 +7201,36 @@ initXmasThemeRuntime();
       return false;
     }
   }
+  function loginDeviceId(){
+    try{
+      let id=localStorage.getItem(LOGIN_DEVICE_ID_KEY);
+      if(!/^[0-9a-f]{32}$/.test(id||'')){
+        const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);
+        id=[...bytes].map(b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem(LOGIN_DEVICE_ID_KEY,id);
+      }
+      return id;
+    }catch(_){return null;}
+  }
+  async function recordLoginDevice(user){
+    if(!user)return false;
+    const id=loginDeviceId();if(!id)return false;
+    const key=LOGIN_DEVICE_WRITE_KEY_PREFIX+user.uid,now=Date.now();
+    let last=0;try{last=Number(localStorage.getItem(key))||0;}catch(_){}
+    if(last<=now&&now-last<LOGIN_DEVICE_WRITE_INTERVAL_MS)return false;
+    try{
+      const ref=db.collection('loginDevices').doc(user.uid).collection('devices').doc(id),info=loginDeviceInfo();
+      const stamp=firebase.firestore.FieldValue.serverTimestamp(),snap=await ref.get({source:'server'});
+      if(auth.currentUser?.uid!==user.uid)return false;
+      if(snap.exists)await ref.set({...info,lastSeenAt:stamp},{merge:true});
+      else await ref.set({...info,firstSeenAt:stamp,lastSeenAt:stamp});
+      try{localStorage.setItem(key,String(Date.now()));}catch(_){}
+      return true;
+    }catch(error){
+      // ルール未公開などで書けなくても利用は止めない。
+      console.warn('login device write error',error?.code||error?.message||error);
+      return false;
+    }
+  }
   window.cbtRecordActivity=()=>{
     const user=auth.currentUser;
     return user&&window.cbtUser?.uid===user.uid?recordActivity(user):false;
@@ -7289,6 +7375,7 @@ initXmasThemeRuntime();
     watchAccess(user,epoch);
     watchMaterialAccess(user,epoch);
     recordActivity(user,accessState.activity);
+    recordLoginDevice(user);
     startActivityTimer(user);
 
     reveal();

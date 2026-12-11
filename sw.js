@@ -1,4 +1,4 @@
-const APP_BUILD='20261211-admin-study';
+const APP_BUILD='20261211-login-devices';
 const CACHE_NAME='cbtpass-offline-v1';
 const APP_SHELL=[
   './',

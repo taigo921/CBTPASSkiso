@@ -86,6 +86,22 @@ const {doc,getDoc,getDocs,collection,setDoc,updateDoc,deleteDoc,runTransaction,s
   await ok(getDocs(collection(admin,'materialAccess')));
   await ok(setDoc(doc(admin,'materialAccess','learner'),material(false)));
   await no(deleteDoc(doc(admin,'materialAccess','learner')));
+  // ログイン端末：本人だけが自分の端末を記録、管理者だけが一覧を読める。
+  const dev='0123456789abcdef0123456789abcdef',device=(extra={})=>({kind:'iPhone',browser:'Safari',standalone:true,firstSeenAt:serverTimestamp(),lastSeenAt:serverTimestamp(),...extra});
+  const deviceRef=db=>doc(db,'loginDevices','learner','devices',dev);
+  await no(setDoc(doc(learner,'loginDevices','other','devices',dev),device()));
+  await no(setDoc(doc(anonymous,'loginDevices','learner','devices',dev),device()));
+  await no(setDoc(doc(learner,'loginDevices','learner','devices','bad-id'),device()));
+  for(const invalid of [{kind:'Phone'},{browser:''},{browser:'x'.repeat(21)},{standalone:'yes'},{lastSeenAt:Timestamp.fromMillis(0)},{firstSeenAt:Timestamp.fromMillis(0)},{email:'x'}])await no(setDoc(deviceRef(learner),device(invalid)));
+  await ok(setDoc(deviceRef(learner),device()));
+  await ok(getDoc(deviceRef(learner)));
+  await ok(setDoc(deviceRef(learner),{kind:'iPhone',browser:'Chrome',standalone:false,lastSeenAt:serverTimestamp()},{merge:true}));
+  await no(setDoc(deviceRef(learner),{firstSeenAt:Timestamp.fromMillis(1),lastSeenAt:serverTimestamp()},{merge:true}));
+  await no(getDocs(collection(learner,'loginDevices','learner','devices')));
+  await no(getDoc(doc(learner,'loginDevices','owner','devices',dev)));
+  await ok(getDocs(collection(admin,'loginDevices','learner','devices')));
+  await ok(getDoc(deviceRef(admin)));
+  await no(deleteDoc(deviceRef(learner)));await no(deleteDoc(deviceRef(admin)));
   console.log('PASS access rules: verified admin, manual and seven-day inactivity lock, unlock grace/relock, missing activity allowed, activity schema protected, private data and progress preserved');
  }finally{await env.cleanup();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

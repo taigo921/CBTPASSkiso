@@ -71,6 +71,26 @@ service cloud.firestore {
         && request.resource.data.lastSeenAt == request.time;
       allow delete: if false;
     }
+    // ログイン端末の記録。本人は自分の端末を記録でき、一覧は管理者だけが読める。
+    function validLoginDevice(deviceId) {
+      let d = request.resource.data;
+      return deviceId.matches('^[0-9a-f]{32}$')
+        && d.keys().hasAll(['kind','browser','standalone','firstSeenAt','lastSeenAt'])
+        && d.keys().hasOnly(['kind','browser','standalone','firstSeenAt','lastSeenAt'])
+        && d.kind in ['iPhone','iPad','Android','Mac','Windows','その他']
+        && d.browser is string && d.browser.size() > 0 && d.browser.size() <= 20
+        && d.standalone is bool
+        && d.lastSeenAt == request.time;
+    }
+    match /loginDevices/{uid}/devices/{deviceId} {
+      allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if request.auth != null && request.auth.uid == uid
+        && validLoginDevice(deviceId) && request.resource.data.firstSeenAt == request.time;
+      allow update: if request.auth != null && request.auth.uid == uid
+        && validLoginDevice(deviceId) && request.resource.data.firstSeenAt == resource.data.firstSeenAt;
+      allow delete: if false;
+    }
     match /materialAccess/{uid} {
       allow get: if request.auth != null && (request.auth.uid == uid || isAdmin());
       allow list: if isAdmin();
