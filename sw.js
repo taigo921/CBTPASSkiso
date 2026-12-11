@@ -1,4 +1,4 @@
-const APP_BUILD='20261211-device-check';
+const APP_BUILD='20261211-class-cover';
 const CACHE_NAME='cbtpass-offline-v1';
 const APP_SHELL=[
   './',

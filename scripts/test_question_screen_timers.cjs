@@ -65,7 +65,7 @@ const context=vm.createContext({
 });
 vm.runInContext(slice('let screenTimer=null;','/* ============ ホーム ============ */'),context);
 vm.runInContext(slice('function showOnly(id){','function formatMockExamTime'),context);
-vm.runInContext(slice('  function updateSchoolGate(', '  function watchSchoolPolicy('),context);
+vm.runInContext('let classCoverActive=false;const CLASS_COVER_USER={uid:"class-cover"};'+slice('  function updateSchoolGate(', '  function watchSchoolPolicy('),context);
 window.showOnly=context.showOnly;
 window.renderHome=()=>window.showOnly('home');
 vm.runInContext(slice('const AZABU_MOCK_2026_BLOCK1=','const DEFAULT_QUESTIONS_BY_BOOK'),context);

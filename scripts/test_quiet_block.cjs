@@ -23,3 +23,25 @@ vm.runInContext('var schoolPolicy;'+slice('  async function requireAccess(user){
   assert.match(login,/error\.code==='access-blocked'\?'管理者によりアクセスが停止されています。管理者に連絡してください。':'アクセス権を確認できません。インターネット接続を確認し、もう一度ログインしてください。'/);
   console.log('PASS quiet block: same messages as a connection error, no stop overlay, normal block unchanged');
 })().catch(e=>{console.error(e);process.exitCode=1;});
+// 授業中は停止中の人にも授業中の画面を出す
+(async()=>{
+  const gate={hidden:true,focus(){}},nodes={schoolGate:gate,schoolGateImage:{},schoolGateMessage:{textContent:''}};
+  const c={document:{getElementById:id=>nodes[id]},refreshScreenTimer(){},showRestrictionImage(){},clearRestrictionImage(){},setSchoolInert(){},
+    schoolLocked:false,schoolLoginWaiting:false,schoolGateUserId:null,window:{},
+    schoolRestriction:user=>user&&user.uid==='class-cover'&&c.inClass?'10:10':null,inClass:true};
+  vm.createContext(c);
+  vm.runInContext('var classCoverActive=false;const CLASS_COVER_USER={uid:"class-cover"};'+slice('  function updateSchoolGate(','  function watchSchoolPolicy('),c);
+  c.updateSchoolGate(null);assert.equal(gate.hidden,true,'no cover for ordinary logged-out screen');
+  vm.runInContext('classCoverActive=true',c);
+  c.updateSchoolGate(null);assert.equal(gate.hidden,false,'stopped user sees the class screen during class');
+  assert.match(nodes.schoolGateMessage.textContent,/10:10まで利用できません/);
+  c.inClass=false;c.updateSchoolGate(null);assert.equal(gate.hidden,true,'after class the stop/error screen is visible again');
+  // requireAccess が停止中の人に授業中の画面を出す印を付ける
+  let control={blocked:true,quiet:true},policyReads=0;
+  const r={console,Object,Error,Promise,db:{collection:name=>({doc:()=>({get:async()=>({exists:name==='accessControl'&&!!control,data:()=>control})})})},
+    refreshSchoolClock:async()=>{},canManageUsers:()=>false,activityIsInactive:()=>false,window:{cbtCloud:{fetchSchoolPolicy:async()=>{policyReads++;return {enabled:true};}}}};
+  vm.createContext(r);vm.runInContext('var schoolPolicy,classCoverActive=false;'+slice('  async function requireAccess(user){','  function lockInactive('),r);
+  await assert.rejects(r.requireAccess({uid:'u'}));assert.equal(vm.runInContext('classCoverActive',r),true);assert.ok(policyReads>=1);
+  control=null;await r.requireAccess({uid:'u'});assert.equal(vm.runInContext('classCoverActive',r),false);
+  console.log('PASS class cover: stopped/quiet users see the same class-time screen during class, normal screen after class');
+})().catch(e=>{console.error(e);process.exitCode=1;});

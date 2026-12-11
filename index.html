@@ -27,7 +27,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261211-device-check">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261211-class-cover">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1686,7 +1686,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
     <div class="row-btns"><button class="ghost-btn" id="syncNowBtn">今すぐ同期</button><button class="ghost-btn" id="exportProgressBtn">進捗をバックアップ</button></div>
     <p class="mock-note" id="syncBackupStatus"></p>
     <p class="mock-note">同期修正版：9/23-4（詳細記録の保存方式を更新）</p>
-    <p class="mock-note" id="accountStatus">表示版：12/11-4・ログイン確認中</p>
+    <p class="mock-note" id="accountStatus">表示版：12/11-5・ログイン確認中</p>
 
     <div class="setting">
       <label>「遅い」の基準時間 <input type="number" id="slowSec" min="5" max="600" step="5"> 秒</label>
@@ -2119,10 +2119,10 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20261211-device-check"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20261211-device-check"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20261211-device-check"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20261211-device-check"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20261211-class-cover"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20261211-class-cover"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20261211-class-cover"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20261211-class-cover"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2518,7 +2518,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261211-device-check';
+const SERVICE_WORKER_BUILD='20261211-class-cover';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -2672,7 +2672,7 @@ function canViewLeaderboard(user=window.cbtUser){
 }
 function updateLeaderboardAccess(){
   el('rankBtn').classList.toggle('hidden',!isLeaderboardMember());
-  el('accountStatus').textContent='表示版：12/11-4・'+(window.cbtUser?window.cbtUser.email+'・メール'+(window.cbtUser.emailVerified?'確認済み':'未確認'):'未ログイン');
+  el('accountStatus').textContent='表示版：12/11-5・'+(window.cbtUser?window.cbtUser.email+'・メール'+(window.cbtUser.emailVerified?'確認済み':'未確認'):'未ログイン');
   el('accessAdminBtn').classList.toggle('hidden',!canManageUsers());
   leaderboardUsersCache=null;
   el('accessAdminList').textContent='';el('accessAdminStatus').textContent='';el('adminStudyList').textContent='';el('adminStudyStatus').textContent='';el('adminStudySec').classList.toggle('hidden',true);
@@ -6746,6 +6746,8 @@ initXmasThemeRuntime();
   firebase.initializeApp(firebaseConfig);
   const auth = firebase.auth();
   const db = firebase.firestore();
+  // 停止中の人に授業中の画面を重ねるための状態。管理者扱いにならない仮のユーザーで授業時間を判定する。
+  let classCoverActive=false;const CLASS_COVER_USER={uid:'class-cover'};
 
   const gate  = document.getElementById('authGate');
   const errEl = document.getElementById('authErr');
@@ -7172,8 +7174,9 @@ initXmasThemeRuntime();
     for(const node of document.body.children){if(node.id!=='schoolGate'&&!['SCRIPT','STYLE'].includes(node.tagName))node.inert=blocked;}
   }
   function updateSchoolGate(user=auth.currentUser){
-    const end=schoolRestriction(user),gate=document.getElementById('schoolGate');
-    schoolGateUserId=end?user.uid:null;
+    // 停止・目立たない停止・休止ロックの人も、授業中はほかの人と同じ授業中の画面にする。
+    const end=schoolRestriction(user)||(classCoverActive?schoolRestriction(CLASS_COVER_USER):null),gate=document.getElementById('schoolGate');
+    schoolGateUserId=end?(user?.uid||null):null;
     gate.hidden=!end;
     refreshScreenTimer();
     const image=document.getElementById('schoolGateImage');
@@ -7193,16 +7196,17 @@ initXmasThemeRuntime();
     },()=>{if(epoch===accessEpoch){schoolLoginWaiting=false;lockAccess('授業時間の設定を確認できません。通信状態を確認し、アプリを開き直してください。',false);}});
   }
   function schoolTick(){
-    if(!auth.currentUser)return;
+    if(!auth.currentUser&&!classCoverActive)return;
     if(typeof performance!=='undefined'&&(!schoolClockEpoch||performance.now()-schoolClockCheckedAt>=SCHOOL_CLOCK_REFRESH_MS)){
-      refreshSchoolClock().then(()=>{if(auth.currentUser)updateSchoolGate(auth.currentUser);}).catch(()=>{});
+      refreshSchoolClock().then(()=>{if(auth.currentUser||classCoverActive)updateSchoolGate(auth.currentUser);}).catch(()=>{});
     }
+    if(!auth.currentUser){updateSchoolGate(null);return;}
     if(canManageUsers(auth.currentUser))renderSchoolReleaseButton();
     if(!updateSchoolGate(auth.currentUser)&&schoolLoginWaiting){schoolLoginWaiting=false;handleAuthState(auth.currentUser);}
   }
   setInterval(schoolTick,1000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)schoolTick();});
-  document.getElementById('schoolLogout').addEventListener('click',()=>auth.signOut());
+  document.getElementById('schoolLogout').addEventListener('click',()=>{classCoverActive=false;updateSchoolGate(auth.currentUser);auth.signOut();});
   let stopAccessSubscription=null,stopMaterialAccessSubscription=null,accessEpoch=0,inactivityLockedUid=null,activityTimer=null,activityTimerUid=null;
   function clearAccessSubscription(){if(stopAccessSubscription){stopAccessSubscription();stopAccessSubscription=null;}}
   function clearMaterialAccessSubscription(){if(stopMaterialAccessSubscription){stopMaterialAccessSubscription();stopMaterialAccessSubscription=null;}}
@@ -7228,6 +7232,7 @@ initXmasThemeRuntime();
     if(stopCloudSubscription){stopCloudSubscription();stopCloudSubscription=null;}
     if(typeof stopTimer==='function')stopTimer();
     window.hideScreenTimer?.();
+    if(classCoverActive)updateSchoolGate(auth.currentUser);
   }
   function activityWriteTime(uid,now){
     let stored=0;try{stored=Number(localStorage.getItem(ACTIVITY_WRITE_KEY_PREFIX+uid))||0;}catch(_){}
@@ -7291,6 +7296,10 @@ initXmasThemeRuntime();
       refreshSchoolClock(true)
     ]);
     const control=snap.exists?snap.data():null,activityData=activity.exists?activity.data():null;
+    const restricted=control?.blocked===true||(!canManageUsers(user)&&activityIsInactive(activityData,control));
+    // 停止中の人にも授業時間の設定（解除・休校日）を反映するため、先に読む。
+    if(restricted){try{schoolPolicy=await window.cbtCloud.fetchSchoolPolicy();}catch(_){}}
+    classCoverActive=restricted;
     // 目立たない停止は、通信エラーと同じ扱い（access-blocked 以外のコード）にして停止表示を出さない。
     if(control?.blocked===true)throw Object.assign(Error('blocked'),{code:control.quiet===true?'access-unavailable':'access-blocked'});
     if(!canManageUsers(user)&&activityIsInactive(activityData,control))throw Object.assign(Error('inactive'),{code:'access-inactive'});
@@ -7305,6 +7314,7 @@ initXmasThemeRuntime();
     clearAccessSubscription();
     stopAccessSubscription=db.collection('accessControl').doc(user.uid).onSnapshot(snapshot=>{
       if(epoch!==accessEpoch||snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites)return;
+      if(snapshot.exists&&snapshot.data().blocked===true)classCoverActive=true;
       if(snapshot.exists&&snapshot.data().blocked===true&&snapshot.data().quiet===true){
         inactivityLockedUid=null;rememberBlockedLoginNotice(false);
         lockAccess('アクセス権を確認できません。通信状態を確認し、アプリを開き直してください。',false);
@@ -7354,7 +7364,7 @@ initXmasThemeRuntime();
     const epoch=++accessEpoch;clearAccessSubscription();clearMaterialAccessSubscription();stopActivityTimer();
     if(!user||inactivityLockedUid!==user.uid)inactivityLockedUid=null;
     if(stopSchoolSubscription){stopSchoolSubscription();stopSchoolSubscription=null;}
-    const keepSchoolGate=!!(user&&schoolLocked&&schoolGateUserId===user.uid);
+    const keepSchoolGate=!!(schoolLocked&&(classCoverActive||(user&&schoolGateUserId===user.uid)));
     schoolLoginWaiting=false;
     if(!keepSchoolGate){schoolLocked=false;schoolGateUserId=null;setSchoolInert(false);document.getElementById('schoolGate').hidden=true;clearRestrictionImage(document.getElementById('schoolGateImage'));}
     gate.classList.remove('ok');window.cbtUser=null;updateLeaderboardAccess();
