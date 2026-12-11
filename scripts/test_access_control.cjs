@@ -66,7 +66,7 @@ const api=vm.runInContext('({'+slice('    fetchAccessUsers: async function(){','
  ctx.window.cbtUser=admin;ctx.watchMaterialAccess(admin,0);assert.equal(ctx.window.cbtUser.extraMaterials,true,'owner always has material access without a document');
  ctx.db.collection=()=>({doc:()=>({get:async()=>{throw Error('offline');}})});await assert.rejects(ctx.requireAccess(admin));
  assert.match(source,/1週間利用がなかったため利用を停止しました。管理者に連絡してください。/);
- assert.match(source,/状態：\$\{user\.blocked\?'手動ブロック中':user\.inactive\?'休止ロック中':'利用中'\}/);
+ assert.match(source,/状態：\$\{user\.quiet\?'目立たない停止中（本人には通信エラーに見えます）':user\.blocked\?'手動ブロック中':user\.inactive\?'休止ロック中':'利用中'\}/);
  assert.match(rules,/function inactive\(uid\)[\s\S]*exists\(activity\)[\s\S]*lastSeenAt < cutoff[\s\S]*override\.updatedAt >= cutoff/);
  assert.match(rules,/function notBlocked\(uid\)[\s\S]*&& !inactive\(uid\)/);
  assert.match(rules,/match \/activity\/\{uid\}[\s\S]*request\.resource\.data\.keys\(\)\.hasOnly\(\['lastSeenAt'\]\)[\s\S]*lastSeenAt == request\.time/);
