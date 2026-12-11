@@ -27,7 +27,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261207-form039-040">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261211-admin-study">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1683,7 +1683,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
     <div class="row-btns"><button class="ghost-btn" id="syncNowBtn">今すぐ同期</button><button class="ghost-btn" id="exportProgressBtn">進捗をバックアップ</button></div>
     <p class="mock-note" id="syncBackupStatus"></p>
     <p class="mock-note">同期修正版：9/23-4（詳細記録の保存方式を更新）</p>
-    <p class="mock-note" id="accountStatus">表示版：10/20-3・ログイン確認中</p>
+    <p class="mock-note" id="accountStatus">表示版：12/11-1・ログイン確認中</p>
 
     <div class="setting">
       <label>「遅い」の基準時間 <input type="number" id="slowSec" min="5" max="600" step="5"> 秒</label>
@@ -2116,10 +2116,10 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20261207-form039-040"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20261207-form039-040"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20261207-form039-040"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20261207-form039-040"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20261211-admin-study"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20261211-admin-study"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20261211-admin-study"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20261211-admin-study"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2515,7 +2515,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261207-form039-040';
+const SERVICE_WORKER_BUILD='20261211-admin-study';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -2607,7 +2607,7 @@ function canViewLeaderboard(user=window.cbtUser){
 }
 function updateLeaderboardAccess(){
   el('rankBtn').classList.toggle('hidden',!isLeaderboardMember());
-  el('accountStatus').textContent='表示版：10/20-3・'+(window.cbtUser?window.cbtUser.email+'・メール'+(window.cbtUser.emailVerified?'確認済み':'未確認'):'未ログイン');
+  el('accountStatus').textContent='表示版：12/11-1・'+(window.cbtUser?window.cbtUser.email+'・メール'+(window.cbtUser.emailVerified?'確認済み':'未確認'):'未ログイン');
   el('accessAdminBtn').classList.toggle('hidden',!canManageUsers());
   leaderboardUsersCache=null;
   el('accessAdminList').textContent='';el('accessAdminStatus').textContent='';el('adminStudyList').textContent='';el('adminStudyStatus').textContent='';el('adminStudySec').classList.toggle('hidden',true);
