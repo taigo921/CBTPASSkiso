@@ -21,9 +21,9 @@ const context={
   safeGet:key=>storage.get(key),
   studyChartRange:7,
   document:{querySelectorAll:selector=>selector==='[data-study-range]'?buttons:[]},
-  el:id=>{if(!nodes.has(id))nodes.set(id,{style:{},classList:{add(){},remove(){}},parentElement:id==='studyTimeChart'?scroller:null});return nodes.get(id);},
+  el:id=>{if(!nodes.has(id))nodes.set(id,{style:{},classList:{add(){},remove(){},toggle(){}},parentElement:id==='studyTimeChart'?scroller:null});return nodes.get(id);},
   statsByBook:{},studyTime:{days:{}},QUESTIONS:[],
-  showOnly:id=>assert.equal(id,'stats'),setProgress:()=>{}
+  showOnly:id=>assert.equal(id,'stats'),setProgress:()=>{},canManageUsers:()=>false
 };
 vm.createContext(context);
 vm.runInContext(`

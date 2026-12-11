@@ -495,6 +495,17 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
   .study-time-card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:13px 5px;text-align:center;box-shadow:var(--shadow);}
   .study-time-card b{display:block;color:var(--green);font-size:clamp(12px,3.6vw,18px);line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap;}
   .study-time-card span{display:block;color:var(--muted);font-size:10px;font-weight:700;margin-top:5px;}
+  .admin-study-user{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:12px;margin:10px 0;box-shadow:var(--shadow);}
+  .admin-study-user summary{cursor:pointer;list-style:none;}
+  .admin-study-user summary::-webkit-details-marker{display:none;}
+  .admin-study-user .nm{font-weight:800;}
+  .admin-study-user .em{color:var(--muted);font-size:11px;overflow-wrap:anywhere;}
+  .admin-study-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;text-align:center;}
+  .admin-study-grid div{border:1px solid var(--line);border-radius:10px;padding:6px 2px;font-size:10px;color:var(--muted);font-weight:700;}
+  .admin-study-grid b{display:block;color:var(--green);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .admin-study-days{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px;font-variant-numeric:tabular-nums;}
+  .admin-study-days th,.admin-study-days td{border-bottom:1px solid var(--line);padding:5px 4px;text-align:right;}
+  .admin-study-days th:first-child,.admin-study-days td:first-child{text-align:left;}
   .study-time-panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 12px;box-shadow:var(--shadow);}
   .study-time-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px;}
   .study-time-head b{font-size:12px;color:var(--green-d);}
@@ -1934,6 +1945,13 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
       <p class="study-time-note">問題集1・2とCBT ANSWERの解答・解説時間を集計します。アプリを閉じている間やバックグラウンドでの時間は含みません。</p>
       <p class="study-time-note">全教材の回答を集計します。問題集のスキップも含みます。過去分は、端末に残る回答履歴から復元できた範囲を加えています。</p>
     </div>
+    <div class="stat-sec hidden" id="adminStudySec">
+      <h3>👥 全ユーザーの勉強記録（管理者専用）</h3>
+      <p class="study-time-note">各ユーザーがクラウドに同期した勉強時間と解いた問題数です。同期前の端末だけにある記録は含みません。</p>
+      <div class="row-btns"><button type="button" class="ghost-btn" id="adminStudyLoad">全員の記録を読み込む</button></div>
+      <p class="study-time-note" id="adminStudyStatus" role="status"></p>
+      <div id="adminStudyList"></div>
+    </div>
     <div class="stat-sec">
       <h3>🔥 苦手分野ランキング</h3>
       <div id="rankList"></div>
@@ -2592,7 +2610,7 @@ function updateLeaderboardAccess(){
   el('accountStatus').textContent='表示版：10/20-3・'+(window.cbtUser?window.cbtUser.email+'・メール'+(window.cbtUser.emailVerified?'確認済み':'未確認'):'未ログイン');
   el('accessAdminBtn').classList.toggle('hidden',!canManageUsers());
   leaderboardUsersCache=null;
-  el('accessAdminList').textContent='';el('accessAdminStatus').textContent='';
+  el('accessAdminList').textContent='';el('accessAdminStatus').textContent='';el('adminStudyList').textContent='';el('adminStudyStatus').textContent='';el('adminStudySec').classList.toggle('hidden',true);
   el('lbBody').textContent='';el('lbMe').textContent='';
 }
 const offlineCacheWrites=[];
@@ -5124,6 +5142,80 @@ function renderStudyQuestions(today,{days,materials,unassigned}){
   el('studyQuestions-unassigned').textContent=amount(unassigned);
   el('studyQuestionsUnassignedCard').hidden=!unassigned;
 }
+// 管理者用：クラウドに同期された他ユーザーの記録から、日ごとの勉強時間と問題数を求める。
+function cloudStudyDays(data,now=Date.now()){
+  const today=dateKey(new Date(now)),out={};
+  const valid=day=>/^\d{4}-\d{2}-\d{2}$/.test(day)&&day<=today;
+  const row=day=>out[day]||(out[day]={seconds:0,questions:0,bookQuestions:0,otherQuestions:0});
+  for(const [day,record] of Object.entries(data?.studyTime?.days||{})){
+    if(!valid(day))continue;const r=row(day);
+    r.seconds=Math.max(0,+record?.seconds||0);r.questions=Math.max(0,Math.floor(+record?.questions||0));
+  }
+  const attemptDay=at=>{const t=Number(at);return Number.isFinite(t)&&t>0&&t<=now?dateKey(new Date(t)):null;};
+  for(const book of Object.values(data?.books||{})){
+    const counts={};
+    for(const attempt of Array.isArray(book?.rankAttempts)?book.rankAttempts:[]){
+      if(String(attempt?.i||'').startsWith('legacy-'))continue;
+      const day=attemptDay(attempt?.a);if(day)counts[day]=(counts[day]||0)+1;
+    }
+    for(const [day,count] of Object.entries(counts))row(day).bookQuestions+=count;
+  }
+  const addOther=at=>{const day=attemptDay(at);if(day)row(day).otherQuestions++;};
+  for(const saved of Object.values(data?.practiceSets||{}))for(const answer of Object.values(saved?.answers||{}))for(const attempt of Array.isArray(answer?.attempts)?answer.attempts:[])addOther(attempt?.at);
+  for(const saved of Object.values(data?.mockExams||{}))for(const answer of Object.values(saved?.answers||{}))if(answer?.answered===true)addOther(answer.updatedAt??saved?.updatedAt);
+  for(const r of Object.values(out))r.total=Math.max(r.questions,r.bookQuestions)+r.otherQuestions;
+  return out;
+}
+function summarizeCloudStudy(data,now=Date.now()){
+  const today=dateKey(new Date(now)),weekStart=addPlanDays(today,-6),days=cloudStudyDays(data,now);
+  const sum=(field,from)=>Object.entries(days).reduce((n,[day,r])=>n+(!from||day>=from?r[field]:0),0);
+  const lastDay=Object.keys(days).filter(day=>days[day].seconds>0||days[day].total>0).sort().pop()||null;
+  return {days,lastDay,today:{seconds:days[today]?.seconds||0,questions:days[today]?.total||0},week:{seconds:sum('seconds',weekStart),questions:sum('total',weekStart)},total:{seconds:sum('seconds'),questions:sum('total')}};
+}
+async function renderAdminStudyRecords(){
+  const list=el('adminStudyList'),status=el('adminStudyStatus'),button=el('adminStudyLoad');
+  if(!canManageUsers()||!window.cbtCloud?.fetchAllStudyRecords){status.textContent='確認済みの管理者専用です';return;}
+  const viewer=window.cbtUser.uid;list.textContent='';status.textContent='読み込み中…（人数が多いと少し時間がかかります）';button.disabled=true;
+  try{
+    try{await window.cbtCloud.refreshAdminVerification();}catch(_){}
+    const users=await window.cbtCloud.fetchAllStudyRecords();
+    if(!canManageUsers()||window.cbtUser?.uid!==viewer)return;
+    const now=Date.now(),today=dateKey(new Date(now));
+    const rows=users.map(user=>({...user,summary:summarizeCloudStudy(user.data,now)})).sort((a,b)=>b.summary.week.seconds-a.summary.week.seconds||b.summary.total.seconds-a.summary.total.seconds);
+    const failed=rows.filter(row=>row.error).length;
+    status.textContent=`登録済み ${rows.length}人（直近7日の勉強時間が長い順）${failed?`・${failed}人は記録を読み取れませんでした`:''}`;
+    for(const user of rows){
+      const box=document.createElement('details');box.className='admin-study-user';
+      const head=document.createElement('summary');
+      const name=document.createElement('div');name.className='nm';name.textContent=(user.username||'名前未登録')+(user.uid===viewer?'（自分）':'');
+      const email=document.createElement('div');email.className='em';
+      const last=user.summary.lastDay?user.summary.lastDay.replace(/-/g,'/'):'記録なし';
+      email.textContent=`${user.email||`UID: ${user.uid}`}・最終学習日 ${last}${user.error?'・記録を読み取れませんでした':''}`;
+      const grid=document.createElement('div');grid.className='admin-study-grid';
+      [['今日',user.summary.today],['直近7日',user.summary.week],['累計',user.summary.total]].forEach(([label,value])=>{
+        const cell=document.createElement('div'),b=document.createElement('b');
+        b.textContent=`${formatStudyDuration(value.seconds)}・${value.questions}問`;cell.append(b,label);grid.append(cell);
+      });
+      head.append(name,email,grid);box.append(head);
+      const table=document.createElement('table');table.className='admin-study-days';
+      table.innerHTML='<thead><tr><th>日付</th><th>勉強時間</th><th>解いた問題数</th></tr></thead>';
+      const body=document.createElement('tbody');
+      let shown=0;
+      for(let i=0;i<30;i++){
+        const day=addPlanDays(today,-i),r=user.summary.days[day];
+        if(!(r?.seconds>0||r?.total>0))continue;shown++;
+        const tr=document.createElement('tr');
+        [day.slice(5).replace('-','/')+(i===0?'（今日）':''),formatStudyDuration(r?.seconds||0),`${r?.total||0}問`].forEach(text=>{const td=document.createElement('td');td.textContent=text;tr.append(td);});
+        body.append(tr);
+      }
+      table.append(body);
+      const note=document.createElement('p');note.className='study-time-note';note.textContent=shown?'直近30日のうち記録がある日だけ表示しています。':'直近30日の記録はありません。';
+      if(!shown)table.hidden=true;
+      box.append(table,note);list.append(box);
+    }
+  }catch(_){status.textContent='記録を取得できませんでした。管理者メールの確認・Firebaseの権限設定・通信状態を確認してください。';}
+  finally{button.disabled=false;}
+}
 function studyChartWeekStart(day){
   const weekday=new Date(day+'T12:00:00').getDay();
   return addPlanDays(day,-((weekday+6)%7));
@@ -5227,6 +5319,8 @@ function renderStudyTime(){
 function openStats(){
   showOnly('stats');el('footer').classList.add('hidden');setProgress(0);el('timerChip').classList.remove('show');
   renderStudyTime();
+  const adminStudy=canManageUsers();el('adminStudySec').classList.toggle('hidden',!adminStudy);
+  if(!adminStudy){el('adminStudyList').textContent='';el('adminStudyStatus').textContent='';}
   // セクション集計
   const secs={};
   QUESTIONS.forEach(q=>{const r=stats.perQ[qkey(q)],latest=latestQuestionOutcome(r);if(!latest)return;
@@ -5506,6 +5600,7 @@ el('fileInput').addEventListener('change',e=>{
 document.querySelectorAll('.book-tab').forEach(b=>b.addEventListener('click',()=>switchBook(b.dataset.book)));
 document.querySelectorAll('[data-answer-book]').forEach(button=>button.addEventListener('click',()=>switchBook(button.dataset.answerBook)));
 el('statsBtn').addEventListener('click',openStats);
+el('adminStudyLoad').addEventListener('click',renderAdminStudyRecords);
 document.querySelectorAll('[data-study-range]').forEach(button=>button.addEventListener('click',()=>{studyChartRange=Number(button.dataset.studyRange)||button.dataset.studyRange;renderStudyTime();}));
 el('listBtn').addEventListener('click',openList);
 el('paperProgressPanel').addEventListener('toggle',()=>{if(el('paperProgressPanel').open)loadPaperChoices();});
@@ -6884,6 +6979,22 @@ initXmasThemeRuntime();
       const activity=new Map();activities.forEach(d=>activity.set(d.id,d.data()));
       const rows=[];profiles.forEach(d=>{const x=d.data(),c=control.get(d.id)||null;rows.push({uid:d.id,username:String(x.username||''),email:String(x.email||''),blocked:c?.blocked===true,control:c,activity:activity.get(d.id)||null,extra:extra.get(d.id)===true});});
       return rows.sort((a,b)=>a.email.localeCompare(b.email));
+    },
+    // 管理者専用：全ユーザーの同期済み学習記録（勉強時間・回答履歴）を読み取る。書き込みはしない。
+    fetchAllStudyRecords: async function(){
+      const user=auth.currentUser;
+      if(!canManageUsers(user))throw Error('確認済み管理者専用です');
+      const profiles=await db.collection('users').get({source:'server'});
+      if(auth.currentUser?.uid!==user.uid)throw Error('ログインが変更されました');
+      const docs=[];profiles.forEach(d=>docs.push(d));
+      const rows=await Promise.all(docs.map(async d=>{
+        const x=d.data(),row={uid:d.id,username:String(x.username||''),email:String(x.email||''),data:{}};
+        try{row.data={...x,...(await readCloudProgress(db.collection('users').doc(d.id),{exists:true,data:()=>x})||{})};}
+        catch(_){row.data=x;row.error=true;}
+        return row;
+      }));
+      if(auth.currentUser?.uid!==user.uid)throw Error('ログインが変更されました');
+      return rows;
     },
     setUserBlocked: async function(uid,blocked){
       const user=auth.currentUser;
