@@ -1,4 +1,4 @@
-const APP_BUILD='20261211-class-cover';
+const APP_BUILD='20261219-private-mock-refresh';
 const CACHE_NAME='cbtpass-offline-v1';
 const APP_SHELL=[
   './',
@@ -8,6 +8,7 @@ const APP_SHELL=[
   `./mock-assets/azabu-2026/photo-pages.js?v=${APP_BUILD}`,
   `./features/dictionary-practice/dictionary-practice.css?v=${APP_BUILD}`,
   `./features/dictionary-practice/dictionary-practice.js?v=${APP_BUILD}`,
+  `./features/private-mock/private-mock.js?v=${APP_BUILD}`,
   './dictionary-assets/exercises/manifest.json',
   './dictionary-assets/mock-exams/manifest.json',
   './dictionary-assets/dental-materials/manifest.json'
@@ -69,6 +70,8 @@ self.addEventListener('fetch',event=>{
   const sameOrigin=url.origin===self.location.origin;
   // Update probes must bypass runtime caching; their timestamp query would otherwise grow the cache forever.
   if(sameOrigin&&/\/sw\.js$/.test(url.pathname))return;
+  // Private files and Firestore payloads never enter Cache Storage.
+  if(url.hostname==='firestore.googleapis.com'||(sameOrigin&&/\/data\/local\//.test(url.pathname)))return;
   // Runtime question data, including data/answer1-*.json ... data/answer4-*.json,
   // uses the same stale-while-revalidate cache as the original question books.
   const questionData=sameOrigin&&/\/data\/(?:answer[1-4]-[^/]+|[^/]+)\.json$/.test(url.pathname);

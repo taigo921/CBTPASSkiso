@@ -8,7 +8,7 @@ vm.createContext(ctx);vm.runInContext(source,ctx);
 (async()=>{
  await vm.runInContext('warmCache([...APP_SHELL,...FIREBASE_SDKS])',ctx);
  const build=html.match(/const SERVICE_WORKER_BUILD='([^']+)'/)?.[1];
- assert.equal(build,'20261211-class-cover');
+ assert.equal(build,'20261219-private-mock-refresh');
  assert.equal(vm.runInContext('APP_BUILD',ctx),build);
  const pageUrl=new URL('https://app.test/toGO/index.html');
  const shellUrls=new Set(vm.runInContext('APP_SHELL',ctx).map(path=>new URL(path,pageUrl).href));
@@ -136,5 +136,7 @@ vm.createContext(ctx);vm.runInContext(source,ctx);
    assert.equal(puts.at(-1),url);
  }
  assert.equal(dispatch('/sw.js?check=1',{destination:'script'}).reply,undefined);
+ assert.equal(dispatch('/data/local/fictional.json').reply,undefined,'private local files bypass caching');
+ assert.equal(dispatch('https://firestore.googleapis.com/google.firestore.v1.Firestore/Listen/channel').reply,undefined,'Firestore GETs bypass caching');
  console.log('PASS app update: fresh HTML and app assets, offline fallback, and background data refresh');
 })().catch(e=>{console.error(e);process.exitCode=1;});

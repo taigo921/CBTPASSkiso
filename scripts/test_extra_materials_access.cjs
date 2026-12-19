@@ -40,6 +40,6 @@ vm.runInContext(slice('async function switchBook(', '/* ============ セッシ�
   assert.equal(homes,before+1,'revocation while studying returns to the regular-book home');
   assert.ok(tabs.every(tab=>tab.hidden));
 
-  assert.match(source,/function renderHome\(\)\{\s*if\(!canUseExtraMaterials\(\)\)/,'renderHome independently rejects restored extra-material state');
+  assert.match(source,/function renderHome\([^)]*\)\{\s*if\(!canUseExtraMaterials\(\)\)/,'renderHome independently rejects restored extra-material state');
   console.log('PASS extra materials access: hidden tabs, guarded switch, approved/admin access, live revocation');
 })().catch(error=>{console.error(error);process.exitCode=1;});

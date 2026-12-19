@@ -78,6 +78,13 @@
 - DBアクセス: `watchMaterialAccess()`、`fetchAccessUsers()`、`setMaterialAccess()`。
 - 権限: 本人は自分のgetのみ、管理者はget/list/create/update。厳密な3フィールド以外は禁止し、deleteは禁止。
 
+### `privateBanks/{bankId}` と `privateBanks/{bankId}/questions/{questionId}`
+
+- 取得・一覧は既存の `isAdmin()` を満たす管理者、または `approvedMember()` と `materialAccess/{uid}.extra == true` を満たす利用者に許可する。作成・更新・削除は管理者のみ。承認利用者の読み取り評価が参照する文書は `accessControl`、`activity`、`schoolAccess`、`materialAccess` の4件で、キャッシュを数えなくても `exists()` と `get()` は合計最大10回。
+- `azabu2027` のメタデータは `title`、`counts`、`total`、`updatedAt`。問題は `block`、`no`、JSON文字列の `data`、`updatedAt`。問題UIDを文書IDに使う。
+- 6ファイルを検証してから、認証付きFirestore REST APIでバッチ保存する。全バッチ成功後にメタデータを保存し、読み込み時は同じ `updatedAt` の問題だけを使う。再取り込みが途中で止まったブロックは、6ファイルを再取り込みして復旧する。
+- 問題本文と画像はブラウザーのメモリに保持する。回答は `togo_mock_azabu2027_block{1..6}_v1_{uid}` に端末保存する。
+
 ### `schoolAccess/settings`
 
 - 役割: 授業時間制限の全体設定、休校日、現在授業だけの解除。

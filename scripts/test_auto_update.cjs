@@ -11,7 +11,7 @@ const source=html.slice(start,end);
 
 let now=1_000_000;
 const stored=new Map([['cbt-auto-reloaded-old-build',JSON.stringify({attempts:2,lastAttemptAt:500_000})]]);
-const screens=new Map(['home','studyPlan','quiz','mockExam','mockSubjectPractice','dictionaryPractice','finish','stats','list','sectionList','sectionStart','leaderboard','accessAdmin'].map(id=>[id,{classList:{contains:name=>name==='hidden'}}]));
+const screens=new Map(['home','studyPlan','quiz','mockExam','mockSubjectPractice','dictionaryPractice','finish','stats','list','sectionList','sectionStart','leaderboard','accessAdmin','privateMockExam'].map(id=>[id,{classList:{contains:name=>name==='hidden'}}]));
 function show(screen){for(const [id,node] of screens)node.classList.contains=name=>name==='hidden'&&id!==screen;}
 let reloads=0,updates=0,fetchCalls=[];
 const ctx={

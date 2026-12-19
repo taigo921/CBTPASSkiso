@@ -5,7 +5,9 @@ const {doc,getDoc,getDocs,collection,setDoc,updateDoc,deleteDoc,runTransaction,s
 (async()=>{
  assert.ok(process.env.FIRESTORE_EMULATOR_HOST,'Local emulator required');
  const [host,port]=process.env.FIRESTORE_EMULATOR_HOST.split(':');
- const env=await initializeTestEnvironment({projectId:'demo-cbtpass-access',firestore:{host,port:+port,rules:fs.readFileSync(path.join(__dirname,'../firestore.rules'),'utf8')}});
+ const rules=fs.readFileSync(path.join(__dirname,'../firestore.rules'),'utf8')
+  .replace('let local = request.time +',`let local = timestamp.value(${Date.parse('2026-10-19T09:00:00+09:00')}) +`);
+ const env=await initializeTestEnvironment({projectId:'demo-cbtpass-access',firestore:{host,port:+port,rules}});
  try{
   await env.withSecurityRulesDisabled(async c=>{await setDoc(doc(c.firestore(),'schoolAccess','settings'),{enabled:false,exemptDates:[]});});
   await env.withSecurityRulesDisabled(async c=>{for(const uid of ['owner','learner','other'])await setDoc(doc(c.firestore(),'users',uid),{progressDataV1:'untouched'});});
@@ -13,6 +15,74 @@ const {doc,getDoc,getDocs,collection,setDoc,updateDoc,deleteDoc,runTransaction,s
   const learner=env.authenticatedContext('learner',{email:'learner@example.test',email_verified:true}).firestore();
   const unverified=env.authenticatedContext('owner',{email:'itaigo921@gmail.com',email_verified:false}).firestore();
   const anonymous=env.unauthenticatedContext().firestore();
+  const approved=env.authenticatedContext('member',{email:'i.taigo921+member@gmail.com',email_verified:true}).firestore();
+  const bank=(db,id='azabu2027')=>doc(db,'privateBanks',id);
+  const question=(db,bankId='azabu2027',id='AZB1-001')=>doc(db,'privateBanks',bankId,'questions',id);
+  const questions=db=>collection(db,'privateBanks','azabu2027','questions');
+  const stamp=Timestamp.now();
+  const metadata={title:'Test Bank',counts:{1:60,2:60,3:60,4:60,5:40,6:40},total:320,updatedAt:stamp};
+  const item={block:1,no:1,data:'{"question":"Fictional"}',updatedAt:stamp};
+  await ok(setDoc(bank(admin),metadata));
+  await ok(setDoc(question(admin),item));
+  await ok(getDoc(bank(admin)));await ok(getDoc(question(admin)));
+  await ok(getDocs(collection(admin,'privateBanks')));await ok(getDocs(questions(admin)));
+  await ok(updateDoc(bank(admin),{title:'Updated Test Bank'}));
+  await ok(updateDoc(question(admin),{data:'{}'}));
+  for(const db of [approved,learner,unverified,anonymous]){
+    await no(getDocs(collection(db,'privateBanks')));await no(getDocs(questions(db)));
+    for(const [ref,data] of [[bank(db),metadata],[question(db),item]]){
+      await no(getDoc(ref));await no(setDoc(ref,data));await no(updateDoc(ref,{updatedAt:stamp}));await no(deleteDoc(ref));
+    }
+    await no(setDoc(bank(db,'another-bank'),metadata));
+    await no(setDoc(question(db,'azabu2027','AZB1-002'),item));
+  }
+  for(const id of ['AZABU2027','x'.repeat(41)]){
+    await no(setDoc(bank(admin,id),metadata));
+    await no(setDoc(question(admin,id),item));
+    await no(getDoc(bank(admin,id)));
+    await no(getDocs(collection(admin,'privateBanks',id,'questions')));
+  }
+  for(const id of ['AZB7-001','AZB1-01','bad']){
+    await no(setDoc(question(admin,'azabu2027',id),item));
+    await no(getDoc(question(admin,'azabu2027',id)));
+  }
+  for(const invalid of [{block:7},{block:1.5},{no:'1'},{data:{}},{data:'x'.repeat(900001)},{updatedAt:0},{extra:true}]){
+    await no(setDoc(question(admin),{...item,...invalid}));
+  }
+  for(const invalid of [{total:319},{counts:{...metadata.counts,6:41}},{updatedAt:0},{extra:true}]){
+    await no(setDoc(bank(admin),{...metadata,...invalid}));
+  }
+  const schoolSettings=enabled=>setDoc(doc(admin,'schoolAccess','settings'),{
+    enabled,exemptDates:[],updatedAt:serverTimestamp(),updatedBy:'owner'
+  });
+  const memberAccess=extra=>setDoc(doc(admin,'materialAccess','member'),{extra,updatedAt:serverTimestamp(),updatedBy:'owner'});
+  const memberReads=async (check,db=approved)=>{
+    await check(getDoc(bank(db)));await check(getDoc(question(db)));
+    await check(getDocs(collection(db,'privateBanks')));await check(getDocs(questions(db)));
+  };
+  await env.withSecurityRulesDisabled(async c=>{
+    await setDoc(doc(c.firestore(),'users','member'),{});
+    await setDoc(doc(c.firestore(),'activity','member'),{lastSeenAt:stamp});
+  });
+  await memberAccess(false);await memberReads(no);
+  await memberAccess(true);
+  // Exercise all four lookup documents on a successful read.
+  const memberBlocked=blocked=>setDoc(doc(admin,'accessControl','member'),{blocked,updatedAt:serverTimestamp(),updatedBy:'owner'});
+  await memberBlocked(false);await memberReads(ok);
+  for(const [ref,data] of [[bank(approved),metadata],[question(approved),item]]){
+    await no(setDoc(ref,data));await no(updateDoc(ref,{updatedAt:stamp}));await no(deleteDoc(ref));
+  }
+  await no(setDoc(bank(approved,'another-bank'),metadata));
+  await no(setDoc(question(approved,'azabu2027','AZB1-002'),item));
+  await memberBlocked(true);await memberReads(no);
+  await memberBlocked(false);
+  await schoolSettings(true);await memberReads(no);
+  await ok(getDoc(question(admin)));
+  await schoolSettings(false);await memberReads(ok);
+  await ok(setDoc(doc(admin,'materialAccess','learner'),{extra:true,updatedAt:serverTimestamp(),updatedBy:'owner'}));
+  await memberReads(no,learner);
+  await memberAccess(false);await memberReads(no);
+  await ok(deleteDoc(question(admin)));await ok(deleteDoc(bank(admin)));
   const record=b=>({blocked:b,updatedBy:'owner',updatedAt:serverTimestamp()});
   const material=extra=>({extra,updatedBy:'owner',updatedAt:serverTimestamp()});
   await ok(getDoc(doc(learner,'accessControl','learner')));

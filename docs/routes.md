@@ -19,6 +19,7 @@
 |`#sectionList`|セクションと出題modeを選択|Browse & Analysis|section mode buttons/list|問題、本別成績、settings|`openSectionList()`, `renderSectionList()`|
 |`#sectionStart`|掲載順modeの開始位置を選択|Browse & Analysis|`#sectionStartBody`|問題、端末内section再開位置|`openSectionStart()`, `startSectionModeSession()`|
 |`#mockExam`|block別模試、採点、公式解説|Mock Exam|source image、A-E、prev/next、zoom|block問題、写真page、block進捗|`renderMockExam()`, `submitMockExam()`|
+|`#mockHome` → `#privateMockExam`|追加教材の許可が必要な2027年版のブロック選択、テキスト演習、完了後のレビュー|Mock Exam|年度切替、ブロック選択、問題一覧、回答確定|Firestoreの非公開バンク、端末進捗|`window.privateMock.renderHome()`|
 |`#mockSubjectPractice`|科目をblock横断で順番演習|Mock Exam|subject question/choices/review|科目分類、端末内科目session|`startMockSubjectPractice()`, `renderMockSubjectPractice()`|
 |`#dictionaryList`|CBT辞典②・③と歯科理工の問題一覧|Dictionary Practice / Dental Materials Practice|ホームと共通の絞り込み・並び順、回答履歴・正答率、問題を選択して演習開始|選択教材のmanifestと端末進捗|`features/dictionary-practice/`|
 |`#dictionaryPractice`|CBT辞典または独立した歯科理工Formsの共用出題画面。入口ごとの教材以外は混在させない|Dictionary Practice / Dental Materials Practice|お気に入り、問題画像、A〜J、結果、解説画像、固定スナップショット内の前後移動|選択Featureのmanifest／画像、分離した端末進捗|`features/dictionary-practice/` と各教材assets|

@@ -27,7 +27,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261211-class-cover">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261219-private-mock-refresh">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1554,21 +1554,32 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
       <button class="book-tab" data-book="dentalMaterials" role="tab" aria-selected="false"><b>歯科理工</b><span>学校Forms</span></button>
     </div>
     <div id="mockHome" class="hidden">
-      <div class="sec-h">科目ごとに解く</div>
-      <div class="setting"><label for="mockSubjectSelect">6ブロックから科目を選ぶ</label><select id="mockSubjectSelect"></select></div>
-      <div class="mock-subject-mode" id="mockSubjectMode"><span>答え合わせのタイミング</span><div class="mock-subject-mode-options" role="group" aria-label="科目別演習の答え合わせモード"><button type="button" data-mock-subject-mode="instant">1問ずつ答え合わせ</button><button type="button" data-mock-subject-mode="exam">本番形式（最後にまとめて）</button></div></div>
-      <button type="button" class="btn" id="mockSubjectStart" disabled>この科目を解く</button>
-      <p class="mock-note">科目演習は通常の模試とは別の記録として、この端末に保存します。回答を始める前に、1問ごとの答え合わせか本番形式を選べます。</p>
-      <div class="sec-h">ブロックを選ぶ</div>
-      <div id="mockBlockSelector" class="mock-question-list" role="group" aria-label="模試のブロックを選ぶ"></div>
-      <p id="mockBlockNotice" class="mock-note hidden"></p>
-      <div id="mockBlockContent">
-      <button class="mode primary" id="mockResumeBtn"><div class="ic">▶️</div><div class="t"><b id="mockResumeTitle">ブロック1を始める</b><span id="mockResumeInfo">全60問</span></div><div class="arr">›</div></button>
-      <p id="mockSummary" class="mock-note"></p>
-      <div class="sec-h">問題一覧</div>
-      <div class="filterbar" id="mockFilters"><button class="fbtn on" data-mock-filter="all">すべて</button><button class="fbtn" data-mock-filter="unanswered">未解答</button><button class="fbtn" data-mock-filter="wrong">不正解</button></div>
-      <div id="mockQuestionList" class="mock-question-list"></div>
-      <p class="mock-note">途中の問題・選んだ回答・解答結果をこの端末のブラウザに保存します。</p>
+      <div id="privateMockSwitcher" class="setting hidden">
+        <label for="privateMockEdition">年度</label>
+        <select id="privateMockEdition">
+          <option value="2026">2026 9/19 麻布模試</option>
+          <option value="2027">麻布CBT模試2027（自分専用）</option>
+        </select>
+      </div>
+      <p id="privateMockStatus" class="mock-note hidden" role="status"></p>
+      <div id="privateMockHome" class="hidden"></div>
+      <div id="mock2026Home">
+        <div class="sec-h">科目ごとに解く</div>
+        <div class="setting"><label for="mockSubjectSelect">6ブロックから科目を選ぶ</label><select id="mockSubjectSelect"></select></div>
+        <div class="mock-subject-mode" id="mockSubjectMode"><span>答え合わせのタイミング</span><div class="mock-subject-mode-options" role="group" aria-label="科目別演習の答え合わせモード"><button type="button" data-mock-subject-mode="instant">1問ずつ答え合わせ</button><button type="button" data-mock-subject-mode="exam">本番形式（最後にまとめて）</button></div></div>
+        <button type="button" class="btn" id="mockSubjectStart" disabled>この科目を解く</button>
+        <p class="mock-note">科目演習は通常の模試とは別の記録として、この端末に保存します。回答を始める前に、1問ごとの答え合わせか本番形式を選べます。</p>
+        <div class="sec-h">ブロックを選ぶ</div>
+        <div id="mockBlockSelector" class="mock-question-list" role="group" aria-label="模試のブロックを選ぶ"></div>
+        <p id="mockBlockNotice" class="mock-note hidden"></p>
+        <div id="mockBlockContent">
+          <button class="mode primary" id="mockResumeBtn"><div class="ic">▶️</div><div class="t"><b id="mockResumeTitle">ブロック1を始める</b><span id="mockResumeInfo">全60問</span></div><div class="arr">›</div></button>
+          <p id="mockSummary" class="mock-note"></p>
+          <div class="sec-h">問題一覧</div>
+          <div class="filterbar" id="mockFilters"><button class="fbtn on" data-mock-filter="all">すべて</button><button class="fbtn" data-mock-filter="unanswered">未解答</button><button class="fbtn" data-mock-filter="wrong">不正解</button></div>
+          <div id="mockQuestionList" class="mock-question-list"></div>
+          <p class="mock-note">途中の問題・選んだ回答・解答結果をこの端末のブラウザに保存します。</p>
+        </div>
       </div>
     </div>
     <div id="dictionaryHome" class="hidden">
@@ -1686,7 +1697,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
     <div class="row-btns"><button class="ghost-btn" id="syncNowBtn">今すぐ同期</button><button class="ghost-btn" id="exportProgressBtn">進捗をバックアップ</button></div>
     <p class="mock-note" id="syncBackupStatus"></p>
     <p class="mock-note">同期修正版：9/23-4（詳細記録の保存方式を更新）</p>
-    <p class="mock-note" id="accountStatus">表示版：12/11-5・ログイン確認中</p>
+    <p class="mock-note" id="accountStatus">表示版：12/19・ログイン確認中</p>
 
     <div class="setting">
       <label>「遅い」の基準時間 <input type="number" id="slowSec" min="5" max="600" step="5"> 秒</label>
@@ -1762,6 +1773,8 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
       <button class="ghost-btn" id="planRebuildBtn">↻ 計画を作り直す</button>
     </div>
   </section>
+
+  <section id="privateMockExam" class="hidden"></section>
 
   <!-- QUIZ -->
   <section id="quiz" class="hidden">
@@ -2025,6 +2038,13 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
     <div class="hero"><h1 style="font-size:24px">ユーザーのアクセス管理</h1><p>登録済みユーザーの手動停止、休止ロック解除、最終利用日時・ログイン端末と追加教材の利用許可を管理できます。学習記録は削除しません。</p></div>
     <p class="mock-note">停止はオンラインのデータ読み書きに適用されます。通信のない端末には再接続時に反映します。管理者自身は停止できません。</p>
     <div class="setting"><b>授業中の利用制限（日本時間）</b><p class="mock-note">月〜金の8:40〜10:10・10:25〜11:55・12:55〜14:25・14:40〜16:10。土日・祝日・登録した休校日は利用できます。管理者は対象外です。祝日は2027年まで対応。</p><p><button type="button" class="ghost-btn" id="schoolReleaseClass">この授業の制限を解除</button></p><p id="schoolReleaseStatus" class="mock-note" role="status">早く授業が終わったときに押すと、全員が利用できます。次の授業から自動で制限を再開します。</p><label><input type="checkbox" id="schoolEnabled"> 授業中の制限を有効にする</label><p><label>休校日 <input type="date" id="schoolExemptDate"></label> <button type="button" class="ghost-btn" id="schoolAddDate">登録</button></p><div id="schoolExemptList"></div><p id="schoolAdminStatus" role="status"></p></div>
+    <div id="privateMockImport" class="setting hidden">
+      <label for="privateMockFiles"><b>非公開問題の取り込み</b></label>
+      <p class="mock-note">麻布CBT模試2027のブロック1〜6のJSONをまとめて選択してください。</p>
+      <input type="file" id="privateMockFiles" accept=".json" multiple>
+      <button type="button" class="ghost-btn" id="privateMockImportButton">取り込む</button>
+      <p id="privateMockImportStatus" class="mock-note" role="status"></p>
+    </div>
     <p id="accessAdminStatus" role="status"></p><div id="accessAdminList"></div>
   </section>
   <!-- LEADERBOARD -->
@@ -2119,10 +2139,11 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20261211-class-cover"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20261211-class-cover"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20261211-class-cover"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20261211-class-cover"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20261219-private-mock-refresh"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20261219-private-mock-refresh"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20261219-private-mock-refresh"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20261219-private-mock-refresh"></script>
+<script src="features/private-mock/private-mock.js?v=20261219-private-mock-refresh"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2518,7 +2539,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261211-class-cover';
+const SERVICE_WORKER_BUILD='20261219-private-mock-refresh';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -2648,9 +2669,13 @@ function canUseExtraMaterials(user=window.cbtUser){
 }
 function updateExtraMaterialsAccess(returnHome=true){
   const allowed=canUseExtraMaterials();
+  const privateExamClosed=window.privateMock?.updateAccess();
   document.querySelector('.book-switch')?.classList.toggle('extra-materials-enabled',allowed);
   document.querySelectorAll('.book-tab[data-book="answer"],.book-tab[data-book="answer5"],.book-tab[data-book="mock"],.book-tab[data-book="dictionary"],.book-tab[data-book="dentalMaterials"]').forEach(tab=>tab.hidden=!allowed);
-  if(allowed)return;
+  if(allowed){
+    if(returnHome&&mockHomeSelected)window.privateMock?.renderHome();
+    return;
+  }
   const answerSelected=isAnswerBook(activeBook);
   const extraSelected=answerSelected||mockHomeSelected||dictionaryHomeSelected||dentalMaterialsHomeSelected;
   const extraScreen=['mockExam','mockSubjectPractice','dictionaryPractice','dictionaryList'].some(id=>!el(id).classList.contains('hidden'));
@@ -2662,7 +2687,7 @@ function updateExtraMaterialsAccess(returnHome=true){
     stats=statsByBook.book1;QUESTIONS=resolveQuestions();session=null;
     const url=new URL(location.href);url.searchParams.set('book','book1');history.replaceState(null,'',url);
   }
-  if(returnHome&&(extraSelected||extraScreen))renderHome();
+  if(returnHome&&(extraSelected||extraScreen||privateExamClosed))renderHome();
 }
 function isLeaderboardMember(user=window.cbtUser){
   return !!(LEADERBOARD_ENABLED&&user?.uid&&window.cbtUser?.uid===user.uid&&window.cbtUser?.allowed===true);
@@ -2671,8 +2696,9 @@ function canViewLeaderboard(user=window.cbtUser){
   return !!(isLeaderboardMember(user)&&user.emailVerified===true);
 }
 function updateLeaderboardAccess(){
+  window.privateMock?.updateAccess();
   el('rankBtn').classList.toggle('hidden',!isLeaderboardMember());
-  el('accountStatus').textContent='表示版：12/11-5・'+(window.cbtUser?window.cbtUser.email+'・メール'+(window.cbtUser.emailVerified?'確認済み':'未確認'):'未ログイン');
+  el('accountStatus').textContent='表示版：12/19・'+(window.cbtUser?window.cbtUser.email+'・メール'+(window.cbtUser.emailVerified?'確認済み':'未確認'):'未ログイン');
   el('accessAdminBtn').classList.toggle('hidden',!canManageUsers());
   leaderboardUsersCache=null;
   el('accessAdminList').textContent='';el('accessAdminStatus').textContent='';el('adminStudyList').textContent='';el('adminStudyStatus').textContent='';el('adminStudySec').classList.toggle('hidden',true);
@@ -2707,11 +2733,12 @@ function autoUpdateDecision({pendingBuild,attemptAllowed,reason,activeMock,unsaf
   return 'defer';
 }
 function visibleAppScreen(){
-  const screens=['home','studyPlan','quiz','mockExam','mockSubjectPractice','dictionaryPractice','dictionaryList','finish','stats','list','sectionList','sectionStart','leaderboard','accessAdmin'];
+  const screens=['home','studyPlan','quiz','mockExam','mockSubjectPractice','dictionaryPractice','dictionaryList','finish','stats','list','sectionList','sectionStart','leaderboard','accessAdmin','privateMockExam'];
   return screens.find(id=>!el(id).classList.contains('hidden'))||'';
 }
 function activeMockSession(){
   const screen=visibleAppScreen();
+  if(screen==='privateMockExam'||window.privateMock?.isImporting())return true;
   if(screen==='mockExam')return !!mockExamState.clock;
   return screen==='mockSubjectPractice'&&!!mockSubjectSession&&mockSubjectSession.qs.some(q=>!mockSubjectSession.answers[q.key]?.answered);
 }
@@ -4290,7 +4317,7 @@ function migrateGameData(){
 }
 
 function toast(m){const t=el('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1800);}
-const LAB_VALUES_SCREEN_IDS=['quiz','mockExam','mockSubjectPractice','dictionaryPractice'];
+const LAB_VALUES_SCREEN_IDS=['quiz','mockExam','mockSubjectPractice','dictionaryPractice','privateMockExam'];
 let labValuesBodyOverflow='',labValuesHtmlOverflow='',labValuesLastScroll=0,labValuesInertNodes=[];
 function labValuesAvailable(screenId,authVisible){return LAB_VALUES_SCREEN_IDS.includes(screenId)&&!authVisible;}
 function setLabValuesBackgroundInert(active){
@@ -4330,7 +4357,7 @@ function trapLabValuesFocus(event){
   return true;
 }
 function showOnly(id){
-  const screens=['home','studyPlan','quiz','mockExam','mockSubjectPractice','dictionaryPractice','dictionaryList','finish','stats','list','sectionList','sectionStart','leaderboard','accessAdmin'];
+  const screens=['home','studyPlan','quiz','mockExam','mockSubjectPractice','dictionaryPractice','dictionaryList','finish','stats','list','sectionList','sectionStart','leaderboard','accessAdmin','privateMockExam'];
   const previous=screens.find(screen=>!el(screen).classList.contains('hidden'));
   if(previous!==id){window.hideScreenTimer();autoUpdateMaybeApply('transition');}
   const routeBack=el('routeBackBtn');
@@ -4674,7 +4701,7 @@ function wrongList(){return QUESTIONS.filter(q=>{const r=stats.perQ[qkey(q)];ret
 function favList(){return QUESTIONS.filter(q=>{const r=stats.perQ[qkey(q)];return r&&r.fav;}).map(qkey);}
 function imageList(){return QUESTIONS.filter(q=>q.has_image||q.image||q.image_base64).map(qkey);}
 
-function renderHome(){
+function renderHome(refreshMockMeta=false){
   if(!canUseExtraMaterials()){mockHomeSelected=false;dictionaryHomeSelected=false;dentalMaterialsHomeSelected=false;}
   updateExtraMaterialsAccess(false);
   el('rankBtn').classList.toggle('hidden',!isLeaderboardMember());
@@ -4734,7 +4761,7 @@ function renderHome(){
       :`${nm}モード ・ ${resumeAt+1}/${ses.uids.length}問目から再開`;
   } else el('resumeCard').classList.add('hidden');
   showOnly('home'); el('footer').classList.add('hidden'); setProgress(0);
-  if(mockHomeSelected)renderMockHome();
+  if(mockHomeSelected){renderMockHome();window.privateMock?.renderHome(refreshMockMeta===true);}
   if(dictionaryHomeSelected||dentalMaterialsHomeSelected)window.dictionaryPractice?.renderHome(dentalMaterialsHomeSelected?'dentalMaterials':'dictionary');
 }
 
@@ -4743,7 +4770,7 @@ async function switchBook(book){
     toast('この教材は管理者の許可が必要です');return;
   }
   if(book==='answer')book=isAnswerVolume(settings.answerBook)?settings.answerBook:'answer1';
-  if(book==='mock'){mockHomeSelected=true;dictionaryHomeSelected=false;dentalMaterialsHomeSelected=false;renderHome();return;}
+  if(book==='mock'){mockHomeSelected=true;dictionaryHomeSelected=false;dentalMaterialsHomeSelected=false;renderHome(true);return;}
   if(book==='dictionary'){dictionaryHomeSelected=true;mockHomeSelected=false;dentalMaterialsHomeSelected=false;renderHome();return;}
   if(book==='dentalMaterials'){dentalMaterialsHomeSelected=true;dictionaryHomeSelected=false;mockHomeSelected=false;renderHome();return;}
   if(mockHomeSelected||dictionaryHomeSelected||dentalMaterialsHomeSelected){mockHomeSelected=false;dictionaryHomeSelected=false;dentalMaterialsHomeSelected=false;if(book===activeBook){renderHome();return;}}
@@ -6955,8 +6982,87 @@ initXmasThemeRuntime();
     return decodeCloudProgressV2(root,chunks.map(chunk=>chunk.data()));
   }
 
+  const privateMockDocuments=`projects/${firebaseConfig.projectId}/databases/(default)/documents`;
+  const privateMockBank=`${privateMockDocuments}/privateBanks/azabu2027`;
+  function requirePrivateMockAccess(uid,write=false){
+    const user=auth.currentUser;
+    if(window.cbtUser?.uid!==uid||user?.uid!==uid||
+      (write?(!canManageUsers()||!canManageUsers(user)):!canUseExtraMaterials())){
+      throw Object.assign(new Error('非公開問題へのアクセス権がありません'),{code:'permission-denied'});
+    }
+    return user;
+  }
+  // Keep private questions out of the shared Firestore SDK cache, including on writes.
+  async function privateMockRequest(uid,path,body,write=false){
+    const user=requirePrivateMockAccess(uid,write);
+    const token=await user.getIdToken();
+    requirePrivateMockAccess(uid,write);
+    let response;
+    try{
+      response=await fetch(`https://firestore.googleapis.com/v1/${path}`,{
+        method:body?'POST':'GET',
+        headers:{Authorization:`Bearer ${token}`,...(body?{'Content-Type':'application/json'}:{})},
+        body:body?JSON.stringify(body):undefined,
+        cache:'no-store',
+        signal:AbortSignal.timeout?.(30000)
+      });
+    }catch(_){
+      throw Object.assign(new Error('Firestore connection unavailable'),{code:'unavailable'});
+    }
+    requirePrivateMockAccess(uid,write);
+    if(!response.ok){
+      const code={401:'permission-denied',403:'permission-denied',404:'not-found',503:'unavailable',504:'deadline-exceeded'}[response.status];
+      throw Object.assign(new Error('Private Firestore request failed'),{code});
+    }
+    return response.json();
+  }
+  function privateMockInteger(n){return {integerValue:String(n)};}
+
   // メインアプリから使うクラウドAPI
   window.cbtCloud = {
+    fetchPrivateMockMeta:async function(uid){
+      try{
+        const {fields}=await privateMockRequest(uid,privateMockBank);
+        return {
+          title:fields.title.stringValue,
+          counts:Object.fromEntries(Object.entries(fields.counts.mapValue.fields).map(([key,value])=>[key,Number(value.integerValue)])),
+          total:Number(fields.total.integerValue),
+          updatedAt:fields.updatedAt.timestampValue
+        };
+      }catch(error){
+        if(error.code==='not-found')return null;
+        throw error;
+      }
+    },
+    fetchPrivateMockBlock:async function(uid,block,updatedAt){
+      const rows=await privateMockRequest(uid,privateMockBank+':runQuery',{structuredQuery:{
+        from:[{collectionId:'questions'}],
+        where:{fieldFilter:{field:{fieldPath:'block'},op:'EQUAL',value:privateMockInteger(block)}}
+      }});
+      return rows.map(row=>row.document?.fields).filter(fields=>fields?.updatedAt?.timestampValue===updatedAt)
+        .map(fields=>({no:Number(fields.no.integerValue),data:fields.data.stringValue}));
+    },
+    importPrivateMock:async function(uid,batches,meta,onProgress){
+      requirePrivateMockAccess(uid,true);
+      // The metadata selects a single generation after every batch is confirmed.
+      const updatedAt={timestampValue:new Date().toISOString()};
+      const commit=writes=>privateMockRequest(uid,privateMockDocuments+':commit',{writes},true);
+      let completed=0;
+      for(const questions of batches){
+        await commit(questions.map(({id,block,no,data})=>({update:{
+          name:`${privateMockBank}/questions/${id}`,
+          fields:{block:privateMockInteger(block),no:privateMockInteger(no),data:{stringValue:data},updatedAt}
+        }})));
+        completed+=questions.length;
+        onProgress(completed);
+      }
+      await commit([{update:{name:privateMockBank,fields:{
+        title:{stringValue:meta.title},
+        counts:{mapValue:{fields:Object.fromEntries(Object.entries(meta.counts).map(([key,value])=>[key,privateMockInteger(value)]))}},
+        total:privateMockInteger(meta.total),
+        updatedAt
+      }}}]);
+    },
     fetchSchoolPolicy:async function(){
       const user=auth.currentUser;if(!user)throw Error('未ログインです');
       const snap=await db.collection('schoolAccess').doc('settings').get({source:'server'});

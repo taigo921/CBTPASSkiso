@@ -8,6 +8,53 @@ service cloud.firestore {
         && request.auth.token.email == 'itaigo921@gmail.com'
         && request.auth.token.email_verified == true;
     }
+    function validPrivateBankId(bankId) {
+      return bankId.matches('^[a-z0-9-]{1,40}$');
+    }
+    function validPrivateBankMeta() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['title','counts','total','updatedAt'])
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 100
+        && d.counts is map && d.counts.keys().hasOnly(['1','2','3','4','5','6'])
+        && d.counts['1'] is int && d.counts['1'] == 60
+        && d.counts['2'] is int && d.counts['2'] == 60
+        && d.counts['3'] is int && d.counts['3'] == 60
+        && d.counts['4'] is int && d.counts['4'] == 60
+        && d.counts['5'] is int && d.counts['5'] == 40
+        && d.counts['6'] is int && d.counts['6'] == 40
+        && d.total is int && d.total == 320 && d.updatedAt is timestamp;
+    }
+    function validPrivateQuestion(questionId) {
+      let d = request.resource.data;
+      return questionId.matches('^AZB[1-6]-[0-9]{3}$')
+        && d.keys().hasOnly(['block','no','data','updatedAt'])
+        && d.block is int && d.block >= 1 && d.block <= 6
+        && d.no is int && d.no > 0 && d.no <= 999
+        && d.data is string && d.data.size() > 0 && d.data.size() <= 900000
+        && d.updatedAt is timestamp;
+    }
+    function canReadPrivateBank() {
+      // Four distinct documents, at most ten exists/get calls even without caching.
+      return isAdmin() || (approvedMember() && hasExtraMaterialPermission(request.auth.uid));
+    }
+    function hasExtraMaterialPermission(uid) {
+      let access = /databases/$(database)/documents/materialAccess/$(uid);
+      return exists(access) && get(access).data.extra == true;
+    }
+    match /privateBanks/{bankId} {
+      allow list: if canReadPrivateBank();
+      allow get: if validPrivateBankId(bankId) && canReadPrivateBank();
+      allow delete: if isAdmin() && validPrivateBankId(bankId);
+      allow create, update: if isAdmin() && validPrivateBankId(bankId) && validPrivateBankMeta();
+      match /questions/{questionId} {
+        allow list: if validPrivateBankId(bankId) && canReadPrivateBank();
+        allow get: if validPrivateBankId(bankId) && canReadPrivateBank()
+          && questionId.matches('^AZB[1-6]-[0-9]{3}$');
+        allow delete: if isAdmin() && validPrivateBankId(bankId)
+          && questionId.matches('^AZB[1-6]-[0-9]{3}$');
+        allow create, update: if isAdmin() && validPrivateBankId(bankId) && validPrivateQuestion(questionId);
+      }
+    }
     // JST class clock is checked by the server, independent of a device clock.
     function schoolOpen() {
       let local = request.time + duration.value(9, 'h');
