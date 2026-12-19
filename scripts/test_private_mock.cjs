@@ -193,6 +193,17 @@ async function testFirestoreGateway(){
 
   window.cbtUser = {uid:'owner'};
   feature.updateAccess();
+  const cloud = window.cbtCloud;
+  for(const missingCloud of [null,undefined,{}]){
+    window.cbtCloud = missingCloud;
+    await feature.renderHome(true);
+    await el('privateMockImportButton').click();
+    assert.ok(hidden('privateMockSwitcher'));
+    assert.equal(el('privateMockStatus').textContent,'');
+  }
+  assert.equal(metaReads,0);
+  assert.equal(imports,0);
+  window.cbtCloud = cloud;
   metaError = {code:'unavailable'};
   await feature.renderHome();
   assert.match(el('privateMockStatus').textContent,/オンライン/);
@@ -225,6 +236,21 @@ async function testFirestoreGateway(){
   changeEdition();
   assert.ok(!hidden('privateMockHome') && hidden('mock2026Home'));
   assert.deepEqual(reads,[],'question reads are lazy');
+  const startControl = el('privateMockHome').children[2];
+  for(const missingCloud of [null,undefined,{fetchPrivateMockMeta:cloud.fetchPrivateMockMeta}]){
+    window.cbtCloud = missingCloud;
+    await startControl.click();
+    assert.ok(hidden('privateMockExam'));
+    assert.equal(el('privateMockStatus').textContent,'');
+  }
+  window.cbtCloud = null;
+  await feature.renderHome();
+  assert.ok(hidden('privateMockSwitcher'));
+  window.cbtCloud = cloud;
+  await feature.renderHome();
+  assert.ok(!hidden('privateMockSwitcher'),'redraw retries the metadata read after cloud initialization');
+  assert.deepEqual(reads,[]);
+
 
   blockError = {code:'permission-denied'};
   await start();

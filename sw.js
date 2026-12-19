@@ -1,4 +1,4 @@
-const APP_BUILD='20261219-private-mock-refresh';
+const APP_BUILD='20261219-private-mock-cloud-ready';
 const CACHE_NAME='cbtpass-offline-v1';
 const APP_SHELL=[
   './',

@@ -136,7 +136,7 @@
 
   async function importQuestions(){
     const view = session;
-    if(!current(view) || !canManageUsers() || view.importing)return;
+    if(!current(view) || !canManageUsers() || view.importing || typeof window.cbtCloud?.importPrivateMock !== 'function')return;
     const input = el('privateMockFiles');
     const control = el('privateMockImportButton');
     const message = el('privateMockImportStatus');
@@ -149,8 +149,13 @@
     try{
       batches = await prepareImport(Array.from(input.files));
       if(!current(view) || !canManageUsers())return;
+      const cloud = window.cbtCloud;
+      if(typeof cloud?.importPrivateMock !== 'function'){
+        message.textContent = '';
+        return;
+      }
       message.textContent = `保存中… 0 / ${total}問`;
-      await window.cbtCloud.importPrivateMock(view.uid,batches,{title,counts,total},count => {
+      await cloud.importPrivateMock(view.uid,batches,{title,counts,total},count => {
         completed = count;
         if(current(view))message.textContent = `保存中… ${count} / ${total}問`;
       });
@@ -177,8 +182,9 @@
 
   function paintHome(view){
     if(!atMockHome())return;
-    const selected = !!view.meta && view.edition === '2027';
-    el('privateMockSwitcher').classList.toggle('hidden', !view.meta);
+    const available = !!view.meta && typeof window.cbtCloud?.fetchPrivateMockMeta === 'function';
+    const selected = available && view.edition === '2027';
+    el('privateMockSwitcher').classList.toggle('hidden', !available);
     el('mock2026Home').classList.toggle('hidden', selected);
     el('privateMockHome').classList.toggle('hidden', !selected);
     if(!selected){
@@ -238,19 +244,27 @@
     const view = session;
     if(!current(view) || !atMockHome())return;
     paintHome(view);
-    if(!refreshMeta && (view.metaRequest || view.meta !== undefined))return;
-    const request = window.cbtCloud.fetchPrivateMockMeta(view.uid);
+    const cloud = window.cbtCloud;
+    if(typeof cloud?.fetchPrivateMockMeta !== 'function'){
+      view.metaSource = null;
+      view.metaRequest = null;
+      status('');
+      return;
+    }
+    if(!refreshMeta && (view.metaRequest || (view.metaSource === cloud && view.meta !== undefined)))return;
+    const request = (async () => cloud.fetchPrivateMockMeta(view.uid))();
     view.metaRequest = request;
     try{
       const meta = await request;
-      if(!current(view) || view.metaRequest !== request)return;
+      if(!current(view) || view.metaRequest !== request || window.cbtCloud !== cloud)return;
+      view.metaSource = cloud;
       if(view.meta?.updatedAt !== meta?.updatedAt)invalidateBlocks(view);
       // Keep the same object for in-flight block reads of this generation.
       if(!view.meta || !meta || view.meta.updatedAt !== meta.updatedAt)view.meta = meta;
       status('');
       paintHome(view);
     }catch(error){
-      if(current(view) && view.metaRequest === request)status(errorText(error));
+      if(current(view) && view.metaRequest === request && window.cbtCloud === cloud)status(errorText(error));
     }finally{
       if(view.metaRequest === request)view.metaRequest = null;
     }
@@ -267,6 +281,8 @@
       if(view.metaRequest === request)break;
     }
     if(!current(view) || !atMockHome() || view.edition !== '2027' || !view.meta || view.loadingBlock)return;
+    const cloud = window.cbtCloud;
+    if(typeof cloud?.fetchPrivateMockBlock !== 'function')return;
     const meta = view.meta;
     const load = {};
     view.loadingBlock = load;
@@ -274,7 +290,7 @@
     try{
       if(!view.blocks.has(block)){
         status('問題を読み込み中…');
-        const rows = await window.cbtCloud.fetchPrivateMockBlock(view.uid,block,meta.updatedAt);
+        const rows = await cloud.fetchPrivateMockBlock(view.uid,block,meta.updatedAt);
         if(!current(view) || view.meta !== meta)return;
         if(rows.length !== meta.counts[block]){
           status('このブロックの取り込みが完了していません。管理画面で6ファイルを再取り込みしてください。');
