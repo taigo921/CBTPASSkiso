@@ -157,8 +157,8 @@
 ## 配信・オフライン更新
 
 - 機能: 最新HTML優先、取得済み問題・画像のstale-while-revalidate、オフライン起動、Pages公開。
-- Route / 画面: 全体。ホームにキャッシュ状態を表示。
-- 主なUI / state: `setupOfflineSupport()`、`offlineQuestionCacheStatus()`、`sw.js` のinstall/fetch handler。
+- Route / 画面: 全体。ホームにキャッシュ状態を表示。オンライン時は公開問題JSONの未保存分を「まとめて保存」から最大3件ずつ取得できる。
+- 主なUI / state: `setupOfflineSupport()`、`offlineQuestionCacheStatus()`、`saveOfflineQuestions()`、`sw.js` のinstall/fetch handler。
 - API / service: Cache Storage、Service Worker、GitHub Actions。
 - DB: なし。
 - 関連ファイル: `sw.js`、`index.html` のservice worker登録、`.github/workflows/pages.yml`、`.github/workflows/tests.yml`。

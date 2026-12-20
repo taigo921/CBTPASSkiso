@@ -1,4 +1,4 @@
-const APP_BUILD='20261220-whats-new';
+const APP_BUILD='20261220-offline-bulk';
 const CACHE_NAME='cbtpass-offline-v1';
 const APP_SHELL=[
   './',
@@ -14,8 +14,8 @@ const APP_SHELL=[
   './dictionary-assets/mock-exams/manifest.json',
   './dictionary-assets/dental-materials/manifest.json'
 ];
-// Remove stale copies of source-image data. Each selected book is fetched and cached on demand,
-// avoiding a roughly 57 MB download during service-worker installation.
+// Clear legacy source-image data once per cache. Later installs preserve downloaded books.
+const UPDATED_DATA_PURGE_MARKER='./__purged-updated-data-v1';
 const UPDATED_DATA_FILES=[
   './data/1-60.json','./data/61-90.json','./data/91-120.json','./data/121-144.json',
   './data/145-174.json','./data/175-204.json','./data/C3-034-118.json','./data/C3-119-204.json',
@@ -48,7 +48,11 @@ self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
     await warmCache([...APP_SHELL,...FIREBASE_SDKS]);
     const cache=await caches.open(CACHE_NAME);
-    await Promise.all(UPDATED_DATA_FILES.map(url=>cache.delete(new Request(new URL(url,self.location.href)))));
+    const marker=new Request(new URL(UPDATED_DATA_PURGE_MARKER,self.location.href));
+    if(!await cache.match(marker)){
+      await Promise.all(UPDATED_DATA_FILES.map(url=>cache.delete(new Request(new URL(url,self.location.href)))));
+      await cache.put(marker,new Response('1'));
+    }
     await self.skipWaiting();
   })());
 });

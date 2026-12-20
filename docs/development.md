@@ -28,6 +28,7 @@ node scripts/test_mock_exam.cjs
 node scripts/test_mock_subjects.cjs
 node scripts/test_mock_question_stats.cjs
 node scripts/test_app_update.cjs
+node scripts/test_offline_bulk.cjs
 node scripts/test_whats_new.cjs
 node scripts/test_auto_update.cjs
 node scripts/test_access_control.cjs
@@ -82,7 +83,7 @@ Firestore権限を変えた場合は、実プロジェクトではなくロー�
 |XP・ランク|rank progression、sync|
 |認証・停止・授業|access control、school hours、blocked login browser、rules emulator|
 |ランキング|admin ranking、leaderboard rules、sync|
-|Service Worker・更新|app update、browser tests|
+|Service Worker・更新|app update、offline bulk、browser tests|
 |ガイドviewer・ズーム|guide zoom（ヘッダー右端の戻るボタン・左上の操作領域・ズーム）、browser tests|
 
 ## Release boundaries

@@ -5,10 +5,44 @@ const handlers={},fetches=[],puts=[];
 const cached={old:true};const cache={match:async()=>cached,put:async(r,v)=>puts.push(r.url)};
 const ctx={self:{location:{origin:'https://app.test',href:'https://app.test/sw.js'},addEventListener:(n,fn)=>handlers[n]=fn},Request:class{constructor(url){this.url=url;}},URL,caches:{open:async()=>cache},fetch:async(r,o)=>{fetches.push([r.url,o?.cache]);return {ok:true,clone(){return this;}};},Promise};
 vm.createContext(ctx);vm.runInContext(source,ctx);
+async function verifyOneTimeDataPurge(){
+ const workerUrl='https://app.test/toGO/sw.js';
+ const dataUrl=new URL('./data/1-60.json',workerUrl).href;
+ const entries=new Map([[dataUrl,{legacy:true}]]);
+ const deleted=[];
+ const cache={
+   match:async request=>entries.get(request.url),
+   put:async(request,response)=>{entries.set(request.url,response);},
+   delete:async request=>{deleted.push(request.url);return entries.delete(request.url);}
+ };
+ async function install(script){
+   let handler,completion;
+   vm.runInNewContext(script,{
+     self:{location:{href:workerUrl},skipWaiting:async()=>{},addEventListener(name,listener){
+       if(name==='install')handler=listener;
+     }},
+     URL,Response,Request:class{constructor(url){this.url=new URL(url,workerUrl).href;}},
+     caches:{open:async()=>cache},fetch:async()=>new Response('asset')
+   });
+   handler({waitUntil(promise){completion=promise;}});
+   await completion;
+ }
+ await install(source);
+ assert.ok(deleted.includes(dataUrl),'first install clears legacy question data');
+ assert.equal(entries.has(dataUrl),false);
+ const saved={downloaded:true};
+ entries.set(dataUrl,saved);
+ const firstInstallDeleteCount=deleted.length;
+ await install(source.replace("APP_BUILD='20261220-offline-bulk'","APP_BUILD='next-build'"));
+ assert.equal(deleted.length,firstInstallDeleteCount,'a later build skips the completed purge');
+ assert.equal(entries.get(dataUrl),saved,'a later install preserves downloaded question data');
+}
+
 (async()=>{
+ await verifyOneTimeDataPurge();
  await vm.runInContext('warmCache([...APP_SHELL,...FIREBASE_SDKS])',ctx);
  const build=html.match(/const SERVICE_WORKER_BUILD='([^']+)'/)?.[1];
- assert.equal(build,'20261220-whats-new');
+ assert.equal(build,'20261220-offline-bulk');
  assert.equal(vm.runInContext('APP_BUILD',ctx),build);
  const pageUrl=new URL('https://app.test/toGO/index.html');
  const shellUrls=new Set(vm.runInContext('APP_SHELL',ctx).map(path=>new URL(path,pageUrl).href));
@@ -138,5 +172,5 @@ vm.createContext(ctx);vm.runInContext(source,ctx);
  assert.equal(dispatch('/sw.js?check=1',{destination:'script'}).reply,undefined);
  assert.equal(dispatch('/data/local/fictional.json').reply,undefined,'private local files bypass caching');
  assert.equal(dispatch('https://firestore.googleapis.com/google.firestore.v1.Firestore/Listen/channel').reply,undefined,'Firestore GETs bypass caching');
- console.log('PASS app update: fresh HTML and app assets, offline fallback, and background data refresh');
+ console.log('PASS app update: fresh HTML and app assets, offline fallback, background data refresh, and one-time data purge');
 })().catch(e=>{console.error(e);process.exitCode=1;});

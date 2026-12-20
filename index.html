@@ -27,7 +27,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261220-whats-new">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261220-offline-bulk">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -239,6 +239,10 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
   .setting input[type="date"]{width:155px;font-size:13px;}
   .setting .note{font-size:11.5px;color:var(--muted);margin-top:6px;}
   .offline-status{margin:12px 0 2px;text-align:center;font-size:11px;font-weight:800;color:var(--muted);}
+  .offline-status-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 8px;margin:12px 0 2px;}
+  .offline-status-row .offline-status{margin:0;}
+  #offlineBulkSave{font:inherit;font-size:11px;font-weight:800;color:var(--ink);background:var(--card);border:1px solid currentColor;border-radius:8px;padding:4px 8px;cursor:pointer;}
+  #offlineBulkSave:disabled{opacity:.6;cursor:default;}
   .offline-status.ready{color:var(--green-d);}
   .offline-status.pending{color:#9a6a12;}
   .offline-status.unavailable{color:#9a5050;}
@@ -1709,12 +1713,15 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
       <button class="mode hidden" id="pushBtn"><div class="ic">🔔</div><div class="t"><b>毎日の通知</b><span id="pushStatus">朝8時と夜9時にお知らせ</span></div><div class="arr">›</div></button>
       <button class="mode hidden" id="rankBtn"><div class="ic">🏆</div><div class="t"><b>みんなのランキング</b><span>全教材の合計成績・レベルを比較</span></div><div class="arr">›</div></button>
     </div>
-    <div class="offline-status pending" id="offlineStatus" aria-live="polite">📥 オフライン準備を確認中…</div>
+    <div class="offline-status-row">
+      <span class="offline-status pending" id="offlineStatus" aria-live="polite">📥 オフライン準備を確認中…</span>
+      <button type="button" id="offlineBulkSave" title="全49ファイルで約115MB。未保存のファイルだけを取得します。" onclick="saveOfflineQuestions()" hidden>まとめて保存</button>
+    </div>
     <div class="cloud-status pending" id="cloudStatus" aria-live="polite">☁️ 学習記録の同期を確認中…</div>
     <div class="row-btns"><button class="ghost-btn" id="syncNowBtn">今すぐ同期</button><button class="ghost-btn" id="exportProgressBtn">進捗をバックアップ</button></div>
     <p class="mock-note" id="syncBackupStatus"></p>
     <p class="mock-note">同期修正版：9/23-4（詳細記録の保存方式を更新）</p>
-    <p class="mock-note" id="accountStatus">表示版：12/19・ログイン確認中</p>
+    <p class="mock-note" id="accountStatus">表示版：12/20・ログイン確認中</p>
 
     <div class="setting">
       <label>「遅い」の基準時間 <input type="number" id="slowSec" min="5" max="600" step="5"> 秒</label>
@@ -2156,12 +2163,12 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20261220-whats-new"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20261220-whats-new"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20261220-whats-new"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20261220-whats-new"></script>
-<script src="features/private-mock/private-mock.js?v=20261220-whats-new"></script>
-<script src="features/whats-new/whats-new.js?v=20261220-whats-new"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20261220-offline-bulk"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20261220-offline-bulk"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20261220-offline-bulk"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20261220-offline-bulk"></script>
+<script src="features/private-mock/private-mock.js?v=20261220-offline-bulk"></script>
+<script src="features/whats-new/whats-new.js?v=20261220-offline-bulk"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2557,7 +2564,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261220-whats-new';
+const SERVICE_WORKER_BUILD='20261220-offline-bulk';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -2717,19 +2724,20 @@ function canViewLeaderboard(user=window.cbtUser){
 function updateLeaderboardAccess(){
   window.privateMock?.updateAccess();
   el('rankBtn').classList.toggle('hidden',!isLeaderboardMember());
-  el('accountStatus').textContent='表示版：12/19・'+(window.cbtUser?window.cbtUser.email+'・メール'+(window.cbtUser.emailVerified?'確認済み':'未確認'):'未ログイン');
+  el('accountStatus').textContent='表示版：12/20・'+(window.cbtUser?window.cbtUser.email+'・メール'+(window.cbtUser.emailVerified?'確認済み':'未確認'):'未ログイン');
   el('accessAdminBtn').classList.toggle('hidden',!canManageUsers());
   leaderboardUsersCache=null;
   el('accessAdminList').textContent='';el('accessAdminStatus').textContent='';el('adminStudyList').textContent='';el('adminStudyStatus').textContent='';el('adminStudySec').classList.toggle('hidden',true);
   el('lbBody').textContent='';el('lbMe').textContent='';
 }
 const offlineCacheWrites=[];
+function offlineQuestionRequest(file){return new Request(new URL(file,window.location.href).href);}
 
 function cacheQuestionResponse(file,response){
   if(!('caches' in window)||!response.ok)return;
   // res.json() より前に複製する。本文を読んだ後では Response を複製できず、初回の保存が失敗するため。
   let copy;try{copy=response.clone();}catch(_){return;}
-  const request=new Request(new URL(file,window.location.href).href);
+  const request=offlineQuestionRequest(file);
   const task=caches.open(OFFLINE_CACHE_NAME).then(cache=>cache.put(request,copy)).catch(()=>{});
   offlineCacheWrites.push(task);
 }
@@ -2851,6 +2859,7 @@ function setupAutoUpdateChecks(registration){
 async function setupOfflineSupport(){
   if(!('serviceWorker' in navigator))return;
   try{
+    navigator.serviceWorker.addEventListener('controllerchange',renderOfflineStatus);
     navigator.serviceWorker.addEventListener('controllerchange',function(){
       // Controller切替も同じ安全性判定へ通し、回答中の直接再読込を避ける。
       if(autoUpdateApplying||autoUpdateReloadIssued)return;
@@ -2863,32 +2872,90 @@ async function setupOfflineSupport(){
   catch(e){console.warn('オフライン用キャッシュを準備できませんでした:',e);}
 }
 function offlineQuestionFiles(){return Object.values(BOOKS).flatMap(book=>book.files);}
+async function missingOfflineQuestionFiles(cache,files){
+  const saved=await Promise.all(files.map(file=>cache.match(offlineQuestionRequest(file))));
+  return files.filter((_,index)=>!saved[index]);
+}
 async function offlineQuestionCacheStatus(){
   const files=offlineQuestionFiles();
-  if(!('caches' in window))return {supported:false,total:files.length,done:0};
   try{
     const cache=await caches.open(OFFLINE_CACHE_NAME);
-    const saved=await Promise.all(files.map(file=>cache.match(new Request(new URL(file,window.location.href).href))));
-    return {supported:true,total:files.length,done:saved.filter(Boolean).length};
+    const missing=await missingOfflineQuestionFiles(cache,files);
+    return {supported:true,total:files.length,done:files.length-missing.length};
   }catch(_){return {supported:false,total:files.length,done:0};}
 }
-function renderOfflineStatus(){
-  const target=el('offlineStatus');if(!target)return;
-  target.className='offline-status pending';
-  target.textContent=navigator.onLine?'📥 オフライン準備を確認中…':'📴 オフライン中（保存状況を確認中…）';
-  offlineQuestionCacheStatus().then(status=>{
-    if(!status.supported){
-      target.className='offline-status unavailable';
-      target.textContent='📥 このブラウザではオフライン保存を利用できません';
-      return;
+let offlineBulkSave=null,offlineStatusRender=0;
+async function renderOfflineStatus(){
+  const target=el('offlineStatus'),button=el('offlineBulkSave');
+  if(!target||!button)return;
+  if(offlineBulkSave){
+    button.hidden=!navigator.onLine||!navigator.serviceWorker?.controller;
+    return;
+  }
+  const render=++offlineStatusRender;
+  button.hidden=true;
+  const status=await offlineQuestionCacheStatus();
+  if(render!==offlineStatusRender||offlineBulkSave)return status;
+  if(!status.supported){
+    target.className='offline-status unavailable';
+    target.textContent='📥 このブラウザではオフライン保存を利用できません';
+    return status;
+  }
+  const controlled=Boolean(navigator.serviceWorker?.controller);
+  const ready=controlled&&status.done===status.total;
+  target.className=`offline-status ${ready?'ready':'pending'}`;
+  target.textContent=ready
+    ?(navigator.onLine?'📥 オフライン準備：完了':'📴 オフラインで利用中')
+    :`📥 オフライン準備中：${status.done}/${status.total}ファイル`;
+  target.title='問題データは、この端末のブラウザ内に保存されます。';
+  button.disabled=false;
+  button.hidden=ready||!controlled||!navigator.onLine||typeof AbortController==='undefined';
+  return status;
+}
+async function saveOfflineQuestions(){
+  const target=el('offlineStatus'),button=el('offlineBulkSave');
+  if(offlineBulkSave||!navigator.onLine||!navigator.serviceWorker?.controller||!button||button.hidden||!target)return;
+  const controller=new AbortController();
+  offlineBulkSave=controller;
+  button.disabled=true;
+  const files=offlineQuestionFiles();
+  let done=0;
+  const showProgress=()=>{target.textContent=`📥 保存中 ${done}/${files.length}`;};
+  showProgress();
+  try{
+    const cache=await caches.open(OFFLINE_CACHE_NAME);
+    const missing=await missingOfflineQuestionFiles(cache,files);
+    done=files.length-missing.length;
+    showProgress();
+    let next=0;
+    async function saveNext(){
+      while(!controller.signal.aborted&&navigator.onLine&&next<missing.length){
+        const file=missing[next++];
+        try{
+          const request=offlineQuestionRequest(file);
+          if(!await cache.match(request)){
+            if(controller.signal.aborted||!navigator.onLine)return;
+            // 通常の問題読み込みと同じURLを使い、再検証はService Workerに任せる。
+            const response=await fetch(file,{signal:controller.signal});
+            if(!response.ok||controller.signal.aborted||!navigator.onLine)continue;
+            await cache.put(request,response);
+          }
+          done++;
+          showProgress();
+        }catch(_){/* 保存できなかったファイルは次回の実行で再試行する。 */}
+      }
     }
-    const ready=status.done===status.total;
-    target.className=`offline-status ${ready?'ready':'pending'}`;
-    target.textContent=ready
-      ?(navigator.onLine?'📥 オフライン準備：完了':'📴 オフラインで利用中')
-      :`📥 オフライン準備中：${status.done}/${status.total}ファイル`;
-    target.title='問題データは、この端末のブラウザ内に保存されます。';
-  });
+    await Promise.all(Array.from({length:Math.min(3,missing.length)},saveNext));
+  }catch(_){/* Cache Storageに接続できない場合も再確認して表示を戻す。 */}
+  finally{
+    offlineBulkSave=null;
+    const status=await renderOfflineStatus();
+    if(status?.supported&&status.done===status.total){
+      toast('📥 オフライン用の問題データをすべて保存しました');
+    }else if(navigator.onLine&&!controller.signal.aborted){
+      toast('一部保存できませんでした。もう一度押してください');
+    }
+  }
 }
 
 // 同期先は Firebase Auth の UID。メールアドレスが同じでも、ログイン方法が別で UID が違うと別記録になるため、
@@ -6372,7 +6439,7 @@ window.addEventListener('online',()=>{
 document.addEventListener('visibilitychange',()=>{
   if(!document.hidden)retryPendingCloudSync();
 });
-window.addEventListener('offline',()=>{toast('オフライン中です。学習記録は端末に保存され、通信復帰後に同期します');renderOfflineStatus();renderCloudStatus();});
+window.addEventListener('offline',()=>{offlineBulkSave?.abort();toast('オフライン中です。学習記録は端末に保存され、通信復帰後に同期します');renderOfflineStatus();renderCloudStatus();});
 window.cbtStatsSummary=statsSummary;
 window.cbtFullPayload=fullStatsPayload;
 window.cbtMergeCloud=cbtMergeCloud;
