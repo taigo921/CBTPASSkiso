@@ -98,6 +98,7 @@
 
 |key / pattern|内容|クラウド同期|
 |---|---|---|
+|`togo_whats_new_read_v1_{id}`|閉じるボタンまたは教材へのボタンを押したお知らせの既読状態（端末共通、値は `1`）|いいえ。export対象外|
 |`cbt_stats_books_v1`|`book1`、`book2`、`answer1`〜`answer5` の本別問題履歴・集計・rank attempts|はい。`users/{uid}/progressChunks` と本別summary|
 |`cbt_settings_v2`|選択中の本、最後に選んだANSWER巻、遅い回答の秒数、セクションmode|いいえ|
 |`cbt_session_v3_book1`, `_book2`, `_answer1`〜`_answer5`|通常演習の中断session|はい|

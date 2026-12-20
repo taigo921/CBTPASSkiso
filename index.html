@@ -27,7 +27,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261219-private-mock-cloud-ready">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261220-whats-new">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -154,6 +154,15 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
   #listPracticeBtn{width:100%;margin:0 0 14px;}
   .pbar{height:5px;background:#e5ebf5;border-radius:999px;margin:10px auto 0;max-width:560px;overflow:hidden;}
   .pbar>i{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--green-l));width:0;transition:width .35s ease;}
+
+  .whats-new{margin:12px 0 0;padding:10px 6px 10px 13px;border:1px solid var(--line);border-radius:14px;background:var(--card);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:start;}
+  .whats-new[hidden],.whats-new button[hidden]{display:none;}
+  .whats-new-content{overflow-wrap:anywhere;}
+  .whats-new strong{font-size:14px;color:var(--green-d);}
+  .whats-new p{margin:2px 0 0;font-size:13px;color:var(--muted);}
+  .whats-new button{font-family:inherit;}
+  #whatsNewAction{margin-top:6px;max-width:100%;white-space:normal;}
+  #whatsNewClose{width:44px;height:44px;margin-top:-4px;border:0;background:none;border-radius:10px;color:var(--muted);font-size:22px;cursor:pointer;}
 
   .hero{padding:24px 4px 6px;}
   .hero h1{font-size:25px;line-height:1.3;margin:0 0 6px;font-weight:800;}
@@ -1539,6 +1548,14 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 
   <!-- HOME -->
   <section id="home">
+    <aside id="whatsNew" class="whats-new" aria-label="新機能のお知らせ" hidden>
+      <div class="whats-new-content">
+        <strong id="whatsNewTitle"></strong>
+        <p id="whatsNewBody"></p>
+        <button type="button" id="whatsNewAction" class="ghost-btn" hidden></button>
+      </div>
+      <button type="button" id="whatsNewClose" aria-label="お知らせを閉じる">×</button>
+    </aside>
     <div class="hero">
       <h1>歯科CBT対策<br><span id="bookTitle">問題集1</span></h1>
       <p id="qcount">読み込み中…</p>
@@ -2139,11 +2156,12 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20261219-private-mock-cloud-ready"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20261219-private-mock-cloud-ready"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20261219-private-mock-cloud-ready"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20261219-private-mock-cloud-ready"></script>
-<script src="features/private-mock/private-mock.js?v=20261219-private-mock-cloud-ready"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20261220-whats-new"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20261220-whats-new"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20261220-whats-new"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20261220-whats-new"></script>
+<script src="features/private-mock/private-mock.js?v=20261220-whats-new"></script>
+<script src="features/whats-new/whats-new.js?v=20261220-whats-new"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2539,7 +2557,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261219-private-mock-cloud-ready';
+const SERVICE_WORKER_BUILD='20261220-whats-new';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -2668,6 +2686,7 @@ function canUseExtraMaterials(user=window.cbtUser){
   return !!(isAccessOwner(user)||user?.extraMaterials===true);
 }
 function updateExtraMaterialsAccess(returnHome=true){
+  window.whatsNew?.render();
   const allowed=canUseExtraMaterials();
   const privateExamClosed=window.privateMock?.updateAccess();
   document.querySelector('.book-switch')?.classList.toggle('extra-materials-enabled',allowed);
@@ -7474,6 +7493,7 @@ initXmasThemeRuntime();
     schoolLoginWaiting=false;
     if(!keepSchoolGate){schoolLocked=false;schoolGateUserId=null;setSchoolInert(false);document.getElementById('schoolGate').hidden=true;clearRestrictionImage(document.getElementById('schoolGateImage'));}
     gate.classList.remove('ok');window.cbtUser=null;updateLeaderboardAccess();
+    window.whatsNew?.render();
     if(stopCloudSubscription){stopCloudSubscription();stopCloudSubscription=null;}
     if(passwordSetupCreating){if(user)try{await auth.signOut();}catch(e){}return;}
     if(!user){lockAccess(errEl.textContent);return;} // 未ログイン → 関所のまま

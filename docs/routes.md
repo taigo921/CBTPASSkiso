@@ -9,6 +9,7 @@
 |`#schoolGate`|授業中の利用停止と自動解除|Access & Identity|`#schoolGateImage`, `#schoolGateMessage`, logout|`schoolAccess/settings`、配信サーバー基準のJST時間割|`refreshSchoolClock()`, `schoolRestriction()`, `updateSchoolGate()`, `firestore.rules`|
 |`#home` / `#regularHome`|問題集1・2／CBT ANSWER巻選択、成績概要、再開、各機能入口|Question Catalog、Progress|book tabs、`#answerVolumeSelector`、`#resumeCard`、mode buttons|問題JSON、本別成績、session、settings|`renderHome()`, `switchBook()`|
 |`#home` / `#mockHome`|模試block・科目選択、問題一覧|Mock Exam|block selector、filters、subject picker|模試assets、block別進捗|`renderMockHome()`|
+|`#home` / `#whatsNew`|ホーム上部のお知らせと対象教材への入口|ホーム・教材選択|`#whatsNewAction`、`#whatsNewClose`|`WHATS_NEW`、端末の既読状態、追加教材権限|`window.whatsNew.render()`、`switchBook()`|
 |`#home` / `#dictionaryHome`（CBT辞典tab）|辞典②／辞典③模試1／模試2の選択、概要、進捗、領域選択|Dictionary Practice|source selector、全問／誤答／お気に入りmode、start、領域／block buttons、summary|辞典manifest、教材別端末進捗|辞典Featureの `renderHome('dictionary')`|
 |`#home` / `#dictionaryHome`（歯科理工tab）|学校Forms歯科理工の独立入口、概要、進捗|Dental Materials Practice|全問／誤答／お気に入りmode、一覧、並び順、正答率|歯科理工manifest、専用端末進捗|`switchBook('dentalMaterials')`、共用viewerの `renderHome('dentalMaterials')`|
 |`#studyPlan`|日次学習ルート、calendar、追加学習、本の進捗|Study Route|plan buttons/calendar/paper form|両問題集、shared plan、成績|`renderStudyPlan()` とplan関数群|

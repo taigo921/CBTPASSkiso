@@ -15,6 +15,8 @@
 
 ## ホーム・問題集選択・教材読込
 
+- 新機能のお知らせ: `features/whats-new/whats-new.js` の `WHATS_NEW` の先頭に、固有の `id`、`date`（YYYY-MM-DD）、`title`、`body` を追加する。認証済みユーザーに、端末のローカル日付で当日から30日前までの対象となる未読のうち最新1件を表示する。`audience: 'extra'` は追加教材許可が必要で、省略時は認証済み全員が対象。`action: {label, book}` を指定すると既読にして `switchBook(book)` を呼ぶ。ホームの描画・追加教材権限の更新で再評価し、既読は端末の `togo_whats_new_read_v1_{id}` に保存する。
+
 - 機能: 問題集1/2/CBT ANSWER 4巻/模試/CBT辞典/歯科理工Formsの切替、概要、再開、オフライン準備状況。
 - Route / 画面: `#home` 内の `#regularHome`、`#mockHome`、`#dictionaryHome`。URLは `?book=book1|book2` のみ保持。
 - 主なUI: `.book-tab`、`#answerVolumeSelector`、`#resumeCard`、`#offlineStatus`、`#cloudStatus`。
