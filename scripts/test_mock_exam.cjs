@@ -4,6 +4,7 @@ const root=path.resolve(__dirname,'..'),source=fs.readFileSync(path.join(root,'i
 for(const match of source.matchAll(/<script>([\s\S]*?)<\/script>/g))new Function(match[1]);
 let checks=0;
 function check(value,label){assert.ok(value,label);checks++;}
+check(/<button class="book-tab" data-book="mock"[^>]*><b>麻布模試<\/b><span>CBT模試<\/span><\/button>/.test(source),'home mock tab displays the shared title and subtitle');
 function jpegSize(buffer){
  let offset=2;
  while(offset<buffer.length){
