@@ -27,7 +27,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261221-mock-tab-name">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261224-maintenance">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -120,6 +120,8 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 
 #schoolGate{position:fixed;inset:0;z-index:100001;background:#000;display:flex;align-items:flex-end;justify-content:center;text-align:center;overflow:auto;color:#fff;}
 #schoolGate[hidden]{display:none!important;}
+#schoolGate[data-mode="maintenance"]{background:linear-gradient(155deg,#1D4ED8,#173A78 55%,#10213E);}
+#schoolGate[data-mode="maintenance"] .school-card{padding-top:40px;}
 #schoolGateImage{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;}
 #schoolGate .school-card{position:relative;z-index:1;width:100%;padding:56px 20px calc(24px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.86));text-shadow:0 1px 3px #000;}
 #schoolGate .school-card h2{font-size:20px;text-wrap:balance;}
@@ -1450,7 +1452,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 </div></template>
 <!-- ▼ ログイン関所（許可されたGoogleアカウントのみ解錠） -->
-<div id="schoolGate" hidden tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="schoolGateTitle"><img id="schoolGateImage" alt="ログイン停止中のアニメーション" decoding="async"><div class="school-card"><h2 id="schoolGateTitle">授業中のため利用を制限しています</h2><p id="schoolGateMessage"></p><p>休み時間になると自動で使えるようになります。学習記録はそのまま残ります。</p><button type="button" class="ghost-btn" id="schoolLogout">別のアカウントでログイン</button></div></div>
+<div id="schoolGate" hidden tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="schoolGateTitle"><img id="schoolGateImage" hidden alt="ログイン停止中のアニメーション" decoding="async"><div class="school-card"><h2 id="schoolGateTitle">授業中のため利用を制限しています</h2><p id="schoolGateMessage"></p><p id="schoolGateResume">休み時間になると自動で使えるようになります。学習記録はそのまま残ります。</p><button type="button" class="ghost-btn" id="schoolLogout">別のアカウントでログイン</button><button type="button" class="ghost-btn" id="maintenancePreviewClose" hidden>プレビューを閉じる</button></div></div>
 <div id="authGate">
   <img id="blockedLoginImage" hidden alt="ログイン停止中のアニメーション" decoding="async">
   <div id="blockedLoginOverlay" hidden><p id="blockedLoginMessage">このアカウントのアクセスは停止されています。</p><button type="button" id="blockedLoginBack">ログイン画面に戻る</button></div>
@@ -1560,6 +1562,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
       </div>
       <button type="button" id="whatsNewClose" aria-label="お知らせを閉じる">×</button>
     </aside>
+    <p id="maintenanceHomeNotice" class="mock-note" hidden>メンテナンス中（ほかの人は使えません）</p>
     <div class="hero">
       <h1>歯科CBT対策<br><span id="bookTitle">問題集1</span></h1>
       <p id="qcount">読み込み中…</p>
@@ -1721,7 +1724,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
     <div class="row-btns"><button class="ghost-btn" id="syncNowBtn">今すぐ同期</button><button class="ghost-btn" id="exportProgressBtn">進捗をバックアップ</button></div>
     <p class="mock-note" id="syncBackupStatus"></p>
     <p class="mock-note">同期修正版：9/23-4（詳細記録の保存方式を更新）</p>
-    <p class="mock-note" id="accountStatus">表示版：12/21・ログイン確認中</p>
+    <p class="mock-note" id="accountStatus">表示版：12/24・ログイン確認中</p>
 
     <div class="setting">
       <label>「遅い」の基準時間 <input type="number" id="slowSec" min="5" max="600" step="5"> 秒</label>
@@ -2061,6 +2064,11 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
     <div class="row-btns"><button type="button" class="ghost-btn" id="accessAdminBack">‹ ホーム</button><button type="button" class="ghost-btn" id="accessAdminRefresh">一覧を更新</button></div>
     <div class="hero"><h1 style="font-size:24px">ユーザーのアクセス管理</h1><p>登録済みユーザーの手動停止、休止ロック解除、最終利用日時・ログイン端末と追加教材の利用許可を管理できます。学習記録は削除しません。</p></div>
     <p class="mock-note">停止はオンラインのデータ読み書きに適用されます。通信のない端末には再接続時に反映します。管理者自身は停止できません。</p>
+    <div class="setting"><b>大型アップデート中の画面</b>
+      <p class="mock-note">現在の状態：<strong id="maintenanceState">確認中</strong></p>
+      <div class="row-btns"><button type="button" class="ghost-btn" id="maintenanceToggle" disabled>オンにする</button><button type="button" class="ghost-btn" id="maintenancePreview" disabled>この画面をプレビュー</button></div>
+      <p id="maintenanceStatus" class="mock-note" role="status"></p>
+    </div>
     <div class="setting"><b>授業中の利用制限（日本時間）</b><p class="mock-note">月〜金の8:40〜10:10・10:25〜11:55・12:55〜14:25・14:40〜16:10。土日・祝日・登録した休校日は利用できます。管理者は対象外です。祝日は2027年まで対応。</p><p><button type="button" class="ghost-btn" id="schoolReleaseClass">この授業の制限を解除</button></p><p id="schoolReleaseStatus" class="mock-note" role="status">早く授業が終わったときに押すと、全員が利用できます。次の授業から自動で制限を再開します。</p><label><input type="checkbox" id="schoolEnabled"> 授業中の制限を有効にする</label><p><label>休校日 <input type="date" id="schoolExemptDate"></label> <button type="button" class="ghost-btn" id="schoolAddDate">登録</button></p><div id="schoolExemptList"></div><p id="schoolAdminStatus" role="status"></p></div>
     <div id="privateMockImport" class="setting hidden">
       <label for="privateMockFiles"><b>非公開問題の取り込み</b></label>
@@ -2163,12 +2171,12 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20261221-mock-tab-name"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20261221-mock-tab-name"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20261221-mock-tab-name"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20261221-mock-tab-name"></script>
-<script src="features/private-mock/private-mock.js?v=20261221-mock-tab-name"></script>
-<script src="features/whats-new/whats-new.js?v=20261221-mock-tab-name"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20261224-maintenance"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20261224-maintenance"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20261224-maintenance"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20261224-maintenance"></script>
+<script src="features/private-mock/private-mock.js?v=20261224-maintenance"></script>
+<script src="features/whats-new/whats-new.js?v=20261224-maintenance"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2486,7 +2494,8 @@ const OFFLINE_CACHE_NAME='cbtpass-offline-v1';
 const SCHOOL_HOLIDAYS=[20260101, 20260112, 20260211, 20260223, 20260320, 20260429, 20260503, 20260504, 20260505, 20260506, 20260720, 20260811, 20260921, 20260922, 20260923, 20261012, 20261103, 20261123, 20270101, 20270111, 20270211, 20270223, 20270321, 20270322, 20270429, 20270503, 20270504, 20270505, 20270719, 20270811, 20270920, 20270923, 20271011, 20271103, 20271123];
 const SCHOOL_PERIODS=[[520,610],[625,715],[775,865],[880,970]];
 const SCHOOL_CLOCK_REFRESH_MS=5*60*1000;
-let schoolPolicy={enabled:true,exemptDates:[]};
+const MAINTENANCE_IMAGE='';
+let schoolPolicy=normalizeSchoolPolicy();
 let schoolClockEpoch=0,schoolClockMonotonic=0,schoolClockCheckedAt=0,schoolClockPending=null;
 function schoolNow(now){
  if(now instanceof Date)return now;
@@ -2536,13 +2545,53 @@ function schoolRestriction(user,policy=schoolPolicy,now){
  const period=SCHOOL_PERIODS.find(([start,end])=>d.minute>=start&&d.minute<end);
  return period?`${Math.floor(period[1]/60)}:${String(period[1]%60).padStart(2,'0')}`:null;
 }
-function normalizeSchoolPolicy(data){return {enabled:data?.enabled!==false,exemptDates:Array.isArray(data?.exemptDates)?data.exemptDates.filter(Number.isInteger):[],releasedPeriod:Number.isSafeInteger(data?.releasedPeriod)&&data.releasedPeriod>=0?data.releasedPeriod:0};}
+function normalizeSchoolPolicy(data){return {enabled:data?.enabled!==false,maintenance:data?.maintenance===true,exemptDates:Array.isArray(data?.exemptDates)?data.exemptDates.filter(Number.isInteger):[],releasedPeriod:Number.isSafeInteger(data?.releasedPeriod)&&data.releasedPeriod>=0?data.releasedPeriod:0};}
 function schoolDateLabel(key){const s=String(key);return `${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6,8)}`;}
+function maintenanceRestricted(user,policy=schoolPolicy,accessStopped=false){
+ return !!user&&!accessStopped&&!canManageUsers(user)&&policy.maintenance===true;
+}
+function renderSchoolGateContent(gate,mode,end){
+ const maintenance=mode==='maintenance',image=el('schoolGateImage');
+ if(gate.dataset.mode!==mode){
+  gate.dataset.mode=mode;
+  clearRestrictionImage(image);
+  image.hidden=mode==='closed'||(maintenance&&!MAINTENANCE_IMAGE);
+  if(maintenance&&MAINTENANCE_IMAGE){image.alt='大型アップデート中の画像';image.src=MAINTENANCE_IMAGE;}
+  if(mode==='class'){image.alt='ログイン停止中のアニメーション';showRestrictionImage(image);}
+  el('schoolGateTitle').textContent=maintenance?'大型アップデート中です':'授業中のため利用を制限しています';
+  el('schoolGateResume').textContent=maintenance?'終わると自動で使えるようになります。学習記録は消えません。':'休み時間になると自動で使えるようになります。学習記録はそのまま残ります。';
+ }
+ el('schoolGateMessage').textContent=maintenance?'ごめんなさい！いまアプリを大きく更新しています。終わるまで少しお待ちください。':end?`${end}まで利用できません（日本時間）。`:'';
+}
+let maintenancePolicyReady=false,maintenanceSaving=false,schoolPolicySnapshotVersion=0;
+function renderMaintenanceSettings(){
+ const admin=canManageUsers(),on=schoolPolicy.maintenance===true;
+ el('maintenanceHomeNotice').hidden=!(admin&&maintenancePolicyReady&&on);
+ el('maintenanceState').textContent=admin&&maintenancePolicyReady?(on?'オン':'オフ'):'確認中';
+ el('maintenanceToggle').textContent=on?'オフにする':'オンにする';
+ el('maintenanceToggle').disabled=!admin||!maintenancePolicyReady||maintenanceSaving||!window.cbtCloud?.setMaintenance;
+ el('maintenancePreview').disabled=!admin||!window.cbtCloud?.previewMaintenance;
+}
+async function toggleMaintenance(){
+ if(!canManageUsers()||!maintenancePolicyReady||maintenanceSaving||!window.cbtCloud?.setMaintenance)return;
+ const enabled=!schoolPolicy.maintenance;
+ if(enabled&&!confirm('管理者以外の全員が使えなくなります。大型アップデート中の画面をオンにしますか？'))return;
+ const status=el('maintenanceStatus');
+ const snapshotVersion=schoolPolicySnapshotVersion;
+ maintenanceSaving=true;renderMaintenanceSettings();status.textContent='保存中…';
+ try{
+  await window.cbtCloud.setMaintenance(enabled);
+  if(schoolPolicySnapshotVersion===snapshotVersion)schoolPolicy.maintenance=enabled;
+  status.textContent=enabled?'オンにしました。':'オフにしました。';
+ }catch(_){status.textContent='保存できませんでした。通信状態・Firebaseルールを確認してください。';}
+ finally{maintenanceSaving=false;renderMaintenanceSettings();}
+}
 async function renderSchoolSettings(){
  if(!canManageUsers())return;
  const status=el('schoolAdminStatus');status.textContent='設定を読み込み中…';
  try{
-  schoolPolicy=await window.cbtCloud.fetchSchoolPolicy();
+  const policy=await window.cbtCloud.fetchSchoolPolicy();
+  schoolPolicy={...policy,maintenance:schoolPolicy.maintenance};renderMaintenanceSettings();
   el('schoolEnabled').checked=schoolPolicy.enabled;el('schoolExemptDate').value=schoolDateLabel(schoolDateParts().key);
   renderSchoolExemptDates();renderSchoolReleaseButton();status.textContent='設定を取得しました';
  }catch(_){status.textContent='設定を取得できません。Firebaseルール・通信状態を確認してください。';}
@@ -2557,14 +2606,14 @@ async function saveSchoolSettings(policy){
  if(!canManageUsers())return;
  const controls=[...el('accessAdmin').querySelectorAll('#schoolEnabled,#schoolAddDate,#schoolReleaseClass,#schoolExemptList button')];controls.forEach(b=>b.disabled=true);
  el('schoolAdminStatus').textContent='保存中…';
- try{schoolPolicy=await window.cbtCloud.setSchoolPolicy(policy);renderSchoolExemptDates();el('schoolAdminStatus').textContent='保存しました';}
+ try{const saved=await window.cbtCloud.setSchoolPolicy(policy);schoolPolicy={...saved,maintenance:schoolPolicy.maintenance};renderSchoolExemptDates();el('schoolAdminStatus').textContent='保存しました';}
  catch(_){el('schoolAdminStatus').textContent='保存できませんでした。通信状態・Firebaseルールを確認してください。';}
  finally{el('schoolEnabled').checked=schoolPolicy.enabled;controls.forEach(b=>b.disabled=false);renderSchoolReleaseButton();}
 }
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261221-mock-tab-name';
+const SERVICE_WORKER_BUILD='20261224-maintenance';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -2724,7 +2773,7 @@ function canViewLeaderboard(user=window.cbtUser){
 function updateLeaderboardAccess(){
   window.privateMock?.updateAccess();
   el('rankBtn').classList.toggle('hidden',!isLeaderboardMember());
-  el('accountStatus').textContent='表示版：12/21・'+(window.cbtUser?window.cbtUser.email+'・メール'+(window.cbtUser.emailVerified?'確認済み':'未確認'):'未ログイン');
+  el('accountStatus').textContent='表示版：12/24・'+(window.cbtUser?window.cbtUser.email+'・メール'+(window.cbtUser.emailVerified?'確認済み':'未確認'):'未ログイン');
   el('accessAdminBtn').classList.toggle('hidden',!canManageUsers());
   leaderboardUsersCache=null;
   el('accessAdminList').textContent='';el('accessAdminStatus').textContent='';el('adminStudyList').textContent='';el('adminStudyStatus').textContent='';el('adminStudySec').classList.toggle('hidden',true);
@@ -3036,11 +3085,13 @@ let timer={start:0,iv:null,elapsedMs:0,running:false,active:false};
 let explanationTimer=null;
 
 const el=id=>document.getElementById(id);
+el('maintenanceToggle').addEventListener('click',toggleMaintenance);
+el('maintenancePreview').addEventListener('click',()=>{if(canManageUsers())window.cbtCloud?.previewMaintenance?.();});
 el('schoolReleaseClass').addEventListener('click',async()=>{
  if(!canManageUsers())return;
  const button=el('schoolReleaseClass');button.dataset.saving='1';renderSchoolReleaseButton();
  el('schoolReleaseStatus').textContent='解除を保存中…';
- try{schoolPolicy=await window.cbtCloud.releaseSchoolClass();el('schoolReleaseStatus').textContent='この授業の制限を解除しました。次の授業から自動で制限を再開します。';}
+ try{const saved=await window.cbtCloud.releaseSchoolClass();schoolPolicy={...saved,maintenance:schoolPolicy.maintenance};el('schoolReleaseStatus').textContent='この授業の制限を解除しました。次の授業から自動で制限を再開します。';}
  catch(_){el('schoolReleaseStatus').textContent='解除できませんでした。授業時間・通信状態・Firebaseルールを確認してください。';}
  finally{delete button.dataset.saving;renderSchoolReleaseButton();}
 });
@@ -7165,10 +7216,28 @@ initXmasThemeRuntime();
       });
     },
     setSchoolPolicy:async function(policy){
-      if(!canManageUsers(auth.currentUser))throw Error('管理者専用です');
-      const clean=normalizeSchoolPolicy(policy);
-      await db.collection('schoolAccess').doc('settings').set({...clean,updatedBy:auth.currentUser.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
-      return clean;
+      const user=auth.currentUser;if(!canManageUsers(user))throw Error('管理者専用です');
+      const {enabled,exemptDates}=normalizeSchoolPolicy(policy),ref=db.collection('schoolAccess').doc('settings');
+      return db.runTransaction(async transaction=>{
+        const snap=await transaction.get(ref),current=normalizeSchoolPolicy(snap.exists?snap.data():null);
+        const next={...current,enabled,exemptDates};
+        transaction.set(ref,{...next,updatedBy:user.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+        return next;
+      });
+    },
+    setMaintenance:async function(maintenance){
+      const user=auth.currentUser;if(!canManageUsers(user))throw Error('管理者専用です');
+      if(typeof maintenance!=='boolean')throw Error('設定値が無効です');
+      const ref=db.collection('schoolAccess').doc('settings');
+      await db.runTransaction(async transaction=>{
+        const snap=await transaction.get(ref);
+        const defaults=snap.exists?{}:normalizeSchoolPolicy();
+        transaction.set(ref,{...defaults,maintenance,updatedBy:user.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+      });
+    },
+    previewMaintenance:function(){
+      if(!canManageUsers(auth.currentUser)||!canManageUsers())return;
+      maintenancePreview=true;updateSchoolGate();
     },
     save: async function(payload){
       if(!window.cbtUser)throw Error('未ログインです');
@@ -7361,30 +7430,39 @@ initXmasThemeRuntime();
     const iv=setInterval(function(){ if(window.cbtAppReady){ clearInterval(iv); fn(); } },60);
   }
 
-  let stopSchoolSubscription=null,schoolLocked=false,schoolLoginWaiting=false,schoolGateUserId=null;
+  let stopSchoolSubscription=null,schoolLocked=false,schoolLoginWaiting=false,schoolGateUserId=null,maintenancePreview=false;
   function setSchoolInert(blocked){
     for(const node of document.body.children){if(node.id!=='schoolGate'&&!['SCRIPT','STYLE'].includes(node.tagName))node.inert=blocked;}
   }
   function updateSchoolGate(user=auth.currentUser){
     // 停止・目立たない停止・休止ロックの人も、授業中はほかの人と同じ授業中の画面にする。
-    const end=schoolRestriction(user)||(classCoverActive?schoolRestriction(CLASS_COVER_USER):null),gate=document.getElementById('schoolGate');
-    schoolGateUserId=end?(user?.uid||null):null;
-    gate.hidden=!end;
+    const end=schoolRestriction(user)||(classCoverActive?schoolRestriction(CLASS_COVER_USER):null),gate=el('schoolGate');
+    const maintenance=user?.uid===schoolAccessUid&&maintenanceRestricted(user,schoolPolicy,classCoverActive);
+    const preview=maintenancePreview&&canManageUsers(user);
+    const locked=!!(end||maintenance||preview),wasPreview=!el('maintenancePreviewClose').hidden;
+    schoolGateUserId=locked?(user?.uid||null):null;
+    gate.hidden=!locked;
     refreshScreenTimer();
-    const image=document.getElementById('schoolGateImage');
-    if(end)showRestrictionImage(image);
-    else clearRestrictionImage(image);
-    if(schoolLocked!==!!end){setSchoolInert(!!end);if(end)gate.focus();}
-    if(end){document.getElementById('schoolGateMessage').textContent=`${end}まで利用できません（日本時間）。`;
-      if(!schoolLocked&&typeof pauseQuestionTimer==='function'){pauseQuestionTimer();pauseExplanationTimer();}}
-    else if(schoolLocked&&window.cbtUser&&!schoolLoginWaiting){if(typeof resumeQuestionTimer==='function'&&!document.hidden)resumeQuestionTimer();if(!document.hidden)resumeExplanationTimer();startCloudSubscription();if(window.cbtSyncNow)window.cbtSyncNow();}
-    schoolLocked=!!end;return schoolLocked;
+    renderSchoolGateContent(gate,maintenance||preview?'maintenance':end?'class':'closed',end);
+    el('schoolLogout').hidden=preview;
+    el('maintenancePreviewClose').hidden=!preview;
+    if(schoolLocked!==locked){setSchoolInert(locked);if(locked)gate.focus();}
+    if(locked){
+      if(!schoolLocked&&typeof pauseQuestionTimer==='function'){pauseQuestionTimer();pauseExplanationTimer();}
+    }else if(schoolLocked&&window.cbtUser&&!schoolLoginWaiting){
+      if(!document.hidden){resumeQuestionTimer();resumeExplanationTimer();}
+      if(!wasPreview&&gateIsRevealed()){startCloudSubscription();window.cbtSyncNow?.();}
+    }
+    schoolLocked=locked;return schoolLocked;
   }
+  function gateIsRevealed(){return gate.classList.contains('ok');}
   function watchSchoolPolicy(user,epoch){
     if(stopSchoolSubscription)stopSchoolSubscription();
     stopSchoolSubscription=db.collection('schoolAccess').doc('settings').onSnapshot(snapshot=>{
       if(epoch!==accessEpoch||snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites)return;
-      schoolPolicy=normalizeSchoolPolicy(snapshot.exists?snapshot.data():null);schoolTick();
+      schoolPolicy=normalizeSchoolPolicy(snapshot.exists?snapshot.data():null);
+      schoolPolicySnapshotVersion++;
+      maintenancePolicyReady=true;renderMaintenanceSettings();schoolTick();
     },()=>{if(epoch===accessEpoch){schoolLoginWaiting=false;lockAccess('授業時間の設定を確認できません。通信状態を確認し、アプリを開き直してください。',false);}});
   }
   function schoolTick(){
@@ -7394,12 +7472,30 @@ initXmasThemeRuntime();
     }
     if(!auth.currentUser){updateSchoolGate(null);return;}
     if(canManageUsers(auth.currentUser))renderSchoolReleaseButton();
-    if(!updateSchoolGate(auth.currentUser)&&schoolLoginWaiting){schoolLoginWaiting=false;handleAuthState(auth.currentUser);}
+    const locked=updateSchoolGate(auth.currentUser);
+    if(schoolLoginWaiting){
+      if(!locked){schoolLoginWaiting=false;handleAuthState(auth.currentUser);}
+      else if(waitingForMaintenance(auth.currentUser)&&activityTimerUid!==auth.currentUser.uid){
+        recordActivity(auth.currentUser);startActivityTimer(auth.currentUser);
+      }
+    }
   }
   setInterval(schoolTick,1000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)schoolTick();});
   document.getElementById('schoolLogout').addEventListener('click',()=>{classCoverActive=false;updateSchoolGate(auth.currentUser);auth.signOut();});
+  el('maintenancePreviewClose').addEventListener('click',()=>{
+    if(!maintenancePreview)return;
+    maintenancePreview=false;updateSchoolGate();el('maintenancePreview').focus();
+  });
+  function waitForSchoolGate(user,epoch,activity){
+    schoolLoginWaiting=true;watchAccess(user,epoch);
+    if(waitingForMaintenance(user)){recordActivity(user,activity);startActivityTimer(user);}
+  }
   let stopAccessSubscription=null,stopMaterialAccessSubscription=null,accessEpoch=0,inactivityLockedUid=null,activityTimer=null,activityTimerUid=null;
+  let schoolAccessUid=null;
+  function waitingForMaintenance(user){
+    return schoolAccessUid!==null&&schoolLoginWaiting&&user?.uid===schoolAccessUid&&maintenanceRestricted(user,schoolPolicy,classCoverActive);
+  }
   function clearAccessSubscription(){if(stopAccessSubscription){stopAccessSubscription();stopAccessSubscription=null;}}
   function clearMaterialAccessSubscription(){if(stopMaterialAccessSubscription){stopMaterialAccessSubscription();stopMaterialAccessSubscription=null;}}
   function stopActivityTimer(){if(activityTimer!==null)clearInterval(activityTimer);activityTimer=null;activityTimerUid=null;}
@@ -7408,12 +7504,16 @@ initXmasThemeRuntime();
     stopActivityTimer();activityTimerUid=user.uid;
     activityTimer=setInterval(()=>{
       const current=auth.currentUser;
-      if(document.hidden||!current||current.uid!==user.uid||window.cbtUser?.uid!==user.uid)return;
+      if(document.hidden||!current||current.uid!==user.uid)return;
+      if(waitingForMaintenance(current))return recordActivity(current);
+      if(window.cbtUser?.uid!==user.uid)return;
       recordLoginDevice(current);
       return recordActivity(current);
     },ACTIVITY_REFRESH_INTERVAL_MS);
   }
   function lockAccess(message,blocked=blockedLoginNotice){
+    const hadSchoolAccess=schoolAccessUid!==null;schoolAccessUid=null;
+    if(hadSchoolAccess)schoolLoginWaiting=false;
     if(blocked)rememberBlockedLoginNotice(true);
     if(blocked){const label=document.getElementById('blockedLoginMessage');if(label)label.textContent=message;}
     setBlockedLoginImage(blocked);
@@ -7424,7 +7524,7 @@ initXmasThemeRuntime();
     if(stopCloudSubscription){stopCloudSubscription();stopCloudSubscription=null;}
     if(typeof stopTimer==='function')stopTimer();
     window.hideScreenTimer?.();
-    if(classCoverActive)updateSchoolGate(auth.currentUser);
+    if(classCoverActive||hadSchoolAccess)updateSchoolGate(auth.currentUser);
   }
   function activityWriteTime(uid,now){
     let stored=0;try{stored=Number(localStorage.getItem(ACTIVITY_WRITE_KEY_PREFIX+uid))||0;}catch(_){}
@@ -7442,7 +7542,7 @@ initXmasThemeRuntime();
       await db.collection('activity').doc(user.uid).set({lastSeenAt:firebase.firestore.FieldValue.serverTimestamp()});
       rememberActivityWrite(user.uid,accessNowMillis());return true;
     }catch(error){
-      if(String(error?.code||'').includes('permission-denied'))recheckAccess();
+      if(String(error?.code||'').includes('permission-denied'))recheckAccess(false);
       else console.warn('activity write error',error?.code||error?.message||error);
       return false;
     }
@@ -7479,7 +7579,7 @@ initXmasThemeRuntime();
   }
   window.cbtRecordActivity=()=>{
     const user=auth.currentUser;
-    return user&&window.cbtUser?.uid===user.uid?recordActivity(user):false;
+    return user&&(window.cbtUser?.uid===user.uid||waitingForMaintenance(user))?recordActivity(user):false;
   };
   async function requireAccess(user){
     const [snap,activity]=await Promise.all([
@@ -7531,14 +7631,18 @@ initXmasThemeRuntime();
       window.cbtUser.extraMaterials=false;updateExtraMaterialsAccess();
     });
   }
-  async function recheckAccess(){
+  async function recheckAccess(refreshActivity=true){
     const user=auth.currentUser,epoch=accessEpoch;
+    if(waitingForMaintenance(user)){
+      if(refreshActivity!==false)return recordActivity(user);
+      return;
+    }
     if(!user||(!window.cbtUser&&inactivityLockedUid!==user.uid))return;
     try{
       const access=await requireAccess(user);
       if(epoch!==accessEpoch)return;
       if(inactivityLockedUid===user.uid){inactivityLockedUid=null;rememberBlockedLoginNotice(false);setBlockedLoginImage(false);handleAuthState(user);return;}
-      recordActivity(user,access.activity);
+      if(refreshActivity!==false)recordActivity(user,access.activity);
       if(window.cbtUser?.uid===user.uid)recordLoginDevice(user);
     }catch(error){
       if(epoch!==accessEpoch)return;
@@ -7557,9 +7661,10 @@ initXmasThemeRuntime();
     if(!user||inactivityLockedUid!==user.uid)inactivityLockedUid=null;
     if(stopSchoolSubscription){stopSchoolSubscription();stopSchoolSubscription=null;}
     const keepSchoolGate=!!(schoolLocked&&(classCoverActive||(user&&schoolGateUserId===user.uid)));
-    schoolLoginWaiting=false;
-    if(!keepSchoolGate){schoolLocked=false;schoolGateUserId=null;setSchoolInert(false);document.getElementById('schoolGate').hidden=true;clearRestrictionImage(document.getElementById('schoolGateImage'));}
-    gate.classList.remove('ok');window.cbtUser=null;updateLeaderboardAccess();
+    schoolLoginWaiting=false;maintenancePreview=false;
+    if(!user||schoolAccessUid!==user.uid)schoolAccessUid=null;
+    if(!keepSchoolGate){schoolLocked=false;schoolGateUserId=null;setSchoolInert(false);el('schoolGate').hidden=true;delete el('schoolGate').dataset.mode;clearRestrictionImage(document.getElementById('schoolGateImage'));}
+    gate.classList.remove('ok');window.cbtUser=null;maintenancePolicyReady=false;renderMaintenanceSettings();updateLeaderboardAccess();
     window.whatsNew?.render();
     if(stopCloudSubscription){stopCloudSubscription();stopCloudSubscription=null;}
     if(passwordSetupCreating){if(user)try{await auth.signOut();}catch(e){}return;}
@@ -7581,8 +7686,9 @@ initXmasThemeRuntime();
       try{await auth.signOut();}catch(_){}return;
     }
     if(epoch!==accessEpoch||auth.currentUser?.uid!==user.uid)return;
+    schoolAccessUid=user.uid;
     watchSchoolPolicy(user,epoch);
-    if(updateSchoolGate(user)){schoolLoginWaiting=true;watchAccess(user,epoch);return;}
+    if(updateSchoolGate(user)){waitForSchoolGate(user,epoch,accessState.activity);return;}
     window.cbtUser = { uid:user.uid, email:email, emailVerified:user.emailVerified===true, allowed:true, username:'', avatar:'', extraMaterials:isAccessOwner(user) };
     updateLeaderboardAccess();
     setCloudSyncState('pending');
@@ -7611,6 +7717,7 @@ initXmasThemeRuntime();
       }else setCloudSyncState('unavailable',{error:'ログイン時の読込：'+cloudErrorDetail(error)});
     }
     if(epoch!==accessEpoch||auth.currentUser?.uid!==user.uid||!window.cbtUser)return;
+    if(updateSchoolGate(user)){waitForSchoolGate(user,epoch,accessState.activity);return;}
     const cloudData = (snap && snap.exists) ? snap.data() : null;
     if(cloudData && cloudData.username){
       window.cbtUser.username = cloudData.username;
@@ -7628,9 +7735,10 @@ initXmasThemeRuntime();
       lockAccess(error.code==='access-blocked'?'管理者によりアクセスが停止されています。':'アクセス権を確認できません。アプリを開き直してください。',error.code==='access-blocked');return;
     }
     if(epoch!==accessEpoch||!window.cbtUser)return;
-    if(updateSchoolGate(user)){schoolLoginWaiting=true;watchAccess(user,epoch);return;}
+    if(updateSchoolGate(user)){waitForSchoolGate(user,epoch,accessState.activity);return;}
     watchAccess(user,epoch);
     watchMaterialAccess(user,epoch);
+    maintenancePolicyReady=true;renderMaintenanceSettings();
     recordActivity(user,accessState.activity);
     recordLoginDevice(user);
     startActivityTimer(user);

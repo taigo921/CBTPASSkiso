@@ -2,9 +2,9 @@ const fs=require('node:fs'),http=require('node:http'),path=require('node:path'),
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),root=path.resolve(__dirname,'..');
 const fixture=`<script>
 const nativeFetch=window.fetch.bind(window);window.fetch=(input,options)=>{const url=new URL(String(input),location.href);if(url.searchParams.has('school-clock'))return Promise.resolve(new Response(null,{status:200,headers:{Date:window.testServerDate||new Date(Date.now()).toUTCString()}}));return nativeFetch(input,options);};
-window.testProfileReads=0;window.testSchoolPolicy={enabled:false,exemptDates:[]};window.testBlocked=true; // Intentionally no Google SDK: standalone login must work independently.
+window.testProfileReads=0;window.testActivityWrites=0;window.testSchoolPolicy={enabled:false,exemptDates:[]};window.testBlocked=true; // Intentionally no Google SDK: standalone login must work independently.
 let authCallback;const fakeAuth={currentUser:null,onAuthStateChanged(fn){authCallback=fn;queueMicrotask(()=>fn(null));},async signInWithEmailAndPassword(email){const user={uid:email.includes('different')?'allowed-fixture':'blocked-fixture',email,emailVerified:true};this.currentUser=user;queueMicrotask(()=>authCallback(user));},async signOut(){this.currentUser=null;queueMicrotask(()=>authCallback(null));}};
-const fakeDb={collection(name){return {doc(){return {async get(){if(name==='accessControl'&&window.testAccessDelay)await window.testAccessDelay;if(name==='users')window.testProfileReads++;return {exists:true,data:()=>name==='accessControl'?{blocked:window.testBlocked}:name==='schoolAccess'?window.testSchoolPolicy:{username:'Test',email:fakeAuth.currentUser?.email||'',books:{},game:{xp:0}},metadata:{fromCache:false,hasPendingWrites:false}};},async set(data){if(name==='schoolAccess'){window.testSchoolPolicy=data;if(window.testSchoolListener)window.testSchoolListener({exists:true,data:()=>data,metadata:{fromCache:false,hasPendingWrites:false}});}},onSnapshot(fn){if(name==='schoolAccess')window.testSchoolListener=fn;return ()=>{if(name==='schoolAccess'&&window.testSchoolListener===fn)window.testSchoolListener=null;};}};}};},async runTransaction(fn){return await fn({get:async ref=>ref.get(),set(ref,data){ref.set(data);},delete(){}});}};
+const fakeDb={collection(name){return {doc(){return {async get(){if(name==='accessControl'&&window.testAccessDelay)await window.testAccessDelay;if(name==='users')window.testProfileReads++;return {exists:true,data:()=>name==='accessControl'?{blocked:window.testBlocked}:name==='schoolAccess'?window.testSchoolPolicy:{username:'Test',email:fakeAuth.currentUser?.email||'',books:{},game:{xp:0}},metadata:{fromCache:false,hasPendingWrites:false}};},async set(data,options){if(name==='activity')window.testActivityWrites++;if(name==='schoolAccess'){data=options?.merge?{...window.testSchoolPolicy,...data}:data;window.testSchoolPolicy=data;if(window.testSchoolListener)window.testSchoolListener({exists:true,data:()=>data,metadata:{fromCache:false,hasPendingWrites:false}});}},onSnapshot(fn){if(name==='schoolAccess')window.testSchoolListener=fn;return ()=>{if(name==='schoolAccess'&&window.testSchoolListener===fn)window.testSchoolListener=null;};}};}};},async runTransaction(fn){return await fn({get:async ref=>ref.get(),set(ref,data,options){ref.set(data,options);},delete(){}});}};
 window.firebase={initializeApp(){},auth:()=>fakeAuth,firestore:Object.assign(()=>fakeDb,{FieldValue:{serverTimestamp:()=>42}})};
 </script>`;
 const server=http.createServer((req,res)=>{const file=path.join(root,req.url.split('?')[0]==='/'?'index.html':decodeURIComponent(req.url.split('?')[0]));if(!file.startsWith(root+'/')||!fs.existsSync(file)){res.writeHead(404);res.end();return;}
@@ -28,6 +28,53 @@ if(file.endsWith('index.html')){let html=fs.readFileSync(file,'utf8').replace(/<
   await webPage.clock.setSystemTime(new Date('2026-10-19T01:10:00Z'));await webPage.clock.runFor(1100);
   assert.ok(await webPage.locator('#schoolGate').isVisible(),'changing the browser device clock cannot bypass the server-anchored class gate');
   await webContext.close();
+  const maintenanceContext=await browser.newContext({viewport:{width:375,height:812},serviceWorkers:'block'});
+  const maintenancePage=await maintenanceContext.newPage();
+  maintenancePage.on('pageerror',e=>errors.push(e.message));
+  await maintenancePage.clock.install({time:new Date('2026-10-18T00:00:00Z')});
+  await maintenancePage.goto(url);await maintenancePage.waitForFunction(()=>window.cbtAppReady);
+  await maintenancePage.locator('#authEmailToggle').click();
+  await maintenancePage.evaluate(()=>{
+   window.testBlocked=false;window.testSchoolPolicy={enabled:false,exemptDates:[],maintenance:true};window.cbtSyncNow=()=>{};
+   window.setTestMaintenance=maintenance=>{
+    const policy=window.testSchoolPolicy={...window.testSchoolPolicy,maintenance};
+    window.testSchoolListener({exists:true,data:()=>policy,metadata:{fromCache:false,hasPendingWrites:false}});
+   };
+  });
+  await maintenancePage.locator('#authEmail').fill('i.taigo921+different@gmail.com');
+  await maintenancePage.locator('#authPassword').fill('synthetic-password');
+  await maintenancePage.locator('#emailLoginBtn').click();
+  const maintenanceGate=maintenancePage.locator('#schoolGate');
+  await maintenanceGate.waitFor({state:'visible'});
+  assert.equal(await maintenancePage.locator('#schoolGateTitle').textContent(),'大型アップデート中です');
+  assert.equal(await maintenancePage.locator('#schoolGateImage').getAttribute('src'),null);
+  assert.equal(await maintenanceGate.evaluate(node=>node.scrollWidth),375);
+  assert.equal(await maintenancePage.evaluate(()=>window.testProfileReads),0);
+  await maintenancePage.waitForFunction(()=>window.testActivityWrites===1);
+  await maintenancePage.clock.fastForward(10*60000);
+  assert.equal(await maintenancePage.evaluate(()=>window.testActivityWrites),1,'maintenance heartbeat uses the existing write throttle');
+  await maintenancePage.clock.fastForward(61*60000);
+  await maintenancePage.waitForFunction(()=>window.testActivityWrites===2);
+  await maintenancePage.evaluate(()=>window.setTestMaintenance(false));
+  await maintenanceGate.waitFor({state:'hidden'});
+  await maintenancePage.waitForFunction(()=>document.getElementById('authGate').classList.contains('ok'));
+  await maintenancePage.evaluate(()=>{startTimer();window.setTestMaintenance(true);});
+  await maintenanceGate.waitFor({state:'visible'});
+  assert.equal(await maintenancePage.evaluate(()=>window.cbtUser.uid),'allowed-fixture');
+  assert.equal(await maintenancePage.evaluate(()=>timer.running),false,'maintenance pauses the question timer');
+  await maintenancePage.evaluate(()=>window.setTestMaintenance(false));
+  await maintenanceGate.waitFor({state:'hidden'});
+  assert.equal(await maintenancePage.evaluate(()=>timer.running),true,'maintenance release resumes the question timer');
+  await maintenancePage.evaluate(()=>window.setTestMaintenance(true));
+  await maintenancePage.evaluate(()=>{window.testAccessDelay=new Promise(resolve=>window.finishAccessCheck=resolve);authCallback(fakeAuth.currentUser);});
+  await maintenancePage.clock.runFor(1500);
+  assert.ok(await maintenanceGate.isVisible(),'maintenance remains visible during same-account reauthentication');
+  await maintenancePage.evaluate(()=>{window.finishAccessCheck();window.testAccessDelay=null;});
+  await maintenancePage.waitForFunction(()=>window.testSchoolListener!==null);
+  await maintenancePage.evaluate(()=>window.setTestMaintenance(false));
+  await maintenanceGate.waitFor({state:'hidden'});
+  await maintenancePage.waitForFunction(()=>document.getElementById('authGate').classList.contains('ok'));
+  await maintenanceContext.close();
   for(const width of [390,1024]){
    const context=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block'});
    await context.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true}));
@@ -138,6 +185,17 @@ if(file.endsWith('index.html')){let html=fs.readFileSync(file,'utf8').replace(/<
    await page.locator('#schoolEnabled').uncheck();
    await page.waitForFunction(()=>window.testSchoolPolicy.enabled===false);
    assert.equal(await page.evaluate(()=>window.testSchoolPolicy.updatedBy),'blocked-fixture');
+   await page.locator('#maintenancePreview').click();
+   assert.equal(await page.locator('#schoolGateTitle').textContent(),'大型アップデート中です');
+   await page.locator('#maintenancePreviewClose').click();
+   assert.ok(await page.locator('#schoolGate').isHidden());
+   assert.equal(await page.evaluate(()=>window.testSchoolPolicy.maintenance),false,'preview only changes local display');
+   page.once('dialog',dialog=>dialog.accept());
+   await page.locator('#maintenanceToggle').click();
+   await page.waitForFunction(()=>document.getElementById('maintenanceState').textContent==='オン');
+   assert.ok(await page.locator('#schoolGate').isHidden(),'admin bypasses maintenance');
+   await page.locator('#accessAdminBack').click();
+   assert.ok(await page.locator('#maintenanceHomeNotice').isVisible());
    await reopened.close();
   }
   assert.deepEqual(errors,[]);

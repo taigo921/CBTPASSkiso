@@ -46,6 +46,7 @@ jobs:
           node scripts/test_seasonal_themes.cjs
           node scripts/test_question_screen_timers.cjs
           if [ -f scripts/test_school_hours.cjs ]; then node scripts/test_school_hours.cjs; fi
+          node scripts/test_maintenance.cjs
           node scripts/test_admin_ranking.cjs
           node scripts/test_paper_progress.cjs
           node scripts/test_route_review.cjs

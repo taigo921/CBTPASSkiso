@@ -43,8 +43,36 @@ const {doc,getDoc,setDoc,serverTimestamp}=dependency('firebase/firestore');
    await ok(getDoc(doc(learner,'users','learner')));
    await ok(setDoc(doc(admin,'schoolAccess','settings'),{...config,enabled:false}));
    await ok(getDoc(doc(learner,'users','learner')));
+   if(time==='2026-10-19T08:40:00'){
+    const settings=db=>doc(db,'schoolAccess','settings');
+    const score={username:'Test',avatar:'',answered:0,correct:0,accuracy:0,bestStreak:0,dayStreak:0,lastDay:null,game:{xp:0},updatedAt:serverTimestamp()};
+    const off={...config,enabled:false,exemptDates:[20261019],releasedPeriod:202610191};
+    await no(setDoc(settings(admin),{...off,maintenance:'true'}));
+    await no(setDoc(settings(learner),{...off,maintenance:true,updatedBy:'learner'}));
+    await ok(setDoc(settings(admin),{...off,maintenance:true}));
+    await no(setDoc(settings(admin),off));
+    await ok(setDoc(settings(admin),{...off,maintenance:true}));
+    await ok(getDoc(settings(learner)));
+    await no(getDoc(doc(learner,'users','learner')));
+    await no(setDoc(doc(learner,'users','learner'),{progressDataV1:'retained'}));
+    await no(getDoc(doc(learner,'leaderboard','learner')));
+    await no(setDoc(doc(learner,'leaderboard','learner'),score));
+    await ok(getDoc(doc(admin,'users','learner')));
+    await ok(setDoc(doc(admin,'users','owner'),{progressDataV1:'admin'}));
+    await ok(getDoc(doc(admin,'leaderboard','owner')));
+    await ok(setDoc(doc(admin,'leaderboard','owner'),score));
+    await ok(setDoc(doc(learner,'activity','learner'),{lastSeenAt:serverTimestamp()}));
+    for(const policy of [{...off,maintenance:false},off]){
+     await ok(setDoc(settings(admin),policy));
+     await ok(getDoc(doc(learner,'users','learner')));
+     await ok(setDoc(doc(learner,'users','learner'),{progressDataV1:'retained'}));
+     await ok(getDoc(doc(learner,'leaderboard','learner')));
+     await ok(setDoc(doc(learner,'leaderboard','learner'),score));
+    }
+    await ok(setDoc(settings(admin),off));
+   }
    assert.equal((await getDoc(doc(admin,'users','learner'))).data().progressDataV1,'retained');
   }finally{await env.cleanup();}
  }
- console.log('PASS server class access: 13 times/dates, owner bypass, policy permissions, overrides, records retained');
+ console.log('PASS server class access: 13 times/dates, owner bypass, policy permissions, overrides, maintenance, records retained');
 })().catch(e=>{console.error(e);process.exitCode=1;});

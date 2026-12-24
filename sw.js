@@ -1,4 +1,4 @@
-const APP_BUILD='20261221-mock-tab-name';
+const APP_BUILD='20261224-maintenance';
 const CACHE_NAME='cbtpass-offline-v1';
 const APP_SHELL=[
   './',

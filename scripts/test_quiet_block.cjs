@@ -19,15 +19,17 @@ vm.runInContext('var schoolPolicy;'+slice('  async function requireAccess(user){
   ctx.fire({exists:true,metadata:{},data:()=>({blocked:true})});
   assert.equal(locks[1][1],true);assert.ok(locks[1][0].includes('停止'));assert.equal(signOuts,1);
   // ログイン時の処理は access-blocked 以外を通信エラーと同じ文言で表示する
-  const login=slice('    try{accessState=await requireAccess(user);}catch(error){','    if(epoch!==accessEpoch||auth.currentUser?.uid!==user.uid)return;\n    watchSchoolPolicy');
+  const login=slice('    try{accessState=await requireAccess(user);}catch(error){','    if(epoch!==accessEpoch||auth.currentUser?.uid!==user.uid)return;\n    schoolAccessUid=user.uid');
   assert.match(login,/error\.code==='access-blocked'\?'管理者によりアクセスが停止されています。管理者に連絡してください。':'アクセス権を確認できません。インターネット接続を確認し、もう一度ログインしてください。'/);
   console.log('PASS quiet block: same messages as a connection error, no stop overlay, normal block unchanged');
 })().catch(e=>{console.error(e);process.exitCode=1;});
 // 授業中は停止中の人にも授業中の画面を出す
 (async()=>{
-  const gate={hidden:true,focus(){}},nodes={schoolGate:gate,schoolGateImage:{},schoolGateMessage:{textContent:''}};
+  const gate={hidden:true,focus(){}},nodes={schoolGate:gate,schoolLogout:{},maintenancePreviewClose:{hidden:true},schoolGateMessage:{textContent:''}};
   const c={document:{getElementById:id=>nodes[id]},refreshScreenTimer(){},showRestrictionImage(){},clearRestrictionImage(){},setSchoolInert(){},
-    schoolLocked:false,schoolLoginWaiting:false,schoolGateUserId:null,window:{},
+    schoolLocked:false,schoolLoginWaiting:false,schoolGateUserId:null,schoolAccessUid:null,maintenancePreview:false,window:{},
+    el:id=>nodes[id],canManageUsers:()=>false,
+    renderSchoolGateContent(gate,mode,end){nodes.schoolGateMessage.textContent=end?`${end}まで利用できません`:'';},
     schoolRestriction:user=>user&&user.uid==='class-cover'&&c.inClass?'10:10':null,inClass:true};
   vm.createContext(c);
   vm.runInContext('var classCoverActive=false;const CLASS_COVER_USER={uid:"class-cover"};'+slice('  function updateSchoolGate(','  function watchSchoolPolicy('),c);

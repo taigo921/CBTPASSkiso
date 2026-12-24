@@ -87,11 +87,11 @@
 
 ### `schoolAccess/settings`
 
-- 役割: 授業時間制限の全体設定、休校日、現在授業だけの解除。
-- 主なフィールド: `enabled`、`exemptDates`、任意の `releasedPeriod`、`updatedAt`、`updatedBy`。
-- リレーション: `firestore.rules` の `schoolOpen()` が全member accessの判定で参照する。
+- 役割: 授業時間制限の全体設定、休校日、現在授業だけの解除、大型アップデート中の制限。
+- 主なフィールド: `enabled`、`exemptDates`、任意の `releasedPeriod`、任意の `maintenance`（bool、省略時はオフ）、`updatedAt`、`updatedBy`。
+- リレーション: `firestore.rules` の `schoolOpen()` が個人進捗・ランキング・追加教材の読み取りなどの判定で参照する。メンテナンス中は管理者以外を時間割に関係なく制限する。活動記録など `schoolOpen()` を使わない書き込みの条件は従来どおり。
 - 使用Feature: Access & Identity、Access Administration。
-- DBアクセス: `fetchSchoolPolicy()`、`setSchoolPolicy()`、`releaseSchoolClass()`、`watchSchoolPolicy()`。
+- DBアクセス: `fetchSchoolPolicy()`、`setSchoolPolicy()`、`releaseSchoolClass()`、`setMaintenance()`、`watchSchoolPolicy()`。メンテナンス切替はトランザクションで `maintenance` と更新情報を保存する。授業設定の保存と一時解除は、トランザクションで最新の `maintenance` を引き継ぐ。
 - 権限: 認証ユーザーはgetのみ。確認済み管理者だけが制約付きでcreate/update。list/deleteは禁止。
 
 ## LocalStorage

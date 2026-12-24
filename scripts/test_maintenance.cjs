@@ -1,0 +1,160 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const source=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
+const slice=(start,end)=>source.slice(source.indexOf(start),source.indexOf(end));
+const owner={uid:'owner',emailVerified:true},learner={uid:'learner'};
+const nodes=new Map();
+function el(id){
+ if(!nodes.has(id))nodes.set(id,{hidden:true,dataset:{},focus(){},getAttribute(name){return this[name]||null;},removeAttribute(name){delete this[name];}});
+ return nodes.get(id);
+}
+let stored,reads=0,writes=0,pauses=0,resumes=0,syncs=0,schoolPolicyListener;
+const ctx={
+ Date,el,document:{hidden:false,body:{children:[]}},window:{cbtSyncNow(){syncs++;}},auth:{currentUser:owner},
+ canManageUsers(user=ctx.window.cbtUser){return user?.uid==='owner'&&user.emailVerified===true;},
+ firebase:{firestore:{FieldValue:{serverTimestamp:()=>42}}},
+ db:{
+  collection(name){
+   assert.equal(name,'schoolAccess');
+   return {doc(id){
+    assert.equal(id,'settings');
+    return {onSnapshot(fn){schoolPolicyListener=fn;return ()=>{};}};
+   }};
+  },
+  async runTransaction(fn){
+   return fn({
+    async get(){reads++;return {exists:!!stored,data:()=>stored};},
+    set(ref,data,options){writes++;stored=options?.merge?{...stored,...data}:data;}
+   });
+  }
+ },
+ refreshScreenTimer(){},pauseQuestionTimer(){pauses++;},pauseExplanationTimer(){},schoolTick(){},accessEpoch:0,
+ resumeQuestionTimer(){resumes++;},resumeExplanationTimer(){},startCloudSubscription(){},
+ gate:{classList:{contains:name=>name==='ok'}},
+ clearRestrictionImage(image){image.removeAttribute('src');},showRestrictionImage(image){image.src='./assets/blocked-login.gif';}
+};
+vm.createContext(ctx);
+vm.runInContext(slice('const SCHOOL_HOLIDAYS=','async function renderSchoolSettings()')+
+ slice('  let stopSchoolSubscription=','  function schoolTick')+
+ 'let schoolAccessUid="learner",classCoverActive=false;const CLASS_COVER_USER={uid:"class-cover"};',ctx);
+const api=vm.runInContext('({'+slice('    releaseSchoolClass:async function','    save: async function')+'})',ctx);
+const run=code=>vm.runInContext(code,ctx);
+ctx.learner=learner;
+const setTime=time=>run(`schoolClockEpoch=Date.parse('${time}+09:00');schoolClockMonotonic=performance.now();`);
+ctx.performance={now:()=>0};
+
+(async()=>{
+ assert.equal(ctx.normalizeSchoolPolicy().maintenance,false);
+ assert.equal(ctx.normalizeSchoolPolicy({maintenance:'true'}).maintenance,false);
+ assert.equal(ctx.normalizeSchoolPolicy({maintenance:true}).maintenance,true);
+ ctx.window.cbtUser=learner;
+ for(const [time,policy] of [
+  ['2026-10-19T09:00:00',{}],
+  ['2026-10-18T09:00:00',{}],
+  ['2026-11-03T09:00:00',{}],
+  ['2026-10-19T09:00:00',{enabled:false}],
+  ['2026-10-19T09:00:00',{exemptDates:[20261019]}],
+  ['2026-10-19T09:00:00',{releasedPeriod:202610191}],
+  ['2026-10-19T02:00:00',{}]
+ ]){
+  setTime(time);ctx.policy=policy;
+  run('schoolPolicy=normalizeSchoolPolicy({...policy,maintenance:true})');
+  assert.equal(ctx.updateSchoolGate(learner),true,time);
+  assert.equal(el('schoolGateTitle').textContent,'大型アップデート中です');
+  assert.equal(el('schoolGateMessage').textContent,'ごめんなさい！いまアプリを大きく更新しています。終わるまで少しお待ちください。');
+  assert.equal(el('schoolGateResume').textContent,'終わると自動で使えるようになります。学習記録は消えません。');
+  assert.equal(el('schoolGateImage').hidden,true);
+  assert.equal(el('schoolGateImage').getAttribute('src'),null);
+  assert.equal(el('schoolLogout').hidden,false);
+ }
+ assert.equal(pauses,1,'maintaining a visible lock pauses the timer once');
+ setTime('2026-10-19T09:00:00');
+ run('schoolPolicy=normalizeSchoolPolicy()');
+ assert.equal(ctx.updateSchoolGate(learner),true);
+ assert.equal(el('schoolGateTitle').textContent,'授業中のため利用を制限しています');
+ assert.match(el('schoolGateMessage').textContent,/10:10/);
+ assert.match(el('schoolGateResume').textContent,/休み時間/);
+ assert.match(el('schoolGateImage').src,/blocked-login\.gif$/);
+ run('schoolPolicy.maintenance=true');
+ ctx.updateSchoolGate(learner);
+ assert.equal(el('schoolGateImage').getAttribute('src'),null,'maintenance removes the class GIF');
+ assert.equal(ctx.updateSchoolGate(owner),false);
+ assert.equal(resumes,1);
+ assert.equal(syncs,1);
+ run('classCoverActive=true');
+ assert.equal(ctx.updateSchoolGate(learner),true);
+ assert.equal(el('schoolGateTitle').textContent,'授業中のため利用を制限しています');
+ setTime('2026-10-18T09:00:00');
+ assert.equal(ctx.updateSchoolGate(learner),false,'blocked, quiet and inactive users keep their existing cover behavior');
+ run('classCoverActive=false');
+ ctx.window.cbtUser=owner;
+ ctx.renderMaintenanceSettings();
+ assert.equal(el('maintenanceToggle').disabled,true,'cloud API may be unavailable');
+ const syncsBeforePreview=syncs;
+ api.previewMaintenance();
+ assert.equal(el('schoolGateTitle').textContent,'大型アップデート中です');
+ assert.equal(el('schoolLogout').hidden,true);
+ run('maintenancePreview=false;updateSchoolGate()');
+ assert.equal(syncs,syncsBeforePreview,'preview does not initiate sync');
+ assert.equal(writes,0);
+ run('maintenancePolicyReady=true;schoolPolicy.maintenance=false');
+ let confirmations=0,attempts=0;
+ ctx.confirm=message=>{assert.match(message,/管理者以外の全員が使えなくなります/);return ++confirmations>1;};
+ ctx.window.cbtCloud={async setMaintenance(){attempts++;throw Error('offline');}};
+ await ctx.toggleMaintenance();
+ assert.equal(attempts,0,'cancelling confirmation avoids a write');
+ await ctx.toggleMaintenance();
+ assert.equal(attempts,1);
+ assert.equal(el('maintenanceState').textContent,'オフ');
+ assert.equal(el('maintenanceToggle').disabled,false);
+ assert.match(el('maintenanceStatus').textContent,/保存できませんでした/);
+
+ ctx.watchSchoolPolicy(owner,0);
+ const notifyPolicy=(maintenance,metadata={})=>schoolPolicyListener({exists:true,data:()=>({maintenance}),metadata});
+ let finishSave;
+ ctx.window.cbtCloud={setMaintenance(enabled){
+  assert.equal(enabled,true);
+  return new Promise(resolve=>{finishSave=resolve;});
+ }};
+ const saveBeforeSnapshot=ctx.toggleMaintenance();
+ assert.equal(el('maintenanceToggle').disabled,true);
+ notifyPolicy(false,{hasPendingWrites:true});
+ finishSave();
+ await saveBeforeSnapshot;
+ assert.equal(el('maintenanceState').textContent,'オン','committed value appears before the server snapshot');
+ assert.equal(el('maintenanceToggle').textContent,'オフにする');
+ assert.equal(el('maintenanceToggle').disabled,false);
+ assert.equal(el('maintenanceHomeNotice').hidden,false);
+ notifyPolicy(false);
+ const saveAfterSnapshot=ctx.toggleMaintenance();
+ notifyPolicy(true);
+ notifyPolicy(false);
+ finishSave();
+ await saveAfterSnapshot;
+ assert.equal(el('maintenanceState').textContent,'オフ','save completion preserves the latest server snapshot');
+ assert.equal(el('maintenanceToggle').textContent,'オンにする');
+ assert.equal(el('maintenanceToggle').disabled,false);
+ assert.equal(el('maintenanceHomeNotice').hidden,true);
+
+ stored={enabled:false,exemptDates:[20261020],releasedPeriod:202610192,maintenance:true};
+ await api.setSchoolPolicy({enabled:true,exemptDates:[20261021],releasedPeriod:0,maintenance:false});
+ assert.deepEqual(JSON.parse(JSON.stringify(stored)),{enabled:true,exemptDates:[20261021],releasedPeriod:202610192,maintenance:true,updatedBy:'owner',updatedAt:42});
+ setTime('2026-10-19T14:41:00');
+ await api.releaseSchoolClass();
+ assert.equal(stored.maintenance,true);
+ assert.equal(stored.releasedPeriod,202610194);
+ const latest={...stored,enabled:false,exemptDates:[20261022]};
+ stored=latest;
+ await api.setMaintenance(false);
+ assert.deepEqual({...stored},{...latest,maintenance:false});
+ await assert.rejects(api.setMaintenance('true'));
+ ctx.auth.currentUser=learner;
+ await assert.rejects(api.setMaintenance(true));
+ assert.equal(reads,3);
+ assert.equal(writes,3);
+ ctx.auth.currentUser=owner;stored=undefined;
+ await api.setMaintenance(true);
+ assert.equal(stored.maintenance,true);
+ assert.equal(stored.enabled,true);
+ assert.equal(stored.exemptDates.length,0);
+ console.log('PASS maintenance gate, admin preview, and concurrent policy field preservation');
+})().catch(error=>{console.error(error);process.exitCode=1;});

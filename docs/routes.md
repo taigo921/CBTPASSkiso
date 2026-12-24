@@ -6,7 +6,7 @@
 |---|---|---|---|---|---|
 |`#authGate`|Google／メールログイン、未許可案内|Access & Identity|`#gbtn`, `#authEmailBox`, `#authErr`|Firebase Auth、許可メールhash|`index.html` auth/Firebase bootstrap、`SETUP-LOGIN.md`|
 |`#blockedLoginOverlay`|手動停止・7日間未利用の休止ユーザーへ理由別の停止表示|Access & Identity|`#blockedLoginBack`|`accessControl/{uid}`、`activity/{uid}`、端末notice key|`setBlockedLoginImage()`, `requireAccess()`, `recordActivity()`, `watchAccess()`|
-|`#schoolGate`|授業中の利用停止と自動解除|Access & Identity|`#schoolGateImage`, `#schoolGateMessage`, logout|`schoolAccess/settings`、配信サーバー基準のJST時間割|`refreshSchoolClock()`, `schoolRestriction()`, `updateSchoolGate()`, `firestore.rules`|
+|`#schoolGate`|授業中・メンテナンス中の利用停止と自動解除、管理者プレビュー|Access & Identity|`#schoolGateImage`, `#schoolGateMessage`, logout|`schoolAccess/settings`、配信サーバー基準のJST時間割|`refreshSchoolClock()`, `schoolRestriction()`, `updateSchoolGate()`, `firestore.rules`|
 |`#home` / `#regularHome`|問題集1・2／CBT ANSWER巻選択、成績概要、再開、各機能入口|Question Catalog、Progress|book tabs、`#answerVolumeSelector`、`#resumeCard`、mode buttons|問題JSON、本別成績、session、settings|`renderHome()`, `switchBook()`|
 |`#home` / `#mockHome`|模試block・科目選択、問題一覧|Mock Exam|block selector、filters、subject picker|模試assets、block別進捗|`renderMockHome()`|
 |`#home` / `#whatsNew`|ホーム上部のお知らせと対象教材への入口|ホーム・教材選択|`#whatsNewAction`、`#whatsNewClose`|`WHATS_NEW`、端末の既読状態、追加教材権限|`window.whatsNew.render()`、`switchBook()`|
@@ -25,7 +25,7 @@
 |`#dictionaryList`|CBT辞典②・③と歯科理工の問題一覧|Dictionary Practice / Dental Materials Practice|ホームと共通の絞り込み・並び順、回答履歴・正答率、問題を選択して演習開始|選択教材のmanifestと端末進捗|`features/dictionary-practice/`|
 |`#dictionaryPractice`|CBT辞典または独立した歯科理工Formsの共用出題画面。入口ごとの教材以外は混在させない|Dictionary Practice / Dental Materials Practice|お気に入り、問題画像、A〜J、結果、解説画像、固定スナップショット内の前後移動|選択Featureのmanifest／画像、分離した端末進捗|`features/dictionary-practice/` と各教材assets|
 |`#leaderboard`|公開集計の順位、名前・写真編集|Leaderboard & Profile|tabs、list、rename、avatar|`leaderboard/{uid}`、本人profile|`openLeaderboard()`, `renderLeaderboard()`|
-|`#accessAdmin`|手動停止／休止解除、最終利用日時、授業制限・休校日管理|Access Administration|user list、school controls|`users`, `accessControl`, `activity`, `schoolAccess`|`openAccessAdmin()`, `renderAccessAdmin()`, `renderSchoolSettings()`|
+|`#accessAdmin`|手動停止／休止解除、最終利用日時、授業制限・休校日管理、メンテナンス切替・プレビュー|Access Administration|user list、school controls|`users`, `accessControl`, `activity`, `schoolAccess`|`openAccessAdmin()`, `renderAccessAdmin()`, `renderSchoolSettings()`|
 |`#guideViewer` overlay|ガイド編の参照と拡大|Guide Viewer|page images、zoom controls|`guide/*.webp`、`guide_ref`|`openGuide()`, `buildGuidePages()`|
 |`#imageZoomViewer` overlay|問題・模試画像の拡大|Guide Viewer|zoom/pan stage|表示中の画像URL/data URL|`openImageZoom()` とpointer handlers|
 |`#labValuesDialog` overlay|試験中の検査基準値参照|Practice / Mock Exam / Dictionary Practice|`#labValuesButton`、検査値4表|`index.html` 内の静的表|`syncLabValuesButton()`, `openLabValues()`, `closeLabValues()`|
@@ -34,7 +34,7 @@
 
 ## 主な遷移
 
-- 認証成功 → access確認 → 授業確認 → cloud merge → `#home`。
+- 認証成功 → access確認 → 授業／メンテナンス確認 → cloud merge → `#home`。メンテナンス中は管理者のホームに状態を表示する。
 - `#home` → 通常mode／学習計画／一覧／セクション → 共通 `#quiz` → `#finish` または元画面。
 - `#list` の低正答率順では、選択行または一括ボタンから表示順で `#quiz` へ進み、演習終了時と「一覧へ」で `#list` に戻る。
 - `#home` のANSWER tab → 許可ユーザーだけ4巻selector → 選択巻の通常mode／一覧／セクション／分析 → 共通 `#quiz`。学習計画入口は表示しない。権限喪失時は問題集1のhomeへ戻る。
