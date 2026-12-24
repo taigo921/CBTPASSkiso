@@ -27,7 +27,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261224-maintenance">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261224-maintenance-art">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -120,8 +120,32 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 
 #schoolGate{position:fixed;inset:0;z-index:100001;background:#000;display:flex;align-items:flex-end;justify-content:center;text-align:center;overflow:auto;color:#fff;}
 #schoolGate[hidden]{display:none!important;}
-#schoolGate[data-mode="maintenance"]{background:linear-gradient(155deg,#1D4ED8,#173A78 55%,#10213E);}
-#schoolGate[data-mode="maintenance"] .school-card{padding-top:40px;}
+#schoolGate .school-art{display:contents;}
+#schoolGate[data-mode="maintenance"]{
+  display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);
+  align-items:stretch;background:#6d9388;
+}
+#schoolGate[data-mode="maintenance"] .school-art{
+  display:grid;place-items:center;container-type:size;
+  background:linear-gradient(#597870 50%,#6d9388 50%);
+}
+#schoolGate[data-mode="maintenance"] .school-art:has(#schoolGateImage[hidden]){
+  background:linear-gradient(#597870,#6d9388);
+}
+#schoolGate[data-mode="maintenance"] #schoolGateImage{
+  position:static;width:min(100vw,45vh,840px);
+  width:min(100cqw,100cqh,840px);height:auto;aspect-ratio:1;object-fit:contain;
+  /* 画像の端に合わせた色を左右へ延長する。 */
+  border-image:linear-gradient(#597870 20%,#5a7a71 30%,#5d7c74 40%,#61837a 50%,#698f84 60%,#73998f 70%,#769f93 80%,#73998f 90%,#698f84) fill 0/0/0 100vw;
+}
+@supports not (width:1cqw){
+  @media (orientation:landscape) and (max-height:500px){
+    #schoolGate[data-mode="maintenance"] #schoolGateImage{width:min(100vw,24vh);}
+  }
+}
+#schoolGate[data-mode="maintenance"] .school-card{
+  padding-top:12px;background:linear-gradient(transparent,rgba(0,0,0,.62) 34%);
+}
 #schoolGateImage{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;}
 #schoolGate .school-card{position:relative;z-index:1;width:100%;padding:56px 20px calc(24px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.86));text-shadow:0 1px 3px #000;}
 #schoolGate .school-card h2{font-size:20px;text-wrap:balance;}
@@ -1452,7 +1476,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 </div></template>
 <!-- ▼ ログイン関所（許可されたGoogleアカウントのみ解錠） -->
-<div id="schoolGate" hidden tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="schoolGateTitle"><img id="schoolGateImage" hidden alt="ログイン停止中のアニメーション" decoding="async"><div class="school-card"><h2 id="schoolGateTitle">授業中のため利用を制限しています</h2><p id="schoolGateMessage"></p><p id="schoolGateResume">休み時間になると自動で使えるようになります。学習記録はそのまま残ります。</p><button type="button" class="ghost-btn" id="schoolLogout">別のアカウントでログイン</button><button type="button" class="ghost-btn" id="maintenancePreviewClose" hidden>プレビューを閉じる</button></div></div>
+<div id="schoolGate" hidden tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="schoolGateTitle"><div class="school-art"><img id="schoolGateImage" hidden alt="ログイン停止中のアニメーション" decoding="async"></div><div class="school-card"><h2 id="schoolGateTitle">授業中のため利用を制限しています</h2><p id="schoolGateMessage"></p><p id="schoolGateResume">休み時間になると自動で使えるようになります。学習記録はそのまま残ります。</p><button type="button" class="ghost-btn" id="schoolLogout">別のアカウントでログイン</button><button type="button" class="ghost-btn" id="maintenancePreviewClose" hidden>プレビューを閉じる</button></div></div>
 <div id="authGate">
   <img id="blockedLoginImage" hidden alt="ログイン停止中のアニメーション" decoding="async">
   <div id="blockedLoginOverlay" hidden><p id="blockedLoginMessage">このアカウントのアクセスは停止されています。</p><button type="button" id="blockedLoginBack">ログイン画面に戻る</button></div>
@@ -2171,12 +2195,12 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20261224-maintenance"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20261224-maintenance"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20261224-maintenance"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20261224-maintenance"></script>
-<script src="features/private-mock/private-mock.js?v=20261224-maintenance"></script>
-<script src="features/whats-new/whats-new.js?v=20261224-maintenance"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20261224-maintenance-art"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20261224-maintenance-art"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20261224-maintenance-art"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20261224-maintenance-art"></script>
+<script src="features/private-mock/private-mock.js?v=20261224-maintenance-art"></script>
+<script src="features/whats-new/whats-new.js?v=20261224-maintenance-art"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2494,7 +2518,7 @@ const OFFLINE_CACHE_NAME='cbtpass-offline-v1';
 const SCHOOL_HOLIDAYS=[20260101, 20260112, 20260211, 20260223, 20260320, 20260429, 20260503, 20260504, 20260505, 20260506, 20260720, 20260811, 20260921, 20260922, 20260923, 20261012, 20261103, 20261123, 20270101, 20270111, 20270211, 20270223, 20270321, 20270322, 20270429, 20270503, 20270504, 20270505, 20270719, 20270811, 20270920, 20270923, 20271011, 20271103, 20271123];
 const SCHOOL_PERIODS=[[520,610],[625,715],[775,865],[880,970]];
 const SCHOOL_CLOCK_REFRESH_MS=5*60*1000;
-const MAINTENANCE_IMAGE='';
+const MAINTENANCE_IMAGE='./assets/maintenance.webp';
 let schoolPolicy=normalizeSchoolPolicy();
 let schoolClockEpoch=0,schoolClockMonotonic=0,schoolClockCheckedAt=0,schoolClockPending=null;
 function schoolNow(now){
@@ -2555,8 +2579,13 @@ function renderSchoolGateContent(gate,mode,end){
  if(gate.dataset.mode!==mode){
   gate.dataset.mode=mode;
   clearRestrictionImage(image);
-  image.hidden=mode==='closed'||(maintenance&&!MAINTENANCE_IMAGE);
-  if(maintenance&&MAINTENANCE_IMAGE){image.alt='大型アップデート中の画像';image.src=MAINTENANCE_IMAGE;}
+  image.onerror=null;
+  image.hidden=mode==='closed';
+  if(maintenance){
+   image.alt='おじぎをして謝る歯のキャラクター';
+   image.onerror=()=>{image.hidden=true;clearRestrictionImage(image);};
+   image.src=MAINTENANCE_IMAGE;
+  }
   if(mode==='class'){image.alt='ログイン停止中のアニメーション';showRestrictionImage(image);}
   el('schoolGateTitle').textContent=maintenance?'大型アップデート中です':'授業中のため利用を制限しています';
   el('schoolGateResume').textContent=maintenance?'終わると自動で使えるようになります。学習記録は消えません。':'休み時間になると自動で使えるようになります。学習記録はそのまま残ります。';
@@ -2613,7 +2642,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261224-maintenance';
+const SERVICE_WORKER_BUILD='20261224-maintenance-art';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';

@@ -8,7 +8,7 @@ const fakeDb={collection(name){return {doc(){return {async get(){if(name==='acce
 window.firebase={initializeApp(){},auth:()=>fakeAuth,firestore:Object.assign(()=>fakeDb,{FieldValue:{serverTimestamp:()=>42}})};
 </script>`;
 const server=http.createServer((req,res)=>{const file=path.join(root,req.url.split('?')[0]==='/'?'index.html':decodeURIComponent(req.url.split('?')[0]));if(!file.startsWith(root+'/')||!fs.existsSync(file)){res.writeHead(404);res.end();return;}
-if(file.endsWith('index.html')){let html=fs.readFileSync(file,'utf8').replace(/<script src="https:[^>]+><\/script>/g,'');html=html.replace('<!-- ▼ ログイン＆ランキング ロジック（Firebase） -->',fixture+'<!-- ▼ ログイン＆ランキング ロジック（Firebase） -->');res.setHeader('Content-Type','text/html');res.end(html);}else{res.setHeader('Content-Type',file.endsWith('.mp4')?'video/mp4':file.endsWith('.gif')?'image/gif':file.endsWith('.json')?'application/json':'application/javascript');res.end(fs.readFileSync(file));}});
+if(file.endsWith('index.html')){let html=fs.readFileSync(file,'utf8').replace(/<script src="https:[^>]+><\/script>/g,'');html=html.replace('<!-- ▼ ログイン＆ランキング ロジック（Firebase） -->',fixture+'<!-- ▼ ログイン＆ランキング ロジック（Firebase） -->');res.setHeader('Content-Type','text/html');res.end(html);}else{res.setHeader('Content-Type',file.endsWith('.mp4')?'video/mp4':file.endsWith('.gif')?'image/gif':file.endsWith('.webp')?'image/webp':file.endsWith('.json')?'application/json':'application/javascript');res.end(fs.readFileSync(file));}});
 
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -31,8 +31,14 @@ if(file.endsWith('index.html')){let html=fs.readFileSync(file,'utf8').replace(/<
   const maintenanceContext=await browser.newContext({viewport:{width:375,height:812},serviceWorkers:'block'});
   const maintenancePage=await maintenanceContext.newPage();
   maintenancePage.on('pageerror',e=>errors.push(e.message));
+  let artRequests=0;
+  await maintenancePage.route('**/assets/maintenance.webp',route=>{
+   artRequests++;
+   return route.continue();
+  });
   await maintenancePage.clock.install({time:new Date('2026-10-18T00:00:00Z')});
   await maintenancePage.goto(url);await maintenancePage.waitForFunction(()=>window.cbtAppReady);
+  assert.equal(artRequests,0,'normal login does not request maintenance art');
   await maintenancePage.locator('#authEmailToggle').click();
   await maintenancePage.evaluate(()=>{
    window.testBlocked=false;window.testSchoolPolicy={enabled:false,exemptDates:[],maintenance:true};window.cbtSyncNow=()=>{};
@@ -47,8 +53,23 @@ if(file.endsWith('index.html')){let html=fs.readFileSync(file,'utf8').replace(/<
   const maintenanceGate=maintenancePage.locator('#schoolGate');
   await maintenanceGate.waitFor({state:'visible'});
   assert.equal(await maintenancePage.locator('#schoolGateTitle').textContent(),'大型アップデート中です');
-  assert.equal(await maintenancePage.locator('#schoolGateImage').getAttribute('src'),null);
-  assert.equal(await maintenanceGate.evaluate(node=>node.scrollWidth),375);
+  const maintenanceImage=maintenancePage.locator('#schoolGateImage');
+  await maintenancePage.waitForFunction(()=>document.getElementById('schoolGateImage').naturalWidth===720);
+  assert.equal(await maintenanceImage.getAttribute('src'),'./assets/maintenance.webp');
+  assert.equal(await maintenanceImage.getAttribute('alt'),'おじぎをして謝る歯のキャラクター');
+  for(const viewport of [{width:375,height:812},{width:812,height:375},{width:1280,height:900}]){
+   await maintenancePage.setViewportSize(viewport);
+   const image=await maintenanceImage.boundingBox();
+   const card=await maintenanceGate.locator('.school-card').boundingBox();
+   assert.equal(await maintenanceGate.evaluate(node=>node.scrollWidth),viewport.width);
+   assert.ok(image.width>0&&Math.abs(image.width-image.height)<1);
+   assert.ok(image.y>=0&&image.y+image.height<=card.y+1);
+   if(viewport.width===375){
+    assert.equal(image.width,375);
+    assert.ok(image.y+image.height/2<viewport.height/2);
+   }
+  }
+  await maintenancePage.setViewportSize({width:375,height:812});
   assert.equal(await maintenancePage.evaluate(()=>window.testProfileReads),0);
   await maintenancePage.waitForFunction(()=>window.testActivityWrites===1);
   await maintenancePage.clock.fastForward(10*60000);
@@ -185,8 +206,12 @@ if(file.endsWith('index.html')){let html=fs.readFileSync(file,'utf8').replace(/<
    await page.locator('#schoolEnabled').uncheck();
    await page.waitForFunction(()=>window.testSchoolPolicy.enabled===false);
    assert.equal(await page.evaluate(()=>window.testSchoolPolicy.updatedBy),'blocked-fixture');
+   await page.route('**/assets/maintenance.webp',route=>route.abort());
    await page.locator('#maintenancePreview').click();
    assert.equal(await page.locator('#schoolGateTitle').textContent(),'大型アップデート中です');
+   await page.locator('#schoolGateImage').waitFor({state:'hidden'});
+   assert.equal(await page.locator('#schoolGateImage').getAttribute('src'),null);
+   assert.ok(await page.locator('#schoolGateTitle').isVisible());
    await page.locator('#maintenancePreviewClose').click();
    assert.ok(await page.locator('#schoolGate').isHidden());
    assert.equal(await page.evaluate(()=>window.testSchoolPolicy.maintenance),false,'preview only changes local display');
