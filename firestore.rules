@@ -63,7 +63,9 @@ service cloud.firestore {
       let settings = /databases/$(database)/documents/schoolAccess/settings;
       let config = exists(settings) ? get(settings).data : {'enabled': true, 'exemptDates': []};
       let period = minutes>=520 && minutes<610 ? 1 : (minutes>=625 && minutes<715 ? 2 : (minutes>=775 && minutes<865 ? 3 : (minutes>=880 && minutes<970 ? 4 : 0)));
-      return isAdmin() || (config.get('maintenance', false) != true && ((period>0 && config.get('releasedPeriod',0)==key*10+period) || config.enabled == false || key in config.exemptDates
+      return isAdmin() || (request.auth != null && config.get('maintenance', false) != true
+        && !(config.get('maintenanceSelected', false) == true
+          && request.auth.uid in config.get('maintenanceTargets', [])) && ((period>0 && config.get('releasedPeriod',0)==key*10+period) || config.enabled == false || key in config.exemptDates
         || local.dayOfWeek() >= 6 || key in [20260101, 20260112, 20260211, 20260223, 20260320, 20260429, 20260503, 20260504, 20260505, 20260506, 20260720, 20260811, 20260921, 20260922, 20260923, 20261012, 20261103, 20261123, 20270101, 20270111, 20270211, 20270223, 20270321, 20270322, 20270429, 20270503, 20270504, 20270505, 20270719, 20270811, 20270920, 20270923, 20271011, 20271103, 20271123]
         || !((minutes>=520 && minutes<610) || (minutes>=625 && minutes<715)
           || (minutes>=775 && minutes<865) || (minutes>=880 && minutes<970))));
@@ -73,9 +75,18 @@ service cloud.firestore {
       allow list, delete: if false;
       allow create, update: if isAdmin()
         && request.resource.data.keys().hasAll(['enabled','exemptDates','updatedAt','updatedBy'])
-        && request.resource.data.keys().hasOnly(['enabled','exemptDates','releasedPeriod','maintenance','updatedAt','updatedBy'])
+        && request.resource.data.keys().hasOnly(['enabled','exemptDates','releasedPeriod','maintenance','maintenanceSelected','maintenanceTargets','updatedAt','updatedBy'])
         && request.resource.data.get('releasedPeriod',0) is int && request.resource.data.get('releasedPeriod',0)>=0
         && request.resource.data.get('maintenance', false) is bool
+        && request.resource.data.get('maintenanceSelected', false) is bool
+        && request.resource.data.get('maintenanceTargets', []) is list
+        && request.resource.data.get('maintenanceTargets', []).size()<=200
+        && request.resource.data.get('maintenanceTargets', []).toSet().size()==request.resource.data.get('maintenanceTargets', []).size()
+        && !(request.resource.data.get('maintenance', false) && request.resource.data.get('maintenanceSelected', false))
+        && (resource == null || !('maintenanceTargets' in resource.data)
+          || 'maintenanceTargets' in request.resource.data)
+        && (resource == null || resource.data.get('maintenanceSelected', false) != true
+          || request.resource.data.keys().hasAll(['maintenanceSelected','maintenanceTargets']))
         && (resource == null || resource.data.get('maintenance', false) != true
           || request.resource.data.keys().hasAll(['maintenance']))
         && request.resource.data.enabled is bool

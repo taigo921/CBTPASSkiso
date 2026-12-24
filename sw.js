@@ -1,4 +1,4 @@
-const APP_BUILD='20261224-maintenance-art';
+const APP_BUILD='20261224-maintenance-targets';
 const CACHE_NAME='cbtpass-offline-v1';
 const APP_SHELL=[
   './',

@@ -41,9 +41,9 @@ if(file.endsWith('index.html')){let html=fs.readFileSync(file,'utf8').replace(/<
   assert.equal(artRequests,0,'normal login does not request maintenance art');
   await maintenancePage.locator('#authEmailToggle').click();
   await maintenancePage.evaluate(()=>{
-   window.testBlocked=false;window.testSchoolPolicy={enabled:false,exemptDates:[],maintenance:true};window.cbtSyncNow=()=>{};
-   window.setTestMaintenance=maintenance=>{
-    const policy=window.testSchoolPolicy={...window.testSchoolPolicy,maintenance};
+   window.testBlocked=false;window.testSchoolPolicy={enabled:false,exemptDates:[],maintenanceSelected:true,maintenanceTargets:['allowed-fixture']};window.cbtSyncNow=()=>{};
+   window.setTestMaintenance=targeted=>{
+    const policy=window.testSchoolPolicy={...window.testSchoolPolicy,maintenanceTargets:targeted?['allowed-fixture']:['other']};
     window.testSchoolListener({exists:true,data:()=>policy,metadata:{fromCache:false,hasPendingWrites:false}});
    };
   });
@@ -214,13 +214,48 @@ if(file.endsWith('index.html')){let html=fs.readFileSync(file,'utf8').replace(/<
    assert.ok(await page.locator('#schoolGateTitle').isVisible());
    await page.locator('#maintenancePreviewClose').click();
    assert.ok(await page.locator('#schoolGate').isHidden());
-   assert.equal(await page.evaluate(()=>window.testSchoolPolicy.maintenance),false,'preview only changes local display');
+   assert.equal(await page.evaluate(()=>window.testSchoolPolicy.maintenance===true),false,'preview only changes local display');
    page.once('dialog',dialog=>dialog.accept());
    await page.locator('#maintenanceToggle').click();
-   await page.waitForFunction(()=>document.getElementById('maintenanceState').textContent==='オン');
+   await page.waitForFunction(()=>document.getElementById('maintenanceState').textContent==='オン（全員）');
    assert.ok(await page.locator('#schoolGate').isHidden(),'admin bypasses maintenance');
+   await page.evaluate(async()=>{
+    window.testAccessUserReads=0;
+    window.cbtCloud.fetchAccessUsers=async()=>{
+     window.testAccessUserReads++;
+     return [
+      {uid:window.cbtUser.uid,username:'管理者'},
+      {uid:'allowed-fixture',username:'<学習者>',email:'learner@example.test'}
+     ];
+    };
+    await renderAccessAdmin();
+   });
+   await page.locator('#maintenanceSelected').check();
+   const targetList=page.locator('#maintenanceTargetList');
+   assert.equal(await targetList.locator('input').count(),1);
+   assert.equal(await targetList.locator('b').textContent(),'<学習者>');
+   assert.equal(await targetList.locator('small').textContent(),'learner@example.test');
+   for(const input of [page.locator('#maintenanceAll'),page.locator('#maintenanceSelected'),targetList.locator('input')]){
+    const box=await input.boundingBox();
+    assert.equal(box.width,20);
+    assert.equal(box.height,20);
+   }
+   assert.ok((await targetList.locator('label').boundingBox()).height>=44);
+   await page.locator('#maintenanceSelectAll').click();
+   assert.match(await page.locator('#maintenanceTargetCount').textContent(),/選択中 1人/);
+   await page.locator('#maintenanceClearTargets').click();
+   await page.locator('#maintenanceUpdate').click();
+   assert.equal(await page.locator('#maintenanceStatus').textContent(),'出す人を選んでください');
+   await targetList.locator('input').check();
+   assert.ok(await page.locator('#maintenanceUnsaved').isVisible());
+   page.once('dialog',dialog=>dialog.accept());
+   await page.locator('#maintenanceUpdate').click();
+   await page.waitForFunction(()=>document.getElementById('maintenanceState').textContent==='オン（1人）');
+   assert.equal(await page.evaluate(()=>window.testAccessUserReads),1);
+   assert.equal(await page.evaluate(()=>window.testSchoolPolicy.maintenance),false);
    await page.locator('#accessAdminBack').click();
    assert.ok(await page.locator('#maintenanceHomeNotice').isVisible());
+   assert.equal(await page.locator('#maintenanceHomeNotice').textContent(),'メンテナンス中（選んだ1人は使えません）');
    await reopened.close();
   }
   assert.deepEqual(errors,[]);

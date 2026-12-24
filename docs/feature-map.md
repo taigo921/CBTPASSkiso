@@ -4,7 +4,7 @@
 
 ## 認証・利用制限
 
-- 機能: Google／メールログイン、許可ユーザー判定、個別アクセス停止、7日間未利用時の自動休止、追加教材の利用許可、授業時間制限、大型アップデート中の全画面制限と自動復帰。
+- 機能: Google／メールログイン、許可ユーザー判定、個別アクセス停止、7日間未利用時の自動休止、追加教材の利用許可、授業時間制限、大型アップデート中の全画面制限（全員／選んだ人だけ）と自動復帰。
 - Route / 画面: `#authGate`、`#blockedLoginOverlay`、`#schoolGate`。通常画面にoverlayする。
 - 主なUI: `#gbtn`、`#authEmailBox`、`#schoolGateImage`、`#schoolLogout`。
 - state / hooks相当: `window.cbtUser`、`canUseExtraMaterials()`、`schoolPolicy`、`handleAuthState()`、`requireAccess()`、`recordActivity()`、`watchAccess()`、`watchMaterialAccess()`、`watchSchoolPolicy()`、`refreshSchoolClock()`、`schoolRestriction()`。
@@ -145,7 +145,7 @@
 
 ## 管理者画面
 
-- 機能: ユーザーの手動停止／解除、休止ロックの状態確認／解除、最終利用日時表示、追加教材の許可／取り消し、授業制限on/off、休校日、現在授業だけの解除、メンテナンスの切替と端末内プレビュー。
+- 機能: ユーザーの手動停止／解除、休止ロックの状態確認／解除、最終利用日時表示、追加教材の許可／取り消し、授業制限on/off、休校日、現在授業だけの解除、メンテナンスのオン／オフ、対象の選択と更新、端末内プレビュー。
 - Route / 画面: `#accessAdmin`。
 - 主なUI: `#accessAdminList`、`#schoolEnabled`、`#schoolExemptList`、`#schoolReleaseClass`。
 - state / hooks相当: `renderAccessAdmin()`、`renderSchoolSettings()`、`saveSchoolSettings()`、`canManageUsers()`。

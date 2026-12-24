@@ -69,7 +69,37 @@ const {doc,getDoc,setDoc,serverTimestamp}=dependency('firebase/firestore');
      await ok(getDoc(doc(learner,'leaderboard','learner')));
      await ok(setDoc(doc(learner,'leaderboard','learner'),score));
     }
-    await ok(setDoc(settings(admin),off));
+    const other=env.authenticatedContext('other',{email:'i.taigo921+school@gmail.com',email_verified:true}).firestore();
+    const selected={...off,maintenance:false,maintenanceSelected:true,maintenanceTargets:['learner','owner']};
+    for(const invalid of [
+     {...selected,maintenanceSelected:'true'},{...selected,maintenanceTargets:'learner'},
+     {...selected,maintenanceTargets:['learner','learner']},{...selected,maintenance:true},
+     {...selected,maintenanceTargets:Array.from({length:201},(_,i)=>String(i))}
+    ])await no(setDoc(settings(admin),invalid));
+    await ok(setDoc(settings(admin),{...selected,maintenanceTargets:Array.from({length:200},(_,i)=>String(i))}));
+    await ok(setDoc(settings(admin),selected));
+    await no(setDoc(settings(admin),off));
+    const {maintenanceSelected,maintenanceTargets,...old}=selected;
+    await no(setDoc(settings(admin),{...old,maintenanceSelected}));
+    await no(setDoc(settings(admin),{...old,maintenanceTargets}));
+    await no(setDoc(settings(learner),{...selected,updatedBy:'learner'}));
+    await no(getDoc(doc(anonymous,'leaderboard','learner')));
+    for(const [member,uid,check] of [[learner,'learner',no],[other,'other',ok],[admin,'owner',ok]]){
+     await check(getDoc(doc(member,'users',uid)));
+     await check(setDoc(doc(member,'users',uid),{progressDataV1:'retained'}));
+     await check(getDoc(doc(member,'leaderboard',uid)));
+     await check(setDoc(doc(member,'leaderboard',uid),score));
+    }
+    await ok(setDoc(settings(admin),{...selected,maintenanceTargets:['other']}));
+    await ok(getDoc(doc(learner,'users','learner')));
+    await no(getDoc(doc(other,'users','other')));
+    await ok(setDoc(settings(admin),{...selected,maintenanceSelected:false}));
+    await no(setDoc(settings(admin),off));
+    await no(setDoc(settings(admin),{...off,maintenanceSelected:false}));
+    await ok(setDoc(settings(admin),{...off,exemptDates:[]},{merge:true}));
+    assert.deepEqual((await getDoc(settings(admin))).data().maintenanceTargets,selected.maintenanceTargets);
+    await ok(setDoc(settings(admin),{...off,maintenanceTargets:[]}));
+    await no(setDoc(settings(admin),off));
    }
    assert.equal((await getDoc(doc(admin,'users','learner'))).data().progressDataV1,'retained');
   }finally{await env.cleanup();}

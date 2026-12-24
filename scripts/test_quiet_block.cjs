@@ -8,7 +8,7 @@ const ctx={console,Object,Error,Promise,
   lockAccess:(m,b)=>locks.push([m,b]),auth:{signOut:async()=>{signOuts++;}},rememberBlockedLoginNotice:v=>remembered.push(v),
   clearAccessSubscription:()=>{},accessEpoch:1,inactivityLockedUid:null,recentlyUnblocked:()=>false};
 vm.createContext(ctx);
-vm.runInContext('var schoolPolicy;'+slice('  async function requireAccess(user){','  function lockInactive(')+slice('  function watchAccess(user,epoch){','  function watchMaterialAccess('),ctx);
+vm.runInContext('var schoolPolicy,schoolPolicySnapshotVersion=0;'+slice('  async function requireAccess(user){','  function lockInactive(')+slice('  function watchAccess(user,epoch){','  function watchMaterialAccess('),ctx);
 (async()=>{
   control={blocked:true};await assert.rejects(ctx.requireAccess({uid:'u'}),e=>e.code==='access-blocked');
   control={blocked:true,quiet:true};await assert.rejects(ctx.requireAccess({uid:'u'}),e=>e.code==='access-unavailable','quiet block looks like a generic access error');
@@ -42,7 +42,7 @@ vm.runInContext('var schoolPolicy;'+slice('  async function requireAccess(user){
   let control={blocked:true,quiet:true},policyReads=0;
   const r={console,Object,Error,Promise,db:{collection:name=>({doc:()=>({get:async()=>({exists:name==='accessControl'&&!!control,data:()=>control})})})},
     refreshSchoolClock:async()=>{},canManageUsers:()=>false,activityIsInactive:()=>false,window:{cbtCloud:{fetchSchoolPolicy:async()=>{policyReads++;return {enabled:true};}}}};
-  vm.createContext(r);vm.runInContext('var schoolPolicy,classCoverActive=false;'+slice('  async function requireAccess(user){','  function lockInactive('),r);
+  vm.createContext(r);vm.runInContext('var schoolPolicy,schoolPolicySnapshotVersion=0,accessEpoch=0,classCoverActive=false;'+slice('  async function requireAccess(user){','  function lockInactive('),r);
   await assert.rejects(r.requireAccess({uid:'u'}));assert.equal(vm.runInContext('classCoverActive',r),true);assert.ok(policyReads>=1);
   control=null;await r.requireAccess({uid:'u'});assert.equal(vm.runInContext('classCoverActive',r),false);
   console.log('PASS class cover: stopped/quiet users see the same class-time screen during class, normal screen after class');

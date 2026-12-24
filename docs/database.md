@@ -88,10 +88,10 @@
 ### `schoolAccess/settings`
 
 - 役割: 授業時間制限の全体設定、休校日、現在授業だけの解除、大型アップデート中の制限。
-- 主なフィールド: `enabled`、`exemptDates`、任意の `releasedPeriod`、任意の `maintenance`（bool、省略時はオフ）、`updatedAt`、`updatedBy`。
-- リレーション: `firestore.rules` の `schoolOpen()` が個人進捗・ランキング・追加教材の読み取りなどの判定で参照する。メンテナンス中は管理者以外を時間割に関係なく制限する。活動記録など `schoolOpen()` を使わない書き込みの条件は従来どおり。
+- 主なフィールド: `enabled`、`exemptDates`、任意の `releasedPeriod`、任意の `maintenance`（全員モードのbool）、任意の `maintenanceSelected`（選択モードのbool）、任意の `maintenanceTargets`（重複なしのUID文字列リスト、最大200件）、`updatedAt`、`updatedBy`。
+- リレーション: `firestore.rules` の `schoolOpen()` が個人進捗・ランキング・追加教材の読み取りなどの判定で参照する。全員モードは管理者以外の全員を、選択モードはリスト内の非管理者を時間割に関係なく制限する。両モードの初期値はオフで、同時には有効化できない。活動記録など `schoolOpen()` を使わない書き込みの条件は従来どおり。
 - 使用Feature: Access & Identity、Access Administration。
-- DBアクセス: `fetchSchoolPolicy()`、`setSchoolPolicy()`、`releaseSchoolClass()`、`setMaintenance()`、`watchSchoolPolicy()`。メンテナンス切替はトランザクションで `maintenance` と更新情報を保存する。授業設定の保存と一時解除は、トランザクションで最新の `maintenance` を引き継ぐ。
+- DBアクセス: `fetchSchoolPolicy()`、`setSchoolPolicy()`、`releaseSchoolClass()`、`setMaintenance()`、`watchSchoolPolicy()`。メンテナンス切替はトランザクションで両モードと対象を保存する。授業設定の保存と一時解除は授業用フィールドを部分更新する。全員モードがオンの間は `maintenance`、選択モードがオンの間は `maintenanceSelected` と `maintenanceTargets` を消す書き込みを拒否する。既存文書に `maintenanceTargets` がある場合は、オフ中も更新後の文書にこのフィールドが必要。作成時と対象リストを保存する前は、従来どおり旧形式を使える。選択モード中は `maintenance` が false のため、旧ビルドの端末は全員モードとして扱わない。
 - 権限: 認証ユーザーはgetのみ。確認済み管理者だけが制約付きでcreate/update。list/deleteは禁止。
 
 ## LocalStorage

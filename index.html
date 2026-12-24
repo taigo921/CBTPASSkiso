@@ -27,7 +27,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261224-maintenance-art">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261224-maintenance-targets">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -121,6 +121,12 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 #schoolGate{position:fixed;inset:0;z-index:100001;background:#000;display:flex;align-items:flex-end;justify-content:center;text-align:center;overflow:auto;color:#fff;}
 #schoolGate[hidden]{display:none!important;}
 #schoolGate .school-art{display:contents;}
+#maintenanceAudience{border:0;padding:0;margin:0;min-width:0;}
+.maintenance-target-list{max-height:16rem;overflow-y:auto;margin:.5rem 0;border:1px solid var(--line);border-radius:10px;}
+#maintenanceAudience .maintenance-target-row{display:flex;align-items:center;gap:.65rem;min-height:44px;padding:.25rem .5rem;cursor:pointer;}
+#maintenanceAudience .maintenance-target-row input{flex:0 0 20px;width:20px;height:20px;margin:0;padding:0;}
+#maintenanceAudience .maintenance-target-row > span{flex:1 1 auto;min-width:0;text-align:left;overflow-wrap:anywhere;}
+.maintenance-target-email{display:block;font-size:11px;font-weight:400;color:var(--muted);overflow-wrap:anywhere;}
 #schoolGate[data-mode="maintenance"]{
   display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);
   align-items:stretch;background:#6d9388;
@@ -2090,7 +2096,18 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
     <p class="mock-note">停止はオンラインのデータ読み書きに適用されます。通信のない端末には再接続時に反映します。管理者自身は停止できません。</p>
     <div class="setting"><b>大型アップデート中の画面</b>
       <p class="mock-note">現在の状態：<strong id="maintenanceState">確認中</strong></p>
-      <div class="row-btns"><button type="button" class="ghost-btn" id="maintenanceToggle" disabled>オンにする</button><button type="button" class="ghost-btn" id="maintenancePreview" disabled>この画面をプレビュー</button></div>
+      <fieldset id="maintenanceAudience" disabled>
+        <legend>画面を出す相手</legend>
+        <label class="maintenance-target-row"><input type="radio" name="maintenanceAudience" id="maintenanceAll" checked><span>全員</span></label>
+        <label class="maintenance-target-row"><input type="radio" name="maintenanceAudience" id="maintenanceSelected"><span>選んだ人だけ</span></label>
+        <div id="maintenanceTargetPicker" hidden>
+          <div class="row-btns"><button type="button" class="ghost-btn" id="maintenanceSelectAll">全選択</button><button type="button" class="ghost-btn" id="maintenanceClearTargets">全解除</button></div>
+          <p id="maintenanceTargetCount" class="mock-note" aria-live="polite"></p>
+          <div id="maintenanceTargetList" class="maintenance-target-list" role="group" aria-label="対象ユーザー"></div>
+        </div>
+      </fieldset>
+      <p id="maintenanceUnsaved" class="mock-note" hidden>対象に未保存の変更があります。</p>
+      <div class="row-btns"><button type="button" class="ghost-btn" id="maintenanceToggle" disabled>オンにする</button><button type="button" class="ghost-btn" id="maintenanceUpdate" hidden disabled>対象を更新</button><button type="button" class="ghost-btn" id="maintenancePreview" disabled>この画面をプレビュー</button></div>
       <p id="maintenanceStatus" class="mock-note" role="status"></p>
     </div>
     <div class="setting"><b>授業中の利用制限（日本時間）</b><p class="mock-note">月〜金の8:40〜10:10・10:25〜11:55・12:55〜14:25・14:40〜16:10。土日・祝日・登録した休校日は利用できます。管理者は対象外です。祝日は2027年まで対応。</p><p><button type="button" class="ghost-btn" id="schoolReleaseClass">この授業の制限を解除</button></p><p id="schoolReleaseStatus" class="mock-note" role="status">早く授業が終わったときに押すと、全員が利用できます。次の授業から自動で制限を再開します。</p><label><input type="checkbox" id="schoolEnabled"> 授業中の制限を有効にする</label><p><label>休校日 <input type="date" id="schoolExemptDate"></label> <button type="button" class="ghost-btn" id="schoolAddDate">登録</button></p><div id="schoolExemptList"></div><p id="schoolAdminStatus" role="status"></p></div>
@@ -2195,12 +2212,12 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20261224-maintenance-art"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20261224-maintenance-art"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20261224-maintenance-art"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20261224-maintenance-art"></script>
-<script src="features/private-mock/private-mock.js?v=20261224-maintenance-art"></script>
-<script src="features/whats-new/whats-new.js?v=20261224-maintenance-art"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20261224-maintenance-targets"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20261224-maintenance-targets"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20261224-maintenance-targets"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20261224-maintenance-targets"></script>
+<script src="features/private-mock/private-mock.js?v=20261224-maintenance-targets"></script>
+<script src="features/whats-new/whats-new.js?v=20261224-maintenance-targets"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2569,10 +2586,21 @@ function schoolRestriction(user,policy=schoolPolicy,now){
  const period=SCHOOL_PERIODS.find(([start,end])=>d.minute>=start&&d.minute<end);
  return period?`${Math.floor(period[1]/60)}:${String(period[1]%60).padStart(2,'0')}`:null;
 }
-function normalizeSchoolPolicy(data){return {enabled:data?.enabled!==false,maintenance:data?.maintenance===true,exemptDates:Array.isArray(data?.exemptDates)?data.exemptDates.filter(Number.isInteger):[],releasedPeriod:Number.isSafeInteger(data?.releasedPeriod)&&data.releasedPeriod>=0?data.releasedPeriod:0};}
+const MAINTENANCE_TARGET_LIMIT=200;
+function normalizeSchoolPolicy(data){
+ return {
+  enabled:data?.enabled!==false,
+  maintenance:data?.maintenance===true,
+  maintenanceSelected:data?.maintenanceSelected===true,
+  maintenanceTargets:Array.isArray(data?.maintenanceTargets)?[...new Set(data.maintenanceTargets.filter(uid=>typeof uid==='string'))]:[],
+  exemptDates:Array.isArray(data?.exemptDates)?data.exemptDates.filter(Number.isInteger):[],
+  releasedPeriod:Number.isSafeInteger(data?.releasedPeriod)&&data.releasedPeriod>=0?data.releasedPeriod:0
+ };
+}
 function schoolDateLabel(key){const s=String(key);return `${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6,8)}`;}
 function maintenanceRestricted(user,policy=schoolPolicy,accessStopped=false){
- return !!user&&!accessStopped&&!canManageUsers(user)&&policy.maintenance===true;
+ return !!user&&!accessStopped&&!canManageUsers(user)&&(policy.maintenance===true||
+  (policy.maintenanceSelected===true&&(policy.maintenanceTargets||[]).includes(user.uid)));
 }
 function renderSchoolGateContent(gate,mode,end){
  const maintenance=mode==='maintenance',image=el('schoolGateImage');
@@ -2593,34 +2621,99 @@ function renderSchoolGateContent(gate,mode,end){
  el('schoolGateMessage').textContent=maintenance?'ごめんなさい！いまアプリを大きく更新しています。終わるまで少しお待ちください。':end?`${end}まで利用できません（日本時間）。`:'';
 }
 let maintenancePolicyReady=false,maintenanceSaving=false,schoolPolicySnapshotVersion=0;
+let maintenanceDraft=null,maintenanceUsers=[],maintenanceEditorUid=null;
+function savedMaintenanceAudience(){
+ return {selected:!schoolPolicy.maintenance&&schoolPolicy.maintenanceSelected,targets:schoolPolicy.maintenanceTargets};
+}
+function sameMaintenanceAudience(a,b){
+ return a.selected===b.selected&&a.targets.length===b.targets.length&&a.targets.every(uid=>b.targets.includes(uid));
+}
+function renderMaintenanceTargets(){
+ const list=el('maintenanceTargetList');list.textContent='';
+ for(const user of maintenanceUsers){
+  const row=document.createElement('label');row.className='maintenance-target-row';
+  const input=document.createElement('input');input.type='checkbox';input.value=user.uid;
+  const text=document.createElement('span');
+  const name=document.createElement('b');name.textContent=user.username||'名前未登録';
+  const email=document.createElement('small');email.className='maintenance-target-email';email.textContent=user.email||user.uid;
+  text.append(name,email);
+  input.addEventListener('change',()=>{
+   const draft=maintenanceDraft||savedMaintenanceAudience();
+   const targets=input.checked?[...draft.targets,user.uid]:draft.targets.filter(uid=>uid!==user.uid);
+   editMaintenanceAudience(draft.selected,targets);
+  });
+  row.append(input,text);list.append(row);
+ }
+ renderMaintenanceSettings();
+}
+function editMaintenanceAudience(selected,targets){
+ const next={selected,targets};
+ maintenanceDraft=sameMaintenanceAudience(next,savedMaintenanceAudience())?null:next;
+ el('maintenanceStatus').textContent='';
+ renderMaintenanceSettings();
+}
 function renderMaintenanceSettings(){
- const admin=canManageUsers(),on=schoolPolicy.maintenance===true;
- el('maintenanceHomeNotice').hidden=!(admin&&maintenancePolicyReady&&on);
- el('maintenanceState').textContent=admin&&maintenancePolicyReady?(on?'オン':'オフ'):'確認中';
+ const admin=canManageUsers(),on=schoolPolicy.maintenance||schoolPolicy.maintenanceSelected;
+ const saved=savedMaintenanceAudience(),draft=maintenanceDraft||saved;
+ const count=saved.targets.length;
+ const disabled=!admin||!maintenancePolicyReady||maintenanceSaving||!window.cbtCloud?.setMaintenance;
+ const dirty=on&&(draft.selected!==saved.selected||(draft.selected&&!sameMaintenanceAudience(draft,saved)));
+ const notice=el('maintenanceHomeNotice');
+ notice.hidden=!(admin&&maintenancePolicyReady&&on);
+ notice.textContent=saved.selected?`メンテナンス中（選んだ${count}人は使えません）`:'メンテナンス中（ほかの人は使えません）';
+ el('maintenanceState').textContent=admin&&maintenancePolicyReady?(on?(saved.selected?`オン（${count}人）`:'オン（全員）'):'オフ'):'確認中';
+ el('maintenanceAudience').disabled=disabled;
+ el('maintenanceAll').checked=!draft.selected;el('maintenanceSelected').checked=draft.selected;
+ el('maintenanceTargetPicker').hidden=!draft.selected;
+ const known=new Set(maintenanceUsers.map(user=>user.uid));
+ const missing=draft.targets.filter(uid=>!known.has(uid)).length;
+ el('maintenanceSelectAll').textContent=maintenanceUsers.length>MAINTENANCE_TARGET_LIMIT?`全選択（先頭${MAINTENANCE_TARGET_LIMIT}人）`:'全選択';
+ el('maintenanceTargetCount').textContent=`選択中 ${draft.targets.length}人（最大${MAINTENANCE_TARGET_LIMIT}人）`+(missing?`・一覧にいないユーザー ${missing}人`:'');
+ for(const input of el('maintenanceTargetList').querySelectorAll('input')){
+  input.checked=draft.targets.includes(input.value);
+  input.disabled=!input.checked&&draft.targets.length>=MAINTENANCE_TARGET_LIMIT;
+ }
+ el('maintenanceUnsaved').hidden=!dirty;
+ el('maintenanceUpdate').hidden=!dirty;el('maintenanceUpdate').disabled=disabled;
  el('maintenanceToggle').textContent=on?'オフにする':'オンにする';
- el('maintenanceToggle').disabled=!admin||!maintenancePolicyReady||maintenanceSaving||!window.cbtCloud?.setMaintenance;
+ el('maintenanceToggle').disabled=disabled;
  el('maintenancePreview').disabled=!admin||!window.cbtCloud?.previewMaintenance;
 }
-async function toggleMaintenance(){
+async function toggleMaintenance(update=false){
  if(!canManageUsers()||!maintenancePolicyReady||maintenanceSaving||!window.cbtCloud?.setMaintenance)return;
- const enabled=!schoolPolicy.maintenance;
- if(enabled&&!confirm('管理者以外の全員が使えなくなります。大型アップデート中の画面をオンにしますか？'))return;
- const status=el('maintenanceStatus');
- const snapshotVersion=schoolPolicySnapshotVersion;
+ const enabled=update||!(schoolPolicy.maintenance||schoolPolicy.maintenanceSelected);
+ const draft=maintenanceDraft||savedMaintenanceAudience(),status=el('maintenanceStatus');
+ const targets=enabled&&draft.selected?draft.targets:undefined;
+ if(targets?.length===0){status.textContent='出す人を選んでください';return;}
+ if(enabled){
+  const names=targets?.slice(0,3).map(uid=>{
+   const user=maintenanceUsers.find(entry=>entry.uid===uid);
+   return user?.username||user?.email||uid;
+  });
+  const audience=targets?`選んだ${targets.length}人（${names.join('、')}${targets.length>names.length?`＋ほか${targets.length-names.length}人`:''}）`:'管理者以外の全員';
+  if(!confirm(`${audience}が使えなくなります。${update?'対象を更新しますか？':'大型アップデート中の画面をオンにしますか？'}`))return;
+ }
+ const snapshotVersion=schoolPolicySnapshotVersion,viewer=window.cbtUser.uid;
  maintenanceSaving=true;renderMaintenanceSettings();status.textContent='保存中…';
  try{
-  await window.cbtCloud.setMaintenance(enabled);
-  if(schoolPolicySnapshotVersion===snapshotVersion)schoolPolicy.maintenance=enabled;
-  status.textContent=enabled?'オンにしました。':'オフにしました。';
+  const saved=await window.cbtCloud.setMaintenance(enabled,targets);
+  if(window.cbtUser?.uid!==viewer)return;
+  if(schoolPolicySnapshotVersion===snapshotVersion)schoolPolicy={...schoolPolicy,...saved};
+  if(enabled)maintenanceDraft=null;
+  status.textContent=update?'対象を更新しました。':enabled?'オンにしました。':'オフにしました。';
  }catch(_){status.textContent='保存できませんでした。通信状態・Firebaseルールを確認してください。';}
  finally{maintenanceSaving=false;renderMaintenanceSettings();}
 }
+// 授業操作の応答で、購読やメンテナンス保存が反映した設定を巻き戻さない。
+function applySchoolSettings({enabled,exemptDates,releasedPeriod},snapshotVersion){
+ if(schoolPolicySnapshotVersion===snapshotVersion)schoolPolicy={...schoolPolicy,enabled,exemptDates,releasedPeriod};
+}
 async function renderSchoolSettings(){
  if(!canManageUsers())return;
- const status=el('schoolAdminStatus');status.textContent='設定を読み込み中…';
+ const status=el('schoolAdminStatus'),snapshotVersion=schoolPolicySnapshotVersion;status.textContent='設定を読み込み中…';
  try{
   const policy=await window.cbtCloud.fetchSchoolPolicy();
-  schoolPolicy={...policy,maintenance:schoolPolicy.maintenance};renderMaintenanceSettings();
+  applySchoolSettings(policy,snapshotVersion);renderMaintenanceSettings();
   el('schoolEnabled').checked=schoolPolicy.enabled;el('schoolExemptDate').value=schoolDateLabel(schoolDateParts().key);
   renderSchoolExemptDates();renderSchoolReleaseButton();status.textContent='設定を取得しました';
  }catch(_){status.textContent='設定を取得できません。Firebaseルール・通信状態を確認してください。';}
@@ -2634,15 +2727,16 @@ function renderSchoolExemptDates(){
 async function saveSchoolSettings(policy){
  if(!canManageUsers())return;
  const controls=[...el('accessAdmin').querySelectorAll('#schoolEnabled,#schoolAddDate,#schoolReleaseClass,#schoolExemptList button')];controls.forEach(b=>b.disabled=true);
+ const snapshotVersion=schoolPolicySnapshotVersion;
  el('schoolAdminStatus').textContent='保存中…';
- try{const saved=await window.cbtCloud.setSchoolPolicy(policy);schoolPolicy={...saved,maintenance:schoolPolicy.maintenance};renderSchoolExemptDates();el('schoolAdminStatus').textContent='保存しました';}
+ try{const saved=await window.cbtCloud.setSchoolPolicy(policy);applySchoolSettings(saved,snapshotVersion);renderSchoolExemptDates();el('schoolAdminStatus').textContent='保存しました';}
  catch(_){el('schoolAdminStatus').textContent='保存できませんでした。通信状態・Firebaseルールを確認してください。';}
  finally{el('schoolEnabled').checked=schoolPolicy.enabled;controls.forEach(b=>b.disabled=false);renderSchoolReleaseButton();}
 }
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261224-maintenance-art';
+const SERVICE_WORKER_BUILD='20261224-maintenance-targets';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -3114,13 +3208,22 @@ let timer={start:0,iv:null,elapsedMs:0,running:false,active:false};
 let explanationTimer=null;
 
 const el=id=>document.getElementById(id);
-el('maintenanceToggle').addEventListener('click',toggleMaintenance);
+el('maintenanceToggle').addEventListener('click',()=>toggleMaintenance());
+el('maintenanceUpdate').addEventListener('click',()=>toggleMaintenance(true));
+for(const [id,selected] of [['maintenanceAll',false],['maintenanceSelected',true]]){
+ el(id).addEventListener('change',()=>editMaintenanceAudience(selected,(maintenanceDraft||savedMaintenanceAudience()).targets));
+}
+el('maintenanceSelectAll').addEventListener('click',()=>{
+ editMaintenanceAudience(true,maintenanceUsers.slice(0,MAINTENANCE_TARGET_LIMIT).map(user=>user.uid));
+});
+el('maintenanceClearTargets').addEventListener('click',()=>editMaintenanceAudience(true,[]));
 el('maintenancePreview').addEventListener('click',()=>{if(canManageUsers())window.cbtCloud?.previewMaintenance?.();});
 el('schoolReleaseClass').addEventListener('click',async()=>{
  if(!canManageUsers())return;
  const button=el('schoolReleaseClass');button.dataset.saving='1';renderSchoolReleaseButton();
+ const snapshotVersion=schoolPolicySnapshotVersion;
  el('schoolReleaseStatus').textContent='解除を保存中…';
- try{const saved=await window.cbtCloud.releaseSchoolClass();schoolPolicy={...saved,maintenance:schoolPolicy.maintenance};el('schoolReleaseStatus').textContent='この授業の制限を解除しました。次の授業から自動で制限を再開します。';}
+ try{const saved=await window.cbtCloud.releaseSchoolClass();applySchoolSettings(saved,snapshotVersion);el('schoolReleaseStatus').textContent='この授業の制限を解除しました。次の授業から自動で制限を再開します。';}
  catch(_){el('schoolReleaseStatus').textContent='解除できませんでした。授業時間・通信状態・Firebaseルールを確認してください。';}
  finally{delete button.dataset.saving;renderSchoolReleaseButton();}
 });
@@ -6581,6 +6684,7 @@ async function renderAccessAdmin(){
   try{
     const users=await window.cbtCloud.fetchAccessUsers();
     if(!canManageUsers()||window.cbtUser.uid!==viewer)return;
+    maintenanceUsers=users.filter(user=>user.uid!==viewer);renderMaintenanceTargets();
     const newcomers=users.filter(u=>Array.isArray(u.devices)&&loginDeviceWarnings(markNewLoginDevices(u.devices)).warnings.length);
     status.textContent=`登録済み ${users.length}人`+(newcomers.length?`・⚠ 端末の使い方が要確認：${newcomers.map(u=>u.username||u.email||u.uid).join('、')}`:'・端末の使い方が要確認の人はいません（2台までは正常として扱います）');
     // 要確認の人を先頭に並べる。
@@ -7241,7 +7345,8 @@ initXmasThemeRuntime();
       return db.runTransaction(async transaction=>{
         const snap=await transaction.get(ref),policy=normalizeSchoolPolicy(snap.exists?snap.data():null);
         const next={...policy,releasedPeriod:key};
-        transaction.set(ref,{...next,updatedBy:user.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});return next;
+        const fields=snap.exists?{releasedPeriod:key}:{enabled:next.enabled,exemptDates:next.exemptDates,releasedPeriod:key};
+        transaction.set(ref,{...fields,updatedBy:user.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});return next;
       });
     },
     setSchoolPolicy:async function(policy){
@@ -7250,18 +7355,25 @@ initXmasThemeRuntime();
       return db.runTransaction(async transaction=>{
         const snap=await transaction.get(ref),current=normalizeSchoolPolicy(snap.exists?snap.data():null);
         const next={...current,enabled,exemptDates};
-        transaction.set(ref,{...next,updatedBy:user.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+        const fields=snap.exists?{enabled,exemptDates}:{enabled,exemptDates,releasedPeriod:next.releasedPeriod};
+        transaction.set(ref,{...fields,updatedBy:user.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
         return next;
       });
     },
-    setMaintenance:async function(maintenance){
+    setMaintenance:async function(enabled,targets){
       const user=auth.currentUser;if(!canManageUsers(user))throw Error('管理者専用です');
-      if(typeof maintenance!=='boolean')throw Error('設定値が無効です');
+      if(typeof enabled!=='boolean'||(targets!==undefined&&(!enabled||!Array.isArray(targets)||
+        targets.length===0||targets.length>MAINTENANCE_TARGET_LIMIT||new Set(targets).size!==targets.length||
+        [...targets].some(uid=>typeof uid!=='string'))))throw Error('設定値が無効です');
       const ref=db.collection('schoolAccess').doc('settings');
-      await db.runTransaction(async transaction=>{
+      return db.runTransaction(async transaction=>{
         const snap=await transaction.get(ref);
-        const defaults=snap.exists?{}:normalizeSchoolPolicy();
-        transaction.set(ref,{...defaults,maintenance,updatedBy:user.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+        const current=normalizeSchoolPolicy(snap.exists?snap.data():null);
+        const next={maintenance:enabled&&targets===undefined,maintenanceSelected:enabled&&targets!==undefined,
+          maintenanceTargets:targets??current.maintenanceTargets};
+        const defaults=snap.exists?{}:{enabled:current.enabled,exemptDates:current.exemptDates,releasedPeriod:current.releasedPeriod};
+        transaction.set(ref,{...defaults,...next,updatedBy:user.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+        return next;
       });
     },
     previewMaintenance:function(){
@@ -7618,13 +7730,18 @@ initXmasThemeRuntime();
     ]);
     const control=snap.exists?snap.data():null,activityData=activity.exists?activity.data():null;
     const restricted=control?.blocked===true||(!canManageUsers(user)&&activityIsInactive(activityData,control));
+    const snapshotVersion=schoolPolicySnapshotVersion,epoch=accessEpoch;
+    const loadPolicy=async()=>{
+      const policy=await window.cbtCloud.fetchSchoolPolicy();
+      if(epoch===accessEpoch&&snapshotVersion===schoolPolicySnapshotVersion)schoolPolicy=policy;
+    };
     // 停止中の人にも授業時間の設定（解除・休校日）を反映するため、先に読む。
-    if(restricted){try{schoolPolicy=await window.cbtCloud.fetchSchoolPolicy();}catch(_){}}
+    if(restricted){try{await loadPolicy();}catch(_){}}
     classCoverActive=restricted;
     // 目立たない停止は、通信エラーと同じ扱い（access-blocked 以外のコード）にして停止表示を出さない。
     if(control?.blocked===true)throw Object.assign(Error('blocked'),{code:control.quiet===true?'access-unavailable':'access-blocked'});
     if(!canManageUsers(user)&&activityIsInactive(activityData,control))throw Object.assign(Error('inactive'),{code:'access-inactive'});
-    schoolPolicy=await window.cbtCloud.fetchSchoolPolicy();
+    await loadPolicy();
     return {control,activity:activityData};
   }
   function lockInactive(user,epoch){
@@ -7693,6 +7810,9 @@ initXmasThemeRuntime();
     schoolLoginWaiting=false;maintenancePreview=false;
     if(!user||schoolAccessUid!==user.uid)schoolAccessUid=null;
     if(!keepSchoolGate){schoolLocked=false;schoolGateUserId=null;setSchoolInert(false);el('schoolGate').hidden=true;delete el('schoolGate').dataset.mode;clearRestrictionImage(document.getElementById('schoolGateImage'));}
+    if(!canManageUsers(user)||user.uid!==maintenanceEditorUid){
+      maintenanceEditorUid=user?.uid??null;maintenanceDraft=null;maintenanceUsers=[];el('maintenanceTargetList').textContent='';
+    }
     gate.classList.remove('ok');window.cbtUser=null;maintenancePolicyReady=false;renderMaintenanceSettings();updateLeaderboardAccess();
     window.whatsNew?.render();
     if(stopCloudSubscription){stopCloudSubscription();stopCloudSubscription=null;}
