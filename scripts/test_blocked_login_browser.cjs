@@ -3,7 +3,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright'),root=path.
 const fixture=`<script>
 const nativeFetch=window.fetch.bind(window);window.fetch=(input,options)=>{const url=new URL(String(input),location.href);if(url.searchParams.has('school-clock'))return Promise.resolve(new Response(null,{status:200,headers:{Date:window.testServerDate||new Date(Date.now()).toUTCString()}}));return nativeFetch(input,options);};
 window.testProfileReads=0;window.testActivityWrites=0;window.testSchoolPolicy={enabled:false,exemptDates:[]};window.testBlocked=true; // Intentionally no Google SDK: standalone login must work independently.
-let authCallback;const fakeAuth={currentUser:null,onAuthStateChanged(fn){authCallback=fn;queueMicrotask(()=>fn(null));},async signInWithEmailAndPassword(email){const user={uid:email.includes('different')?'allowed-fixture':'blocked-fixture',email,emailVerified:true};this.currentUser=user;queueMicrotask(()=>authCallback(user));},async signOut(){this.currentUser=null;queueMicrotask(()=>authCallback(null));}};
+let authCallback;const fakeAuth={currentUser:null,onAuthStateChanged(fn){authCallback=fn;queueMicrotask(()=>fn(null));},async signInWithEmailAndPassword(email){if(window.testEmailSignInError)throw Object.assign(new Error('SDK detail'),{code:window.testEmailSignInError});const user={uid:email.includes('different')?'allowed-fixture':'blocked-fixture',email,emailVerified:true};this.currentUser=user;queueMicrotask(()=>authCallback(user));},async signOut(){this.currentUser=null;queueMicrotask(()=>authCallback(null));}};
 const fakeDb={collection(name){return {doc(){return {async get(){if(name==='accessControl'&&window.testAccessDelay)await window.testAccessDelay;if(name==='users')window.testProfileReads++;return {exists:true,data:()=>name==='accessControl'?{blocked:window.testBlocked}:name==='schoolAccess'?window.testSchoolPolicy:{username:'Test',email:fakeAuth.currentUser?.email||'',books:{},game:{xp:0}},metadata:{fromCache:false,hasPendingWrites:false}};},async set(data,options){if(name==='activity')window.testActivityWrites++;if(name==='schoolAccess'){data=options?.merge?{...window.testSchoolPolicy,...data}:data;window.testSchoolPolicy=data;if(window.testSchoolListener)window.testSchoolListener({exists:true,data:()=>data,metadata:{fromCache:false,hasPendingWrites:false}});}},onSnapshot(fn){if(name==='schoolAccess')window.testSchoolListener=fn;return ()=>{if(name==='schoolAccess'&&window.testSchoolListener===fn)window.testSchoolListener=null;};}};}};},async runTransaction(fn){return await fn({get:async ref=>ref.get(),set(ref,data,options){ref.set(data,options);},delete(){}});}};
 window.firebase={initializeApp(){},auth:()=>fakeAuth,firestore:Object.assign(()=>fakeDb,{FieldValue:{serverTimestamp:()=>42}})};
 </script>`;
@@ -105,6 +105,37 @@ if(file.endsWith('index.html')){let html=fs.readFileSync(file,'utf8').replace(/<
    assert.ok(await page.locator('#blockedLoginImage').isHidden());
    assert.equal(await page.locator('#schoolGateImage').getAttribute('src'),null,'ordinary login does not fetch class animation');
    const login=async email=>{await page.locator('#authEmail').fill(email);await page.locator('#authPassword').fill('synthetic-password');await page.locator('#emailLoginBtn').click();};
+   if(width===390){
+    await page.setViewportSize({width:375,height:812});
+    for(const id of ['emailLoginBtn','emailSetupBtn']){
+     assert.ok(await page.locator('#'+id).evaluate(button=>{
+      const label=document.createRange();
+      label.selectNodeContents(button);
+      const bounds=button.getBoundingClientRect();
+      return label.getClientRects().length===1 && button.scrollWidth<=button.clientWidth &&
+        bounds.left>=0 && bounds.right<=innerWidth;
+     }),id+' label fits on one line at 375px');
+    }
+    for(const [code,message] of [
+     ['auth/invalid-credential','パスワードが違うか、まだ設定されていません。「パスワード設定・再設定」から設定し直せます。'],
+     ['auth/network-request-failed','通信できませんでした。電波の良いところで、もう一度お試しください。']
+    ]){
+     await page.evaluate(code=>{window.testEmailSignInError=code;},code);
+     await login('i.taigo921+blocked@gmail.com');
+     await page.waitForFunction(message=>document.getElementById('authErr').textContent===message,message);
+     assert.ok(await page.locator('#authErr').evaluate(error=>{
+      const card=error.closest('.auth-card');
+      const bounds=error.getBoundingClientRect();
+      const visible=card.getBoundingClientRect();
+      const tolerance=0.5;
+      return bounds.width>0 && bounds.height>0 &&
+        bounds.top>=Math.max(0,visible.top)-tolerance && bounds.bottom<=Math.min(innerHeight,visible.bottom)+tolerance &&
+        bounds.left>=Math.max(0,visible.left)-tolerance && bounds.right<=Math.min(innerWidth,visible.right)+tolerance;
+     }),code+' error fits inside the visible card and viewport at 375×812');
+    }
+    await page.evaluate(()=>{window.testEmailSignInError=null;});
+    await page.setViewportSize({width,height:844});
+   }
    await login('i.taigo921+blocked@gmail.com');
    await page.waitForFunction(()=>document.getElementById('blockedLoginImage').naturalWidth===320);
    assert.ok(await page.locator('#blockedLoginImage').isVisible());

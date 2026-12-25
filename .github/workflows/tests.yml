@@ -38,6 +38,7 @@ jobs:
           node scripts/test_offline_bulk.cjs
           node scripts/test_auto_update.cjs
           node scripts/test_access_control.cjs
+          node scripts/test_login_errors.cjs
           node scripts/test_extra_materials_access.cjs
           node scripts/test_answer_books.cjs
           node scripts/test_atlas_questions.cjs

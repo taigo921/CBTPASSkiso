@@ -4,7 +4,7 @@
 
 |Route / screen|目的|関連Feature|主なUI|使用データ|主要関連箇所|
 |---|---|---|---|---|---|
-|`#authGate`|Google／メールログイン、未許可案内|Access & Identity|`#gbtn`, `#authEmailBox`, `#authErr`|Firebase Auth、許可メールhash|`index.html` auth/Firebase bootstrap、`SETUP-LOGIN.md`|
+|`#authGate`|Google／メールログイン、パスワード設定・再設定、エラー案内、未許可案内|Access & Identity|`#gbtn`, `#authEmailBox`, `#authErr`|Firebase Auth、許可メールhash|`index.html` auth/Firebase bootstrap、`SETUP-LOGIN.md`|
 |`#blockedLoginOverlay`|手動停止・7日間未利用の休止ユーザーへ理由別の停止表示|Access & Identity|`#blockedLoginBack`|`accessControl/{uid}`、`activity/{uid}`、端末notice key|`setBlockedLoginImage()`, `requireAccess()`, `recordActivity()`, `watchAccess()`|
 |`#schoolGate`|授業中・メンテナンス中の利用停止と自動解除、管理者プレビュー|Access & Identity|`#schoolGateImage`, `#schoolGateMessage`, logout|`schoolAccess/settings`、配信サーバー基準のJST時間割|`refreshSchoolClock()`, `schoolRestriction()`, `maintenanceRestricted()`, `updateSchoolGate()`, `firestore.rules`|
 |`#home` / `#regularHome`|問題集1・2／CBT ANSWER巻選択、成績概要、再開、各機能入口|Question Catalog、Progress|book tabs、`#answerVolumeSelector`、`#resumeCard`、mode buttons|問題JSON、本別成績、session、settings|`renderHome()`, `switchBook()`|

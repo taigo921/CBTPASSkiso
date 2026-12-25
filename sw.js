@@ -1,4 +1,4 @@
-const APP_BUILD='20261225-text-questions';
+const APP_BUILD='20261225-login-errors';
 const CACHE_NAME='cbtpass-offline-v1';
 const APP_SHELL=[
   './',
