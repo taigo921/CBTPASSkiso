@@ -37,3 +37,48 @@ assert.equal(ctx.loginDeviceWarnings([P('390x844@3'),P('390x844@3',false),T('820
 assert.match(W([P('390x844@3'),T('820x1180@2'),{kind:'Android',browser:'Chrome'}])[0],/iPhone・iPad以外/);
 const r=ctx.loginDeviceWarnings([P('390x844@3'),P('430x932@3'),T('820x1180@2')]);assert.equal(r.flagged.size,2,'only the iPhones are flagged');
 console.log('PASS login devices: device kind/browser detection, new-device marking (not first, within 7 days), labels, screen size, iPhone+iPad baseline warnings');
+
+async function verifyAccessAdminDevices(){
+  const createElement=()=>({style:{},children:[],append(...children){this.children.push(...children);}});
+  const list=createElement(),status=createElement();
+  const devices=[P('390x844@3'),P('430x932@3'),T('820x1180@2')]
+    .map((device,i)=>({...device,firstSeenAt:ts(now+i*day),lastSeenAt:ts(now+3*day)}));
+  const viewer={uid:'viewer',username:'管理者本人',email:'admin@example.test',devices};
+  const ordinary={uid:'ordinary',username:'通常ユーザー',devices:[]};
+  const flagged={uid:'flagged',username:'確認対象ユーザー',devices};
+  Object.assign(ctx,{
+    document:{createElement},
+    el:id=>id==='accessAdminList'?list:status,
+    canManageUsers:()=>true,
+    maintenanceUsers:[],
+    renderMaintenanceTargets(){},
+    activityIsInactive:()=>false,
+    window:{cbtUser:{uid:viewer.uid},cbtCloud:{fetchAccessUsers:async()=>[ordinary,viewer,flagged]}}
+  });
+  vm.runInContext(slice('function formatActivityJst(','function hasBlockedLoginNotice('),ctx);
+  vm.runInContext(slice('async function renderAccessAdmin()', "el('accessAdminBtn').addEventListener"),ctx);
+  const deviceBox=row=>row.children.find(child=>child.className==='mock-note admin-devices');
+  await ctx.renderAccessAdmin();
+  assert.equal(status.textContent,'登録済み 3人・⚠ 端末の使い方が要確認：確認対象ユーザー');
+  assert.deepEqual(list.children.map(row=>row.children[0].textContent),[flagged.username,ordinary.username,viewer.username]);
+  const [flaggedRow,,viewerRow]=list.children;
+  assert.equal(deviceBox(viewerRow),undefined);
+  assert.deepEqual(viewerRow.children.map(child=>child.textContent),[
+    viewer.username,viewer.email,'最終利用日時：記録なし（日本時間）','状態：利用中',
+    '管理者（停止できません）','目立たずに停止','追加教材：管理者（常に利用可）'
+  ]);
+  const flaggedDevices=deviceBox(flaggedRow).children;
+  assert.match(flaggedDevices[0].textContent,/ログイン端末：記録3件/);
+  assert.match(flaggedDevices[1].textContent,/⚠ 要確認：/);
+  assert.equal(flaggedDevices.filter(child=>child.className?.split(' ').includes('admin-device')).length,3);
+
+  list.children.length=0;
+  viewer.devices=null;
+  flagged.devices=null;
+  await ctx.renderAccessAdmin();
+  assert.equal(deviceBox(list.children[1]),undefined);
+  assert.match(deviceBox(list.children[2]).textContent,/ログイン端末：読み取れません/);
+  console.log('PASS access admin devices: viewer excluded from device details, warnings and priority sorting');
+}
+
+verifyAccessAdminDevices().catch(error=>{console.error(error);process.exitCode=1;});

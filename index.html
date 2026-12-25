@@ -27,8 +27,8 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261225-login-errors">
-<link rel="stylesheet" href="features/text-question/text-question.css?v=20261225-login-errors">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261225-own-devices">
+<link rel="stylesheet" href="features/text-question/text-question.css?v=20261225-own-devices">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -2220,14 +2220,14 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20261225-login-errors"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20261225-login-errors"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20261225-login-errors"></script>
-<script src="mock-assets/azabu-2026/text.js?v=20261225-login-errors"></script>
-<script src="features/text-question/text-question.js?v=20261225-login-errors"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20261225-login-errors"></script>
-<script src="features/private-mock/private-mock.js?v=20261225-login-errors"></script>
-<script src="features/whats-new/whats-new.js?v=20261225-login-errors"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20261225-own-devices"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20261225-own-devices"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20261225-own-devices"></script>
+<script src="mock-assets/azabu-2026/text.js?v=20261225-own-devices"></script>
+<script src="features/text-question/text-question.js?v=20261225-own-devices"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20261225-own-devices"></script>
+<script src="features/private-mock/private-mock.js?v=20261225-own-devices"></script>
+<script src="features/whats-new/whats-new.js?v=20261225-own-devices"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2754,7 +2754,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261225-login-errors';
+const SERVICE_WORKER_BUILD='20261225-own-devices';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -6709,7 +6709,7 @@ async function renderAccessAdmin(){
     const users=await window.cbtCloud.fetchAccessUsers();
     if(!canManageUsers()||window.cbtUser.uid!==viewer)return;
     maintenanceUsers=users.filter(user=>user.uid!==viewer);renderMaintenanceTargets();
-    const newcomers=users.filter(u=>Array.isArray(u.devices)&&loginDeviceWarnings(markNewLoginDevices(u.devices)).warnings.length);
+    const newcomers=users.filter(u=>u.uid!==viewer&&Array.isArray(u.devices)&&loginDeviceWarnings(markNewLoginDevices(u.devices)).warnings.length);
     status.textContent=`登録済み ${users.length}人`+(newcomers.length?`・⚠ 端末の使い方が要確認：${newcomers.map(u=>u.username||u.email||u.uid).join('、')}`:'・端末の使い方が要確認の人はいません（2台までは正常として扱います）');
     // 要確認の人を先頭に並べる。
     users.sort((a,b)=>newcomers.includes(b)-newcomers.includes(a));
@@ -6769,21 +6769,25 @@ async function renderAccessAdmin(){
         }catch(_){status.textContent='変更できませんでした。一覧を更新し、Firebaseの権限設定・通信状態を確認してください。';}
         finally{materialButton.disabled=self;}
       };
-      const devices=document.createElement('div');devices.className='mock-note admin-devices';
-      if(user.devices===null)devices.textContent='ログイン端末：読み取れません（Firestoreルール未反映の可能性）';
-      else{
-        const marked=markNewLoginDevices(user.devices),{warnings,flagged}=loginDeviceWarnings(marked);
-        const {estimated}=loginDeviceWarnings(marked);
-        const title=document.createElement('div');title.textContent=marked.length?`ログイン端末：記録${marked.length}件（実際は${estimated}台の見込み）`:'ログイン端末：記録なし';
-        devices.append(title);
-        for(const warning of warnings){const w=document.createElement('div');w.className='admin-device-new';w.textContent=`⚠ 要確認：${warning}`;devices.append(w);}
-        for(const d of marked){
-          const item=document.createElement('div');item.className='admin-device'+(flagged.has(d)?' admin-device-new':'');
-          item.textContent=`${flagged.has(d)?'⚠ ':''}${loginDeviceLabel(d)}／初回 ${formatJstMillis(d.firstMs)}／最終 ${formatJstMillis(d.lastMs)}`;
-          devices.append(item);
+      row.append(name,email,activity,accessState);
+      if(!self){
+        const devices=document.createElement('div');devices.className='mock-note admin-devices';
+        if(user.devices===null)devices.textContent='ログイン端末：読み取れません（Firestoreルール未反映の可能性）';
+        else{
+          const marked=markNewLoginDevices(user.devices),{warnings,flagged}=loginDeviceWarnings(marked);
+          const {estimated}=loginDeviceWarnings(marked);
+          const title=document.createElement('div');title.textContent=marked.length?`ログイン端末：記録${marked.length}件（実際は${estimated}台の見込み）`:'ログイン端末：記録なし';
+          devices.append(title);
+          for(const warning of warnings){const w=document.createElement('div');w.className='admin-device-new';w.textContent=`⚠ 要確認：${warning}`;devices.append(w);}
+          for(const d of marked){
+            const item=document.createElement('div');item.className='admin-device'+(flagged.has(d)?' admin-device-new':'');
+            item.textContent=`${flagged.has(d)?'⚠ ':''}${loginDeviceLabel(d)}／初回 ${formatJstMillis(d.firstMs)}／最終 ${formatJstMillis(d.lastMs)}`;
+            devices.append(item);
+          }
         }
+        row.append(devices);
       }
-      row.append(name,email,activity,accessState,devices,button,quietButton,materialButton);list.append(row);
+      row.append(button,quietButton,materialButton);list.append(row);
     }
   }catch(_){status.textContent='一覧を取得できませんでした。管理者メール・Firebaseの権限設定・通信状態を確認してください。';}
 }
