@@ -6,8 +6,8 @@
 - 個人進捗の現行wire形式、migration、merge: `index.html` の `fullStatsPayload()`、`encodeCloudProgress()`、`decodeCloudProgress()`、`mergeCloudPayloads()`。
 - 同期形式の背景と制限: `scripts/README-sync.md`。
 - 通常問題: `data/*.json`。登録対象は `index.html` の `BOOKS`。
-- 模試: `mock-assets/azabu-2026/blocks.js`、`subjects.js`、`photo-pages.js`。
-- 画像教材: CBT辞典は `dictionary-assets/exercises/manifest.json` と `dictionary-assets/mock-exams/manifest.json`。別Featureの学校Forms歯科理工は `dictionary-assets/dental-materials/manifest.json`。原本PDFからの生成規則は各import script。
+- 模試: `mock-assets/azabu-2026/blocks.js`、`subjects.js`、`photo-pages.js`、文章は `text.js`。
+- 画像教材: CBT辞典は `dictionary-assets/exercises/manifest.json` と `dictionary-assets/mock-exams/manifest.json`。別Featureの学校Forms歯科理工は `dictionary-assets/dental-materials/manifest.json`。各manifestの隣の `text.json` が問題・解説の文章を持つ。原本PDFからの生成規則は各import script。
 
 この文書は索引であり、schema全文を複製しない。フィールドを変える場合は上記実装とルールを先に更新する。
 
@@ -139,6 +139,7 @@ CBT ANSWER（`answer5` は独立タブ「画像演習」）は `answer1`〜`answ
 
 - クラウド保存はread-merge-writeを同じFirestore transactionで行う。
 - 回答回数、XP、best streakなど既存の累積値を古い端末で減らさない。
+- 文章データは、辞典・歯科理工では `text.json` の `items[uid]`、麻布模試2026では `text.js` の `TOGO_MOCK_TEXT["ブロック-問番号"]`。`question`、`choices`、`questionFigures`（`src`・`w`・`h`）、`explanation_intro`、`explanation`（`mark`・`labels`・`text`）、`explanationFigures`、`scope`、`guide`、`choiceHead` を持つ。正答はmanifest／`blocks.js` だけに置く。本文では `[[下線]]`、`{4|4/4|4}`（上下左右の歯式）、`<sub>` だけを記号として使い、ほかはエスケープする。文章が無い問題（`DENTAL-MATERIALS-049` は原本画面に問題文が写っていない）は従来の画像を表示する。
 - 辞典・歯科理工の `favorites[sourceId]` は `{on, at}` とし、端末間では新しい `at` を採用する。同時刻はlocalを維持し、解除も `on:false` のtombstoneとして同期する。
 - malformedな `progressDataV1`、欠損・不一致の `progressDataV2` chunkは空データとして上書きせず、保存を止める。
 - leaderboard公開失敗はprivate progress同期の失敗として扱わない。

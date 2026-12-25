@@ -79,7 +79,7 @@
 - state / hooks相当: `selectedMockBlock`、`mockProgress`、`mockSubjectSession`（`mode`、画面内だけの `feedbackKey`、`wrongOnly` を含む）、`renderMockHome()`、`renderMockExam()`、`startMockSubjectPractice()`。
 - API / service: `saveMockProgress()`、`saveMockSubjectPractice()`、画像拡大viewer。
 - DB: ブロック別 `togo_mock_azabu2026_block*_v1_{uid}` は圧縮進捗の `mockExams` として同期し、回答成績をランキング集計へ渡す。科目別 `togo_mock_subject_v1_{uid}_{subject}` は端末のみで、`mode` と確定回答ごとの `updatedAt` を持つ。旧回答の時刻は科目保存データの `updatedAt` を使う。`mode` のない回答済み旧データは本番形式として扱う。
-- 関連ファイル: `index.html` のmock部分、`mock-assets/azabu-2026/blocks.js`、`subjects.js`、`photo-pages.js` と画像、`scripts/test_mock_exam.cjs`、`scripts/test_mock_subjects.cjs`。
+- 関連ファイル: `index.html` のmock部分、`mock-assets/azabu-2026/blocks.js`、`subjects.js`、`photo-pages.js`、`text.js`（問題・解説の文章）と `figures/`、`features/text-question/`、`scripts/test_mock_exam.cjs`、`scripts/test_mock_subjects.cjs`。
 - 他Featureとの依存: 通常問題集・通常成績・XPとは分離。Progressはブロック別進捗を同期し、Leaderboardはその公開集計だけを使う。
 
 ### 麻布CBT模試2027（追加教材の許可制）
@@ -97,18 +97,19 @@
 - state / hooks相当: `features/dictionary-practice/dictionary-practice.js` 内の `SOURCES`、`sourceKey`、`manifest`、`progress`、`mode`、`sessionMode`、`sessionIndices`、`currentIndex`、`renderHome()`、`open()`、`renderQuestion()`、`submit()`。
 - API / service: 各教材manifestの静的fetch、LocalStorage、共通 `openImageZoom()`、`cloudSyncSoon()`。
 - DB: 辞典②、辞典③模試1、模試2で異なるLocalStorage keyを使い、圧縮進捗の `practiceSets` として本人のFirestoreへ同期する。
-- 関連ファイル: `features/dictionary-practice/`、`dictionary-assets/exercises/`、`dictionary-assets/mock-exams/`、`scripts/import_cbt_dictionary.py`、`scripts/import_cbt_dictionary3.py`、各静的テスト、`scripts/test_dictionary_browser.cjs`。
+- 表示: 問題・選択肢・解説は `text.json` の文章を `features/text-question/` で描画し、写真・図・表だけを `figures/` の画像で出す。文章が無いとき、または読み込めないときは従来の問題／解説画像へ戻る。
+- 関連ファイル: `features/dictionary-practice/`、`features/text-question/`、`dictionary-assets/exercises/`、`dictionary-assets/mock-exams/`、`scripts/import_cbt_dictionary.py`、`scripts/import_cbt_dictionary3.py`、各静的テスト、`scripts/test_dictionary_browser.cjs`。
 - 他Featureとの依存: Access後に利用し、画面切替と画像viewerを共用する。通常問題集、Study Route、Gamificationとは分離し、Progress & Syncへ専用履歴、Leaderboardへ公開集計だけを渡す。
 
 ## 歯科理工Forms演習
 
-- 機能: 学校配布の歯科理工Formsで正答確認済みの47問を、CBT辞典とは別のホームタブから解く。単一選択と複数選択を採点し、回答後に正答参照画像を表示する。共用UIで問題別お気に入りと、間違えた問題だけ／お気に入りだけの演習も行う。
+- 機能: 学校配布の歯科理工Formsで正答確認済みの47問を、CBT辞典とは別のホームタブから解く。問題と選択肢は文章で表示し（FORM-049だけは画像）、単一選択と複数選択を採点して正解を示す。共用UIで問題別お気に入りと、間違えた問題だけ／お気に入りだけの演習も行う。
 - Route / 画面: ホームの `[data-book="dentalMaterials"]`、共用UIの `#dictionaryHome`、`#dictionaryList`、`#dictionaryPractice`。一覧は掲載順・正答率が低い順に切り替えられる。
 - 主なUI: 歯科理工tab、`#dictionaryStart`、`#dictionaryQuestionImage`、`#dictionaryChoices`、`#dictionaryResult`、`#dictionaryExplanationImage`。
 - state / hooks相当: `dentalMaterialsHomeSelected` と、共用viewer内の `SOURCES.dentalMaterials`、manifest、専用progress。
 - API / service: 歯科理工manifestの静的fetch、LocalStorage、共通 `openImageZoom()`、`cloudSyncSoon()`。
 - DB: `togo_dental_materials_forms_progress_v1_{uid}` を使い、辞典進捗と分けたまま圧縮進捗の `practiceSets` として本人のFirestoreへ同期する。
-- 関連ファイル: `index.html`、`features/dictionary-practice/`、`dictionary-assets/dental-materials/`、`scripts/import_dental_materials_forms.py`、`scripts/test_dental_materials_forms.cjs`、`scripts/test_dictionary_browser.cjs`。
+- 関連ファイル: `index.html`、`features/dictionary-practice/`、`features/text-question/`、`dictionary-assets/dental-materials/`、`scripts/import_dental_materials_forms.py`、`scripts/test_dental_materials_forms.cjs`、`scripts/test_dictionary_browser.cjs`。
 - 他Featureとの依存: Dictionary Practiceとは表示基盤だけを共用する。通常問題集、Study Route、Gamificationとは分離し、Progress & Syncへ専用履歴、Leaderboardへ公開集計だけを渡す。
 
 ## ガイド編・画像viewer・検査値参照

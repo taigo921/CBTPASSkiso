@@ -52,6 +52,7 @@ node scripts/test_reported_question_images.cjs
 node scripts/test_dictionary_practice.cjs
 node scripts/test_dictionary3_practice.cjs
 node scripts/test_dental_materials_forms.cjs
+node scripts/test_text_questions.cjs
 node scripts/test_dictionary_review_modes.cjs
 node scripts/test_rank_progression.cjs
 node scripts/test_atlas_questions.cjs

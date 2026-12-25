@@ -29,6 +29,7 @@ toGOは、歯科国試の問題集・麻布模試を演習し、回答履歴、�
 |`dictionary-assets/mock-exams/`|辞典③の誌上模試1・2（原本に実在する624問）のmanifest、問題画像、公式解説画像。原本PDFは含めない|
 |`dictionary-assets/dental-materials/`|学校配布の歯科理工Forms 50問のうち、正答画面またはユーザー確認で正答を確定できた47問のmanifest、問題画像、正答参照画像。未確定3問と原本PDFは含めない|
 |`features/dictionary-practice/`|辞典演習専用のUI、端末進捗、出題・採点ロジック|
+|`features/text-question/`|辞典②・③、歯科理工Forms、麻布模試2026の問題・選択肢・解説を文章で描画する共用部品|
 |`features/whats-new/`|ホームのお知らせ定義、表示対象の判定、端末の既読管理|
 |`assets/`|アプリUIで使う静的メディア|
 |`firestore.rules`|Firestoreの権限・公開データ形状のsource of truth|

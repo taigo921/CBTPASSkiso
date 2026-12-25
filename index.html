@@ -27,7 +27,8 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261224-maintenance-targets">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261225-text-questions">
+<link rel="stylesheet" href="features/text-question/text-question.css?v=20261225-text-questions">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1754,7 +1755,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
     <div class="row-btns"><button class="ghost-btn" id="syncNowBtn">今すぐ同期</button><button class="ghost-btn" id="exportProgressBtn">進捗をバックアップ</button></div>
     <p class="mock-note" id="syncBackupStatus"></p>
     <p class="mock-note">同期修正版：9/23-4（詳細記録の保存方式を更新）</p>
-    <p class="mock-note" id="accountStatus">表示版：12/24・ログイン確認中</p>
+    <p class="mock-note" id="accountStatus">表示版：12/25・ログイン確認中</p>
 
     <div class="setting">
       <label>「遅い」の基準時間 <input type="number" id="slowSec" min="5" max="600" step="5"> 秒</label>
@@ -1888,11 +1889,13 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
     </div>
     <div class="mock-exam-card">
       <div class="row-btns"><button class="ghost-btn" id="mockListBtn">問題一覧へ</button><button class="ghost-btn" id="mockPrevBtn">前の問題</button><button class="ghost-btn" id="mockNextBtn">次の問題</button></div>
-      <div class="mock-exam-toolbar"><b id="mockExamNumber">問1</b><span>選択肢は資料の画面どおりです</span><button type="button" id="mockExamZoom">問題を拡大</button><button type="button" id="mockPhotoZoom" class="hidden">別冊写真（原本）</button></div>
+      <div class="mock-exam-toolbar"><b id="mockExamNumber">問1</b><button type="button" id="mockExamZoom">問題を拡大</button><button type="button" id="mockPhotoZoom" class="hidden">別冊写真（原本）</button></div>
+      <div id="mockExamText" class="hidden"></div>
       <img id="mockExamImage" class="mock-source" alt="CBT模試の問題">
       <div class="mock-answer-row" id="mockExamChoices" aria-label="回答を選ぶ"></div>
       <button type="button" class="mock-submit" id="mockExamSubmit" disabled>回答する</button>
       <div class="mock-result hidden" id="mockExamResult"></div>
+      <div id="mockExplanationText" class="exp hidden"></div>
       <img id="mockExplanationImage" class="mock-explanation-source hidden" alt="公式の解答と解説">
       <div id="mockExtraExplanations"></div>
     </div>
@@ -1904,12 +1907,14 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
     <div class="mock-exam-card">
       <div class="row-btns"><button type="button" class="ghost-btn" id="mockSubjectBack">科目一覧へ</button></div>
       <p id="mockSubjectNumber" class="mock-note"></p>
+      <div id="mockSubjectText" class="hidden"></div>
       <img id="mockSubjectImage" class="mock-source" alt="模試の問題">
       <button type="button" class="image-zoom-hint" id="mockSubjectZoom">🔍 タップして拡大</button>
       <button type="button" class="image-zoom-hint hidden" id="mockSubjectPhotoZoom">📷 別冊写真（原本）</button>
       <div id="mockSubjectChoices" class="mock-answer-row"></div>
       <button type="button" class="mock-submit" id="mockSubjectSubmit">回答を確定して次へ</button>
       <div id="mockSubjectResult" class="mock-result hidden"></div>
+      <div id="mockSubjectExplanationText" class="exp hidden"></div>
       <div id="mockSubjectExplanations"></div>
       <div id="mockSubjectReviewNav" class="mock-subject-review-nav hidden"><button type="button" id="mockSubjectReviewPrev">‹ 前の問題</button><button type="button" id="mockSubjectWrongOnly" aria-pressed="false">×の問題だけ</button><button type="button" id="mockSubjectReviewNext">次の問題 ›</button><p id="mockSubjectReviewEmpty" class="mock-subject-review-empty hidden">不正解の問題はありません</p></div>
       <div id="mockSubjectReview" class="mock-question-list hidden"></div>
@@ -1951,6 +1956,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
         <span class="dictionary-source-id" id="dictionaryNumber">—</span>
         <button type="button" class="dictionary-fav" id="dictionaryFavBtn" aria-pressed="false" title="お気に入り" aria-label="お気に入り">☆</button>
       </div>
+      <div id="dictionaryQuestionText" class="hidden"></div>
       <img id="dictionaryQuestionImage" class="dictionary-image" alt="辞典②の問題">
       <p id="dictionaryHistory" class="dictionary-note hidden"></p>
       <div id="dictionaryChoices" class="dictionary-choices" aria-label="回答を選ぶ"></div>
@@ -1968,6 +1974,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
       </div>
       <div id="dictionaryExplanation" class="dictionary-explanation hidden">
         <h2>📣 <span id="dictionaryExplanationTitle">公式解説</span></h2>
+        <div id="dictionaryExplanationText"></div>
         <img id="dictionaryExplanationImage" class="dictionary-image" alt="辞典②の公式解説">
       </div>
     </div>
@@ -2212,12 +2219,14 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20261224-maintenance-targets"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20261224-maintenance-targets"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20261224-maintenance-targets"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20261224-maintenance-targets"></script>
-<script src="features/private-mock/private-mock.js?v=20261224-maintenance-targets"></script>
-<script src="features/whats-new/whats-new.js?v=20261224-maintenance-targets"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20261225-text-questions"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20261225-text-questions"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20261225-text-questions"></script>
+<script src="mock-assets/azabu-2026/text.js?v=20261225-text-questions"></script>
+<script src="features/text-question/text-question.js?v=20261225-text-questions"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20261225-text-questions"></script>
+<script src="features/private-mock/private-mock.js?v=20261225-text-questions"></script>
+<script src="features/whats-new/whats-new.js?v=20261225-text-questions"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2303,6 +2312,10 @@ let mockHomeSelected=false,dictionaryHomeSelected=false,dentalMaterialsHomeSelec
 let selectedMockBlock=1;
 function mockQuestions(block=selectedMockBlock){return block===1?AZABU_MOCK_2026_BLOCK1:(window.TOGO_MOCK_BLOCKS?.[block]||[]);}
 function mockPhotoPage(block,no){return window.TOGO_MOCK_PHOTO_PAGES?.[`${block}-${no}`]||'';}
+function mockText(block,no){return window.textQuestion&&window.TOGO_MOCK_TEXT?.[`${block}-${no}`]||null;}
+// 文章の表示欄を埋める。空なら隠し、従来の画像を使う。
+function setMockText(id,html){const box=el(id);if(!box)return;box.innerHTML=html;box.classList.toggle('hidden',!html);}
+function fillMockChoice(button,key,text){button.dataset.choice=key;if(text)button.innerHTML=window.textQuestion.choiceHtml(key,text.choices[key]);else button.textContent=key;}
 function mockForwardOnly(block=selectedMockBlock){return block===5||block===6;}
 function mockFrontier(){const i=mockQuestions().findIndex(q=>!mockProgress.answers[q.no]?.answered);return i<0?mockQuestions().length:i;}
 function mockStorageKey(block=selectedMockBlock){return `togo_mock_azabu2026_block${block}_v1_`+(window.cbtUser?.uid||'local');}
@@ -2437,11 +2450,13 @@ function renderMockSubjectPractice(){
   const correct=s.qs.filter(q=>s.answers[q.key]?.answered&&s.answers[q.key].picked===q.answer).length;
   el('mockSubjectProgress').textContent=complete?`終了：${s.qs.length}問中${correct}問正解 ・ 解説を確認できます`:(s.mode==='instant'?`${index+1} / ${s.qs.length}問 ・ 1問ずつ答え合わせ`:`${index+1} / ${s.qs.length}問 ・ 回答確定後は戻れません`);
   el('mockSubjectNumber').textContent=`ブロック${q.block}・問${q.no} ／ ${q.subject}`;el('mockSubjectNumber').classList.toggle('hidden',emptyWrongOnly);
-  el('mockSubjectImage').src=q.image;el('mockSubjectImage').classList.toggle('hidden',emptyWrongOnly);el('mockSubjectZoom').classList.toggle('hidden',emptyWrongOnly);
-  const photoPage=mockPhotoPage(q.block,q.no);el('mockSubjectPhotoZoom').classList.toggle('hidden',!photoPage||emptyWrongOnly);el('mockSubjectPhotoZoom').dataset.src=photoPage;
-  const choices=el('mockSubjectChoices');choices.innerHTML='';choices.classList.toggle('hidden',emptyWrongOnly);
+  const text=mockText(q.block,q.no);
+  setMockText('mockSubjectText',text&&!emptyWrongOnly?window.textQuestion.questionHtml(text,{scope:true}):'');
+  if(!text)el('mockSubjectImage').src=q.image;el('mockSubjectImage').classList.toggle('hidden',emptyWrongOnly||!!text);el('mockSubjectZoom').classList.toggle('hidden',emptyWrongOnly||!!text);
+  const photoPage=mockPhotoPage(q.block,q.no);el('mockSubjectPhotoZoom').classList.toggle('hidden',!photoPage||emptyWrongOnly||!!text);el('mockSubjectPhotoZoom').dataset.src=photoPage;
+  const choices=el('mockSubjectChoices');choices.innerHTML='';choices.classList.toggle('hidden',emptyWrongOnly);choices.classList.toggle('with-text',!!text);
   for(const key of q.choices||'ABCDE'){
-    const button=document.createElement('button');button.type='button';button.className='mock-choice';button.textContent=key;
+    const button=document.createElement('button');button.type='button';button.className='mock-choice';fillMockChoice(button,key,text);
     button.disabled=complete||showingFeedback;button.classList.toggle('selected',s.answers[q.key]?.picked===key);
     if(complete||showingFeedback){if(key===q.answer)button.classList.add('correct');else if(key===s.answers[q.key]?.picked)button.classList.add('wrong');}
     button.addEventListener('click',()=>{if(s.owner!==(window.cbtUser?.uid||'local')||s.answers[q.key]?.answered)return;s.answers[q.key]={picked:key,answered:false};saveMockSubjectPractice();renderMockSubjectPractice();});choices.appendChild(button);
@@ -2463,9 +2478,11 @@ function renderMockSubjectPractice(){
   const review=el('mockSubjectReview');review.innerHTML='';review.classList.toggle('hidden',!complete||emptyWrongOnly);
   if(complete){for(const i of reviewIndices){const item=s.qs[i],isCorrect=s.answers[item.key]?.picked===item.answer,button=document.createElement('button');button.type='button';button.className='mock-choice';button.classList.toggle('selected',i===index);button.textContent=`${isCorrect?'○':'×'} ブロック${item.block}・問${item.no}`;button.addEventListener('click',()=>{s.reviewIndex=i;renderMockSubjectPractice();});review.appendChild(button);}}
   const showResult=complete||showingFeedback,isCorrect=s.answers[q.key]?.picked===q.answer;
-  const result=el('mockSubjectResult');result.classList.toggle('hidden',!showResult||emptyWrongOnly);result.classList.toggle('bad',showResult&&!isCorrect);result.textContent=showResult?`${isCorrect?'⭕️ 正解':'❌ 不正解'} ・ あなたの回答：${s.answers[q.key].picked} ／ 正解：${q.answer}。${q.explanation||''}`:'';
+  const result=el('mockSubjectResult');result.classList.toggle('hidden',!showResult||emptyWrongOnly);result.classList.toggle('bad',showResult&&!isCorrect);result.textContent=showResult?`${isCorrect?'⭕️ 正解':'❌ 不正解'} ・ あなたの回答：${s.answers[q.key].picked} ／ 正解：${q.answer}。${text?'':q.explanation||''}`:'';
   const explanations=el('mockSubjectExplanations');explanations.innerHTML='';explanations.classList.toggle('hidden',emptyWrongOnly);
-  if(showResult){const images=q.explanationImages?.length?q.explanationImages:(q.explanationImage?[q.explanationImage]:[]);for(const src of images){const img=document.createElement('img');img.className='mock-explanation-source';img.src=src;img.alt='公式の解答と解説';img.addEventListener('click',()=>openImageZoom(src,img.alt));explanations.appendChild(img);}}
+  const explained=!!text&&window.textQuestion.hasExplanation(text);
+  setMockText('mockSubjectExplanationText',showResult&&!emptyWrongOnly&&explained?window.textQuestion.explanationHtml(text):'');
+  if(showResult&&!explained){const images=q.explanationImages?.length?q.explanationImages:(q.explanationImage?[q.explanationImage]:[]);for(const src of images){const img=document.createElement('img');img.className='mock-explanation-source';img.src=src;img.alt='公式の解答と解説';img.addEventListener('click',()=>openImageZoom(src,img.alt));explanations.appendChild(img);}}
   const reviewNav=el('mockSubjectReviewNav'),wrongOnly=el('mockSubjectWrongOnly'),empty=el('mockSubjectReviewEmpty');reviewNav.classList.toggle('hidden',!complete);
   wrongOnly.classList.toggle('on',s.wrongOnly);wrongOnly.setAttribute('aria-pressed',String(s.wrongOnly));
   empty.classList.toggle('hidden',!emptyWrongOnly);
@@ -2736,7 +2753,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261224-maintenance-targets';
+const SERVICE_WORKER_BUILD='20261225-text-questions';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -2896,7 +2913,7 @@ function canViewLeaderboard(user=window.cbtUser){
 function updateLeaderboardAccess(){
   window.privateMock?.updateAccess();
   el('rankBtn').classList.toggle('hidden',!isLeaderboardMember());
-  el('accountStatus').textContent='表示版：12/24・'+(window.cbtUser?window.cbtUser.email+'・メール'+(window.cbtUser.emailVerified?'確認済み':'未確認'):'未ログイン');
+  el('accountStatus').textContent='表示版：12/25・'+(window.cbtUser?window.cbtUser.email+'・メール'+(window.cbtUser.emailVerified?'確認済み':'未確認'):'未ログイン');
   el('accessAdminBtn').classList.toggle('hidden',!canManageUsers());
   leaderboardUsersCache=null;
   el('accessAdminList').textContent='';el('accessAdminStatus').textContent='';el('adminStudyList').textContent='';el('adminStudyStatus').textContent='';el('adminStudySec').classList.toggle('hidden',true);
@@ -4648,7 +4665,9 @@ function renderMockExam(){
   if(!q){renderHome();return;}
   showOnly('mockExam');el('footer').classList.add('hidden');
   xmasSleighQuestionShown(`mock:${selectedMockBlock}:${q.no}`);
-  el('mockExamImage').classList.remove('hidden');el('mockExamChoices').classList.remove('hidden');el('mockExamSubmit').classList.remove('hidden');el('mockExamZoom').classList.remove('hidden');
+  const text=mockText(selectedMockBlock,q.no);
+  setMockText('mockExamText',text?window.textQuestion.questionHtml(text,{scope:true}):'');setMockText('mockExplanationText','');
+  el('mockExamImage').classList.toggle('hidden',!!text);el('mockExamChoices').classList.remove('hidden');el('mockExamSubmit').classList.remove('hidden');el('mockExamZoom').classList.toggle('hidden',!!text);
   const saved=mockProgress.answers[q.no];
   mockExamState.picked=saved?.picked||null;mockExamState.answered=!!saved?.answered;mockExamState.startedAt=Date.now();
   saveMockProgress();el('mockPrevBtn').disabled=mockForwardOnly()||mockExamState.index===0;el('mockNextBtn').disabled=mockForwardOnly()||mockExamState.index===qs.length-1;
@@ -4656,21 +4675,21 @@ function renderMockExam(){
   el('mockExamTitle').textContent=`2026 9/19 麻布模試：ブロック${selectedMockBlock}`;
   el('mockExamNumber').textContent=`問${q.no} ／ ${mockQuestionSubject(selectedMockBlock,q.no)}`;
   el('mockExamProgress').textContent=`${mockExamState.index+1} / ${qs.length}問${mockForwardOnly()?' ・ 連問：確定すると戻れません':''}`;
-  el('mockExamImage').src=q.image;
-  const photoPage=mockPhotoPage(selectedMockBlock,q.no);el('mockPhotoZoom').classList.toggle('hidden',!photoPage);el('mockPhotoZoom').dataset.src=photoPage;
+  if(!text)el('mockExamImage').src=q.image;
+  const photoPage=mockPhotoPage(selectedMockBlock,q.no);el('mockPhotoZoom').classList.toggle('hidden',!photoPage||!!text);el('mockPhotoZoom').dataset.src=photoPage;
   el('mockExamResult').classList.add('hidden');el('mockExamResult').textContent='';
   el('mockExplanationImage').classList.add('hidden');el('mockExplanationImage').removeAttribute('src');
   el('mockExtraExplanations').innerHTML='';
   el('mockExamSubmit').disabled=!mockExamState.picked;el('mockExamSubmit').textContent=mockForwardOnly()?'回答を確定して次へ（変更不可）':'回答する';
-  const choices=el('mockExamChoices');choices.innerHTML='';
+  const choices=el('mockExamChoices');choices.innerHTML='';choices.classList.toggle('with-text',!!text);
   [...(q.choices||'ABCDE')].forEach(key=>{
-    const button=document.createElement('button');button.type='button';button.className='mock-choice';button.textContent=key;
+    const button=document.createElement('button');button.type='button';button.className='mock-choice';fillMockChoice(button,key,text);
     button.classList.toggle('selected',mockExamState.picked===key);
     button.addEventListener('click',()=>{
       if(mockExamState.answered)return;
       mockExamState.picked=key;
       saveMockProgress();
-      choices.querySelectorAll('button').forEach(item=>item.classList.toggle('selected',item.textContent===key));
+      choices.querySelectorAll('button').forEach(item=>item.classList.toggle('selected',item.dataset.choice===key));
       el('mockExamSubmit').disabled=false;
     });
     choices.appendChild(button);
@@ -4700,7 +4719,9 @@ function submitMockExam(){
   else showMockResult();
 }
 function renderMockExplanationImages(q){
-  const images=q.explanationImages||(q.explanationImage?[q.explanationImage]:[]);
+  const text=mockText(selectedMockBlock,q.no),explained=!!text&&window.textQuestion.hasExplanation(text);
+  setMockText('mockExplanationText',explained?window.textQuestion.explanationHtml(text):'');
+  const images=explained?[]:q.explanationImages||(q.explanationImage?[q.explanationImage]:[]);
   el('mockExtraExplanations').innerHTML='';
   el('mockExplanationImage').classList.toggle('hidden',!images.length);
   if(images.length)el('mockExplanationImage').src=images[0];
@@ -4713,7 +4734,9 @@ function openMockExplanation(q){
   for(const id of ['mockExamImage','mockExamChoices','mockExamSubmit','mockExamZoom','mockPrevBtn','mockNextBtn'])el(id).classList.add('hidden');
   el('mockExamTitle').textContent=`2026 9/19 麻布模試：ブロック${selectedMockBlock}の解説`;
   el('mockExamNumber').textContent=`問${q.no} ／ ${mockQuestionSubject(selectedMockBlock,q.no)}`;el('mockExamProgress').textContent='回答は確定済みです。変更はできません。';
-  const a=mockProgress.answers[q.no],result=el('mockExamResult');result.classList.remove('hidden');result.classList.toggle('bad',a.picked!==q.answer);result.textContent=`あなたの回答：${a.picked} ／ 正解：${q.answer}`;
+  const a=mockProgress.answers[q.no],result=el('mockExamResult'),text=mockText(selectedMockBlock,q.no);
+  setMockText('mockExamText',text?window.textQuestion.questionHtml(text,{scope:true})+window.textQuestion.answeredChoicesHtml(text,a.picked,q.answer):'');
+ result.classList.remove('hidden');result.classList.toggle('bad',a.picked!==q.answer);result.textContent=`あなたの回答：${a.picked} ／ 正解：${q.answer}`;
   renderMockExplanationImages(q);window.scrollTo({top:0,behavior:'smooth'});
 }
 function showMockResult(){
@@ -4722,11 +4745,11 @@ function showMockResult(){
   const correct=mockExamState.picked===q.answer;
   el('mockExamChoices').querySelectorAll('button').forEach(button=>{
     button.disabled=true;
-    if(button.textContent===q.answer)button.classList.add('correct');
-    else if(button.textContent===mockExamState.picked)button.classList.add('wrong');
+    if(button.dataset.choice===q.answer)button.classList.add('correct');
+    else if(button.dataset.choice===mockExamState.picked)button.classList.add('wrong');
   });
   const result=el('mockExamResult');result.classList.toggle('bad',!correct);
-  result.textContent=(correct?'正解！':'不正解。')+` 正解は ${q.answer}。${q.explanation}`;
+  result.textContent=(correct?'正解！':'不正解。')+` 正解は ${q.answer}。${mockText(selectedMockBlock,q.no)?'':q.explanation}`;
   result.classList.remove('hidden');
   renderMockExplanationImages(q);
   el('mockExamSubmit').disabled=false;

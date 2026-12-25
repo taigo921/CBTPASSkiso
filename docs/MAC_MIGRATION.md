@@ -172,6 +172,7 @@ for test in \
   test_dictionary_practice \
   test_dictionary3_practice \
   test_dental_materials_forms \
+  test_text_questions \
   test_rank_progression
 do
   node "scripts/${test}.cjs"

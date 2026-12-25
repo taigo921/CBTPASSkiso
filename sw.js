@@ -1,4 +1,4 @@
-const APP_BUILD='20261224-maintenance-targets';
+const APP_BUILD='20261225-text-questions';
 const CACHE_NAME='cbtpass-offline-v1';
 const APP_SHELL=[
   './',
@@ -6,13 +6,19 @@ const APP_SHELL=[
   `./mock-assets/azabu-2026/blocks.js?v=${APP_BUILD}`,
   `./mock-assets/azabu-2026/subjects.js?v=${APP_BUILD}`,
   `./mock-assets/azabu-2026/photo-pages.js?v=${APP_BUILD}`,
+  `./mock-assets/azabu-2026/text.js?v=${APP_BUILD}`,
+  `./features/text-question/text-question.css?v=${APP_BUILD}`,
+  `./features/text-question/text-question.js?v=${APP_BUILD}`,
   `./features/dictionary-practice/dictionary-practice.css?v=${APP_BUILD}`,
   `./features/dictionary-practice/dictionary-practice.js?v=${APP_BUILD}`,
   `./features/private-mock/private-mock.js?v=${APP_BUILD}`,
   `./features/whats-new/whats-new.js?v=${APP_BUILD}`,
   './dictionary-assets/exercises/manifest.json',
   './dictionary-assets/mock-exams/manifest.json',
-  './dictionary-assets/dental-materials/manifest.json'
+  './dictionary-assets/dental-materials/manifest.json',
+  './dictionary-assets/exercises/text.json',
+  './dictionary-assets/mock-exams/text.json',
+  './dictionary-assets/dental-materials/text.json'
 ];
 // Clear legacy source-image data once per cache. Later installs preserve downloaded books.
 const UPDATED_DATA_PURGE_MARKER='./__purged-updated-data-v1';

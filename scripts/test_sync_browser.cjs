@@ -43,10 +43,10 @@ const server=http.createServer((req,res)=>{
    await page.waitForFunction(()=>document.getElementById('dictionaryStatus').textContent.includes('956'));
    assert.ok(await page.locator('#dictionaryHome').isVisible());
    await page.locator('#dictionaryStart').click();assert.equal(await page.locator('#dictionaryNumber').textContent(),'A001');
-   await page.waitForFunction(()=>document.getElementById('dictionaryQuestionImage').naturalWidth>0);
-   await page.locator('#dictionaryChoices button').filter({hasText:/^B$/}).click();await page.locator('#dictionarySubmit').click();
+   assert.ok(await page.locator('#dictionaryQuestionText .qtext').isVisible());
+   await page.locator('#dictionaryChoices button[data-choice="B"]').click();await page.locator('#dictionarySubmit').click();
    assert.match(await page.locator('#dictionaryResult').textContent(),/○ 正解/);
-   await page.waitForFunction(()=>document.getElementById('dictionaryExplanationImage').naturalWidth>0);
+   assert.ok(await page.locator('#dictionaryExplanationText .exp-intro').first().isVisible());
    assert.deepEqual(await page.evaluate(()=>({answered:statsByBook.book1.answered,xp:game.xp})),regularBefore,'dictionary result stays outside regular progress and XP');
    await page.evaluate(()=>{window.cbtUser={uid:'sync-test',extraMaterials:true};switchBook('book1');});
   }
@@ -172,10 +172,10 @@ const server=http.createServer((req,res)=>{
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'subject practice fits viewport');
    assert.ok(await page.locator('#mockSubjectResult').isHidden());
    const firstAnswer=await page.evaluate(()=>mockSubjectSession.qs[0].answer);
-   await page.locator('#mockSubjectChoices button').filter({hasText:new RegExp('^'+firstAnswer+'$')}).click();
+   await page.locator(`#mockSubjectChoices button[data-choice="${firstAnswer}"]`).click();
    await page.locator('#mockSubjectBack').click();
    await page.locator('#mockSubjectStart').click();
-   assert.equal(await page.locator('#mockSubjectChoices .selected').textContent(),firstAnswer);
+   assert.equal(await page.locator('#mockSubjectChoices .selected').getAttribute('data-choice'),firstAnswer);
    await page.locator('#mockSubjectSubmit').click();
    await page.reload();await page.waitForFunction(()=>window.cbtAppReady);
    await page.evaluate(()=>switchBook('mock'));
@@ -186,7 +186,7 @@ const server=http.createServer((req,res)=>{
    const remaining=await page.evaluate(()=>mockSubjectSession.qs.length-1);
    for(let i=0;i<remaining;i++){
     const answer=await page.evaluate(()=>{const s=mockSubjectSession;return s.qs.find(q=>!s.answers[q.key]?.answered).answer;});
-    await page.locator('#mockSubjectChoices button').filter({hasText:new RegExp('^'+answer+'$')}).click();
+    await page.locator(`#mockSubjectChoices button[data-choice="${answer}"]`).click();
     await page.locator('#mockSubjectSubmit').click();
     if(i<remaining-1)assert.ok(await page.locator('#mockSubjectResult').isHidden());
    }
@@ -196,7 +196,7 @@ const server=http.createServer((req,res)=>{
    await page.locator('#mockSubjectReview button').last().click();
    assert.equal(await page.locator('#mockSubjectChoices button:enabled').count(),0);
    assert.equal(await page.evaluate(()=>JSON.stringify([1,2,3,4,5,6].map(block=>safeGet(mockKeyFor(block))))),sourceBefore);
-   assert.ok(await page.locator('#mockSubjectExplanations img').count()>0);
+   assert.ok(await page.locator('#mockSubjectExplanationText .exp-item').first().isVisible());assert.equal(await page.locator('#mockSubjectImage').isVisible(),false);
    await page.locator('#mockSubjectBack').click();
    await page.evaluate(()=>{window.cbtUser={uid:'another-user'};renderMockHome();});
    await page.locator('#mockSubjectSelect').selectOption('冠橋義歯学');

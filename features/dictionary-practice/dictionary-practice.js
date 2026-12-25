@@ -2,10 +2,10 @@
   'use strict';
 
   const SOURCES={
-    dictionary2:{title:'CBTの辞典② 基礎臨床',shortTitle:'CBTの辞典②',url:'dictionary-assets/exercises/manifest.json',count:956,schema:2,prefix:'togo_dictionary2_progress_v1_'},
-    mock1:{title:'CBTの辞典③ 誌上模試1',shortTitle:'辞典③ 模試1',url:'dictionary-assets/mock-exams/manifest.json',count:320,schema:1,mock:1,prefix:'togo_dictionary3_mock1_progress_v1_'},
-    mock2:{title:'CBTの辞典③ 誌上模試2',shortTitle:'辞典③ 模試2',url:'dictionary-assets/mock-exams/manifest.json',count:304,schema:1,mock:2,prefix:'togo_dictionary3_mock2_progress_v1_'},
-    dentalMaterials:{title:'学校配布 歯科理工 Forms',shortTitle:'歯科理工 Forms',url:'dictionary-assets/dental-materials/manifest.json',count:47,schema:1,prefix:'togo_dental_materials_forms_progress_v1_',allowUnresolved:true,groups:['2024 Forms'],explanationTitle:'学校Formsの正答参照画像'}
+    dictionary2:{title:'CBTの辞典② 基礎臨床',shortTitle:'CBTの辞典②',url:'dictionary-assets/exercises/manifest.json',count:956,text:'dictionary-assets/exercises/text.json',schema:2,prefix:'togo_dictionary2_progress_v1_'},
+    mock1:{title:'CBTの辞典③ 誌上模試1',shortTitle:'辞典③ 模試1',url:'dictionary-assets/mock-exams/manifest.json',text:'dictionary-assets/mock-exams/text.json',count:320,schema:1,mock:1,prefix:'togo_dictionary3_mock1_progress_v1_'},
+    mock2:{title:'CBTの辞典③ 誌上模試2',shortTitle:'辞典③ 模試2',url:'dictionary-assets/mock-exams/manifest.json',text:'dictionary-assets/mock-exams/text.json',count:304,schema:1,mock:2,prefix:'togo_dictionary3_mock2_progress_v1_'},
+    dentalMaterials:{title:'学校配布 歯科理工 Forms',shortTitle:'歯科理工 Forms',url:'dictionary-assets/dental-materials/manifest.json',text:'dictionary-assets/dental-materials/text.json',count:47,schema:1,prefix:'togo_dental_materials_forms_progress_v1_',allowUnresolved:true,groups:['2024 Forms'],explanationTitle:'学校Formsの正答参照画像'}
   };
   let sourceKey='dictionary2';
   let manifest=null;
@@ -55,18 +55,31 @@
     if(typeof window.cloudSyncSoon==='function')window.cloudSyncSoon();
   }
 
+  // 問題・解説の文章。読めないときは空にして、従来の画像表示を使う。
+  async function loadTexts(url){
+    try{
+      const response=await fetch(url,{cache:'no-cache'});
+      if(!response.ok)throw new Error(`text HTTP ${response.status}`);
+      const data=await response.json();
+      return data.schemaVersion===1&&data.items&&!Array.isArray(data.items)?data.items:{};
+    }catch(error){console.warn('dictionary text load failed',error);return {};}
+  }
+
+  function textFor(item){return window.textQuestion?manifest?.texts?.[item.uid]||null:null;}
+
   async function loadManifest(){
     if(manifest)return manifest;
     const requestedKey=sourceKey,selected=source();
     if(!loadPromise){
       let guarded;
+      const texts=loadTexts(selected.text);
       const pending=fetch(selected.url,{cache:'no-cache'}).then(async response=>{
         if(!response.ok)throw new Error(`manifest HTTP ${response.status}`);
         const data=await response.json();
         if(data.schemaVersion!==selected.schema||(!selected.allowUnresolved&&data.unresolved?.length))throw new Error(`${selected.shortTitle}の検証済みデータではありません`);
         const items=selected.mock?data.items?.filter(item=>item.mock===selected.mock):data.items;
         if(items?.length!==selected.count)throw new Error(`${selected.shortTitle}の問題数が一致しません`);
-        const loaded={...data,count:items.length,items};
+        const loaded={...data,count:items.length,items,texts:await texts};
         if(sourceKey===requestedKey&&loadPromise===guarded)manifest=loaded;
         return loaded;
       });
@@ -263,7 +276,7 @@
     const description=$('dictionaryHomeDescription');
     if(description)description.textContent=scope==='dentalMaterials'
       ?'学校配布の歯科理工Formsを解きます。回答成績はランキングに含まれますが、通常問題集・CBT辞典・学習ルート・XPとは別記録です。'
-      :'辞典②・③の問題画像を解き、回答後に公式解説を確認できます。回答成績はランキングに含まれますが、通常問題集・学習ルート・XPとは別記録です。';
+      :'辞典②・③の問題を解き、回答後に公式解説を確認できます。回答成績はランキングに含まれますが、通常問題集・学習ルート・XPとは別記録です。';
     document.querySelector('.dictionary-sources')?.classList.toggle('hidden',scope==='dentalMaterials');
     document.querySelectorAll('[data-dictionary-source]').forEach(button=>button.classList.toggle('on',button.dataset.dictionarySource===sourceKey));
     $('dictionaryFilterLabel')?.classList.toggle('hidden',!supportsGrades());
@@ -373,16 +386,24 @@
     $('dictionaryNumber').textContent=item.sourceId;
     $('dictionaryProgress').textContent=sessionMode==='all'?`${sessionOrdinal()} / ${sessionLength()}問`:`${sessionOrdinal()} / ${sessionLength()}問（${modeLabel(sessionMode)}）`;
     renderFavorite();
-    $('dictionaryQuestionImage').src=item.questionImage;
+    const text=textFor(item);
+    $('dictionaryQuestionText').innerHTML=text?window.textQuestion.questionHtml(text,{alt:`${source().shortTitle} ${item.sourceId} の図`}):'';
+    $('dictionaryQuestionText').classList.toggle('hidden',!text);
+    $('dictionaryQuestionImage').classList.toggle('hidden',Boolean(text));
+    if(text)$('dictionaryQuestionImage').removeAttribute('src');
+    else $('dictionaryQuestionImage').src=item.questionImage;
     $('dictionaryQuestionImage').alt=`${source().shortTitle} ${item.sourceId} の問題`;
     $('dictionaryExplanationTitle').textContent=source().explanationTitle||'公式解説';
     $('dictionaryPrev').disabled=isFirst();
     $('dictionaryNext').disabled=isLast();
-    const choices=$('dictionaryChoices');choices.innerHTML='';choices.classList.toggle('with-labels',Boolean(item.choiceLabels));
+    const choices=$('dictionaryChoices');choices.innerHTML='';choices.classList.toggle('with-labels',!text&&Boolean(item.choiceLabels));choices.classList.toggle('with-text',Boolean(text));
     const requiredChoices=item.answer.length;
-    for(const key of item.choices){
+    const choiceKeys=text?Object.keys(text.choices):[...item.choices];
+    for(const key of choiceKeys){
       const button=document.createElement('button');button.type='button';button.className='dictionary-choice';button.dataset.choice=key;
-      const label=item.choiceLabels?.[key];button.textContent=label?`${key}　${label}`:key;
+      const label=item.choiceLabels?.[key];
+      if(text)button.innerHTML=window.textQuestion.choiceHtml(key,text.choices[key]);
+      else button.textContent=label?`${key}　${label}`:key;
       button.addEventListener('click',()=>{
         if(answered)return;
         if(requiredChoices===1){
@@ -392,7 +413,7 @@
           const selected=new Set(picked);
           if(selected.has(key))selected.delete(key);
           else if(selected.size<requiredChoices)selected.add(key);
-          picked=[...item.choices].filter(choice=>selected.has(choice)).join('');
+          picked=choiceKeys.filter(choice=>selected.has(choice)).join('');
           choices.querySelectorAll('button').forEach(node=>node.classList.toggle('selected',picked.includes(node.dataset.choice)));
         }
         progress.pendingPick={sourceId:item.sourceId,picked};
@@ -402,8 +423,8 @@
       choices.appendChild(button);
     }
     const pending=progress.pendingPick;
-    if(pending?.sourceId===item.sourceId&&typeof pending.picked==='string'&&[...pending.picked].every(key=>item.choices.includes(key))){
-      picked=[...item.choices].filter(key=>pending.picked.includes(key)).join('');
+    if(pending?.sourceId===item.sourceId&&typeof pending.picked==='string'&&[...pending.picked].every(key=>choiceKeys.includes(key))){
+      picked=choiceKeys.filter(key=>pending.picked.includes(key)).join('');
       choices.querySelectorAll('button').forEach(button=>button.classList.toggle('selected',picked.includes(button.dataset.choice)));
     }else if(pending)delete progress.pendingPick;
     $('dictionarySubmit').disabled=picked.length!==requiredChoices;$('dictionarySubmit').textContent='回答する';
@@ -411,6 +432,7 @@
     renderGrade();
     $('dictionaryExplanation').classList.add('hidden');
     $('dictionaryExplanationImage').removeAttribute('src');
+    $('dictionaryExplanationText').innerHTML='';
     if(saved){
       $('dictionaryHistory').textContent=`この問題の回答回数 ${saved.attempts?.length||0}回 ・ 前回 ${saved.lastCorrect?'○':'×'}`;
       $('dictionaryHistory').classList.remove('hidden');
@@ -438,9 +460,12 @@
     });
     const result=$('dictionaryResult');result.classList.remove('hidden');result.classList.toggle('bad',!correct);
     result.textContent=`${correct?'○ 正解':'× 不正解'}　あなたの回答：${picked} ／ 正解：${item.answer}`;
-    $('dictionaryExplanationImage').src=item.explanationImage;
+    const text=textFor(item),explained=window.textQuestion?.hasExplanation(text)===true;
+    $('dictionaryExplanationText').innerHTML=explained?window.textQuestion.explanationHtml(text,{scope:true}):'';
+    $('dictionaryExplanationImage').classList.toggle('hidden',Boolean(text));
+    if(!text)$('dictionaryExplanationImage').src=item.explanationImage;
     $('dictionaryExplanationImage').alt=`${source().shortTitle} ${item.sourceId} の公式解説`;
-    $('dictionaryExplanation').classList.remove('hidden');
+    $('dictionaryExplanation').classList.toggle('hidden',Boolean(text)&&!explained);
     const record=progress.answers[item.sourceId]||{attempts:[]};
     if(!Array.isArray(record.attempts))record.attempts=[];
     record.attempts.push({picked,correct,at:Date.now()});record.lastCorrect=correct;record.lastPicked=picked;
