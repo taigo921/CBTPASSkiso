@@ -10,6 +10,7 @@
   let sourceKey='dictionary2';
   let manifest=null;
   let loadPromise=null;
+  const textRequests=new Map(),textCatalogs=new Map();
   const GRADES=['A','B','C'];
   let progress=normalizeProgress(null);
   let mode='all';
@@ -38,17 +39,19 @@
     return normalized;
   }
 
+  function matchCommentQuestion(uid){return uid.match(/^(DICT2|DICT3-M1|DICT3-M2|DENTAL-MATERIALS)-(.+)$/);}
+  function commentMaterial(uid){
+    const match=matchCommentQuestion(uid);
+    return match&&(match[1]==='DENTAL-MATERIALS'?'dentalMaterials':'dictionary');
+  }
   function describeCommentQuestion(uid){
-    const match=uid.match(/^(DICT2|DICT3-M1|DICT3-M2|DENTAL-MATERIALS)-(.+)$/);
+    const match=matchCommentQuestion(uid);
     if(!match)return null;
     const [,prefix,number]=match;
     const material=SOURCES[({DICT2:'dictionary2','DICT3-M1':'mock1','DICT3-M2':'mock2','DENTAL-MATERIALS':'dentalMaterials'})[prefix]];
     const sourceId=prefix==='DENTAL-MATERIALS'?'FORM-'+number:number;
-    let saved;
-    try{saved=JSON.parse(localStorage.getItem(material.prefix+owner()));}
-    catch(_){}
-    const record=saved?.answers?.[sourceId];
-    return {label:`${material.shortTitle} · ${sourceId}`,answered:validAttempts(record).length>0||typeof record?.lastCorrect==='boolean'};
+    const prompt=textCatalogs.get(material.text)?.[uid]?.question?.split('\n')[0].slice(0,80);
+    return {prompt,label:`${material.shortTitle} · ${sourceId}`};
   }
 
   function loadProgress(){
@@ -69,7 +72,19 @@
   }
 
   // 問題・解説の文章。読めないときは空にして、従来の画像表示を使う。
-  async function loadTexts(url){
+  function loadTexts(url){
+    if(!textRequests.has(url))textRequests.set(url,fetchTexts(url).then(items=>{
+      if(Object.keys(items).length)textCatalogs.set(url,items);
+      else textRequests.delete(url);
+      return items;
+    }));
+    return textRequests.get(url);
+  }
+  function prepareCommentPrompts(scope){
+    const urls=scope==='dentalMaterials'?[SOURCES.dentalMaterials.text]:[SOURCES.dictionary2.text,SOURCES.mock1.text];
+    return Promise.all(urls.map(loadTexts));
+  }
+  async function fetchTexts(url){
     try{
       const response=await fetch(url,{cache:'no-cache'});
       if(!response.ok)throw new Error(`text HTTP ${response.status}`);
@@ -538,6 +553,6 @@
     for(const id of ['dictionaryQuestionImage','dictionaryExplanationImage'])$(id)?.addEventListener('click',event=>window.openImageZoom(event.currentTarget.currentSrc||event.currentTarget.src,event.currentTarget.alt));
   }
 
-  window.dictionaryPractice={describeCommentQuestion,renderHome,open,openList,listRows,reloadProgress:loadProgress,filteredIndices,orderedIndices,moveSnapshotPosition,resumeIndexForSave,summaryProgress,normalizeProgress};
+  window.dictionaryPractice={commentMaterial,describeCommentQuestion,prepareCommentPrompts,renderHome,open,openList,listRows,reloadProgress:loadProgress,filteredIndices,orderedIndices,moveSnapshotPosition,resumeIndexForSave,summaryProgress,normalizeProgress};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
 })();

@@ -82,13 +82,14 @@
     return safeGet(progressKey(view, block)) || {index:0, answers:{}};
   }
 
+  function matchCommentQuestion(uid){return uid.match(/^AZB([1-6])-(.+)$/);}
+
   function describeCommentQuestion(uid){
-    const match=uid.match(/^AZB([1-6])-(.+)$/);
+    const match=matchCommentQuestion(uid);
     if(!match)return null;
     const [,block,number]=match;
-    const owner=window.cbtUser?.uid;
-    return {label:`麻布模試2027 · ブロック${block} 問${number}`,
-      answered:!!owner&&progressFor({uid:owner},block).answers?.[uid]?.confirmed===true};
+    const question=session?.blocks.get(Number(block))?.find(item=>item.uid===uid);
+    return {prompt:question?.question?.split('\n')[0].slice(0,80),label:`麻布模試2027 · ブロック${block} 問${number}`};
   }
 
   async function prepareImport(files){
@@ -439,7 +440,7 @@
   });
 
   window.privateMock = {
-    describeCommentQuestion,
+    describeCommentQuestion,matchCommentQuestion,
     updateAccess,
     isImporting:() => current(session) && session.importing === true,
     renderHome:renderPrivateHome

@@ -1,4 +1,4 @@
-const APP_BUILD='20261226-split-counts';
+const APP_BUILD='20261226-comment-list';
 const CACHE_NAME='cbtpass-offline-v1';
 const APP_SHELL=[
   './',
@@ -14,6 +14,7 @@ const APP_SHELL=[
   `./features/private-mock/private-mock.js?v=${APP_BUILD}`,
   `./features/question-comments/question-comments.js?v=${APP_BUILD}`,
   `./features/question-comments/open-questions.js?v=${APP_BUILD}`,
+  `./features/question-comments/book-comments.js?v=${APP_BUILD}`,
   `./features/question-comments/question-comments.css?v=${APP_BUILD}`,
   `./features/whats-new/whats-new.js?v=${APP_BUILD}`,
   './dictionary-assets/exercises/manifest.json',

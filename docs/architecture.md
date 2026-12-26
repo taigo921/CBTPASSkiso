@@ -147,3 +147,5 @@ Firestore側でも許可メール、個別停止、7日間未利用、授業時�
 ## 問題コメント
 
 `features/question-comments/` が各演習画面から渡された問題IDと表示先を使い、一覧・投稿・返信・削除を描画する。Firestoreとの通信は `window.cbtCloud` の `fetchQuestionCommentCounts`、`fetchQuestionComments`、`addQuestionComment`、`deleteQuestionComment` を通す。ログイン状態のリセットで表示中のコメントとメモリ内の件数を破棄する。
+
+`index.html` は選択中の教材・問題IDの教材判定・問題の表示と単問演習を `book-comments.js` に渡す。教材別一覧と問題別コメント欄は `question-comments.js` のコメント行描画を共用する。回答募集中カードも同じ件数・スレッド取得を使う。教材切替とホーム離脱で一覧の読取を打ち切り、同じ教材のホーム再描画では行内フォームを保持する。

@@ -5,7 +5,7 @@
   const countCache=()=>({counts:null,request:null,expires:0});
   let all,extra,owner;
   let generation=0;
-  let changedCounts=new Map(), mutations=new Set(), reads=new Map();
+  let changedCounts=new Map(), mutations=new Set(), reads=new Map(), threads=new Map();
 
   function node(tag,text,className){
     const element=document.createElement(tag);
@@ -34,6 +34,7 @@
     changedCounts=new Map();
     mutations=new Set();
     reads=new Map();
+    threads=new Map();
   }
   window.addEventListener('question-comments-auth-reset',reset);
 
@@ -50,6 +51,7 @@
         unmount(container);
       }
       for(const id of changedCounts.keys())if(!standard(id))changedCounts.delete(id);
+      for(const id of threads.keys())if(!standard(id))threads.delete(id);
       for(const id of reads.keys())if(!standard(id))reads.delete(id);
       for(const id of mutations)if(!standard(id))mutations.delete(id);
     }
@@ -58,18 +60,23 @@
     const previous=extra;
     syncAccess();
     if(extra&&extra!==previous&&mounted.size)void fetchCounts();
+    refreshAvailability();
   }
   function active(state){
     return mounted.get(state.container)===state&&state.container.isConnected&&state.uid===window.cbtUser?.uid&&
       (standard(state.id)||canUseExtraMaterials());
   }
+  function indexedCount(id){
+    const change=changedCounts.get(id);
+    const cache=standard(id)?all:extra;
+    const extraFailed=!standard(id)&&cache?.counts===null&&Date.now()<cache.expires;
+    if(extraFailed)return undefined;
+    if(change?.expires>Date.now())return change.count;
+    if(cache?.counts&&Date.now()<cache.expires)return cache.counts[id]??0;
+  }
   function paintCount(state){
-    const change=changedCounts.get(state.id);
-    const cache=standard(state.id)?all:extra;
-    const extraFailed=!standard(state.id)&&cache?.counts===null&&Date.now()<cache.expires;
-    const count=extraFailed?null:change?.expires>Date.now()?change.count:
-      (cache?.counts&&Date.now()<cache.expires?(cache.counts[state.id]??0):null);
-    state.toggleLabel.textContent='💬 みんなのコメント'+(count===null?'':`（${count}件）`);
+    const count=indexedCount(state.id);
+    state.toggleLabel.textContent='💬 みんなのコメント'+(count===undefined?'':`（${count}件）`);
   }
   function extraCountsAvailable(){
     return !!extra?.counts&&Date.now()<extra.expires&&canUseExtraMaterials();
@@ -83,9 +90,9 @@
     }
     return result;
   }
-  function fetchIndex(scope,cache){
-    if(Date.now()<cache.expires)return;
+  function fetchIndex(scope,cache,force){
     if(cache.request)return cache.request;
+    if(!force&&Date.now()<cache.expires)return;
     const isStandard=scope==='all';
     const current=()=>cache===(isStandard?all:extra)&&(isStandard||canUseExtraMaterials())&&owner===window.cbtUser?.uid;
     const previousChanges=[...changedCounts].filter(([id])=>standard(id)===isStandard);
@@ -103,11 +110,11 @@
     });
     return cache.request;
   }
-  async function fetchCounts(){
+  async function fetchCounts({force=false}={}){
     syncAccess();
     if(!owner||!window.cbtCloud?.fetchQuestionCommentCounts)return null;
     const standardCache=all;
-    await Promise.all([fetchIndex('all',all),extra&&fetchIndex('extra',extra)]);
+    await Promise.all([fetchIndex('all',all,force),extra&&fetchIndex('extra',extra,force)]);
     if(standardCache!==all||owner!==window.cbtUser?.uid)return null;
     const counts=currentCounts();
     return counts?{counts,extraLoaded:extraCountsAvailable()}:null;
@@ -123,11 +130,15 @@
     if(canPublish(state))window.openQuestions.record(state.id,rows,count,{needsCheck});
   }
   function publishMutation(state,rows,count,delta){
-    // A deletion from a full window may leave older comments outside the local rows.
+    // A deletion from a capped window may expose an older row.
     const needsCheck=state.total==null||state.total+delta!==count||rows.length<Math.min(200,count);
     state.total=needsCheck?null:count;
     applyCount(state,count);
+    reads.delete(state.id);
+    if(needsCheck)threads.delete(state.id);
+    else rememberThread(state.id,rows,count);
     publish(state,rows,count,needsCheck);
+    window.bookComments?.changed(state.id,rows,count);
   }
   function errorText(error){
     if(navigator.onLine===false||['offline','unavailable'].includes(error?.code))return 'オフラインではコメントを利用できません。';
@@ -140,19 +151,68 @@
       default:return 'コメントの処理に失敗しました。もう一度お試しください。';
     }
   }
-  function cloud(){
-    if(navigator.onLine===false)throw {code:'offline'};
-    if(!window.cbtUser||!window.cbtCloud?.fetchQuestionComments)throw {code:'access'};
+  function accessError(id){
+    const user=window.cbtUser;
+    if(navigator.onLine===false)return 'offline';
+    if(!user?.uid||!user.allowed||(id&&!standard(id)&&!canUseExtraMaterials()))return 'access';
+    if(!user.emailVerified)return 'email-unverified';
+    if(schoolRestriction(user)||document.getElementById('schoolGate')?.hidden===false)return 'school';
+  }
+  function unavailable(id){
+    const code=accessError(id);
+    return code?errorText({code}):'';
+  }
+  function cloud(id){
+    const code=accessError(id);
+    if(code)throw {code};
+    if(!window.cbtCloud?.fetchQuestionComments)throw {code:'access'};
     return window.cbtCloud;
   }
-  function fetchThread(id){
+  function refreshAvailability(){
+    for(const state of mounted.values()){
+      if(!active(state)||state.panel.hidden)continue;
+      const blocked=unavailable(state.id);
+      if(blocked||state.status.textContent===state.blocked)state.status.textContent=blocked;
+      state.blocked=blocked;
+      paintForm(state);
+    }
+  }
+  window.addEventListener('online',refreshAvailability);
+  window.addEventListener('offline',refreshAvailability);
+  function rememberThread(id,rows,expected){
+    threads.set(id,{rows,expected,expires:Date.now()+countTtl});
+  }
+  function cachedThread(id,count){
+    syncAccess();
+    if(accessError(id))return;
+    const entry=threads.get(id);
+    if(!entry)return;
+    if(entry.expires<=Date.now()){
+      threads.delete(id);
+      return;
+    }
+    const expected=count??indexedCount(id);
+    // A server read against this exact index count also confirms a discrepancy.
+    // If the read had no count to compare, only a matching window can be reused.
+    if(expected===undefined||entry.expected===expected||
+      (entry.expected===undefined&&entry.rows.length===Math.min(expected,200)))return entry.rows;
+  }
+  async function fetchThread(id,{count,force=false}={}){
     syncAccess();
     const extraAccess=extra,isStandard=standard(id);
-    if(!isStandard&&!extraAccess)return Promise.reject({code:'access'});
-    if(reads.has(id))return reads.get(id);
+    const code=accessError(id);
+    if(code)throw {code};
+    const cached=!force&&cachedThread(id,count);
+    if(cached)return cached;
     const pending=reads;
-    const request=cloud().fetchQuestionComments(id).then(rows=>{
-      if(pending!==reads||(!isStandard&&(extraAccess!==extra||!canUseExtraMaterials())))throw {code:'access'};
+    if(pending.has(id))return pending.get(id);
+    const expected=count??indexedCount(id);
+    const request=cloud(id).fetchQuestionComments(id).then(rows=>{
+      if(pending!==reads||owner!==window.cbtUser?.uid||pending.get(id)!==request||
+        (!isStandard&&(extraAccess!==extra||!canUseExtraMaterials())))throw {code:'access'};
+      const blocked=accessError(id);
+      if(blocked)throw {code:blocked};
+      rememberThread(id,rows,expected);
       return rows;
     }).finally(()=>{
       if(pending.get(id)===request)pending.delete(id);
@@ -187,10 +247,11 @@
     const preview=parent&&state.showReplyPreview?`「${Array.from(parent.text).slice(0,24).join('')}」`:'';
     state.replyLabel.textContent=parent?`${parent.username}さんへ返信${preview}`:'コメントへ返信';
     const writing=mutations.has(state.id);
-    state.form.disabled=state.busy||writing;
-    state.send.disabled=!state.ready||!state.input.value.trim();
+    const disabled=state.busy||writing||!state.ready||!!accessError(state.id);
+    state.form.disabled=disabled;
+    state.send.disabled=disabled||!state.input.value.trim();
     state.reload.disabled=state.busy;
-    for(const control of state.list.querySelectorAll('button'))control.disabled=state.busy||writing||!state.ready;
+    for(const control of state.list.querySelectorAll('button'))control.disabled=disabled;
   }
   function setReply(state,id,focus=true){
     if(!state.input.value){
@@ -210,12 +271,8 @@
     return (year===new Date().getFullYear()?'':`${year}/`)+
       `${date.getMonth()+1}/${date.getDate()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
   }
-  function paintRows(state,rows){
-    state.list.replaceChildren();
-    if(!rows.length){
-      state.list.append(node('p','まだコメントはありません。最初の質問や考えを書いてみよう','qc-note'));
-      return;
-    }
+  function renderRows(list,rows,{kind='',actions}={}){
+    list.replaceChildren();
     const unanswered=new Set(openQuestions(rows).map(row=>row.id));
     const parents=new Set(rows.filter(row=>!row.replyTo).map(row=>row.id));
     const replies=new Map();
@@ -234,6 +291,26 @@
       if(date)meta.append(node('time',commentTime(date)));
       if(unanswered.has(row.id))meta.append(node('span','回答募集中','qc-badge qc-unanswered'));
       article.append(meta,node('p',row.text,'qc-text'));
+      actions?.(article,row);
+      return article;
+    }
+    for(const row of rows){
+      if(row.replyTo&&parents.has(row.replyTo))continue;
+      const children=row.replyTo?[]:replies.get(row.id)||[];
+      if(kind&&row.kind!==kind&&!children.some(reply=>reply.kind===kind))continue;
+      const thread=node('div',undefined,'qc-thread');
+      if(row.replyTo)thread.append(node('p','削除されたコメントへの返信','qc-note'));
+      thread.append(render(row));
+      for(const reply of children)thread.append(render(reply));
+      list.append(thread);
+    }
+  }
+  function paintRows(state,rows){
+    if(!rows.length){
+      state.list.replaceChildren(node('p','まだコメントはありません。最初の質問や考えを書いてみよう','qc-note'));
+      return;
+    }
+    renderRows(state.list,rows,{actions(article,row){
       if(!row.replyTo)article.append(button('返信',()=>setReply(state,row.id),'qc-text-button'));
       if(row.uid===state.uid||(window.cbtUser?.email==='itaigo921@gmail.com'&&window.cbtUser.emailVerified)){
         article.append(button('削除',()=>{
@@ -245,16 +322,7 @@
           }
         },'qc-text-button qc-delete'));
       }
-      return article;
-    }
-    for(const row of rows){
-      if(row.replyTo&&parents.has(row.replyTo))continue;
-      const thread=node('div',undefined,'qc-thread');
-      if(row.replyTo)thread.append(node('p','削除されたコメントへの返信','qc-note'));
-      thread.append(render(row));
-      if(!row.replyTo)for(const reply of replies.get(row.id)||[])thread.append(render(reply));
-      state.list.append(thread);
-    }
+    }});
   }
   function applyCount(state,count){
     changedCounts.set(state.id,{count,expires:Date.now()+countTtl});
@@ -271,16 +339,18 @@
     state.status.textContent='通信中…';
     paintForm(state);
     try{
-      const result=await operation(cloud());
+      const result=await operation(cloud(state.id));
       if(current())committed?.(result);
-      if(!active(state))return;
+      if(!current()||!active(state))return;
+      const blocked=accessError(state.id);
+      if(!committed&&blocked)throw {code:blocked};
       apply(result);
       state.status.textContent='';
       paintRows(state,state.rows);
     }catch(error){
       if(!active(state))return;
       state.status.textContent=errorText(error);
-      if(['access','email-unverified','school','permission-denied'].includes(error?.code)){
+      if(['offline','access','email-unverified','school','permission-denied'].includes(error?.code)){
         state.rows=[];
         state.total=null;
         state.ready=false;
@@ -295,13 +365,18 @@
       if(committed&&current())for(const view of mounted.values())if(view.id===state.id&&active(view))paintForm(view);
     }
   }
-  function load(state){
-    return run(state,()=>fetchThread(state.id),rows=>{
+  function load(state,force=false){
+    return run(state,async ()=>{
+      if(force)await fetchCounts({force:true});
+      if(!active(state))throw {code:'access'};
+      return fetchThread(state.id,{force});
+    },rows=>{
       state.rows=rows;
       state.ready=true;
-      const indexed=currentCounts()?.[state.id];
+      const indexed=indexedCount(state.id);
       state.total=rows.length<200?rows.length:indexed>=200?indexed:null;
       const count=state.total??rows.length;
+      if(state.total!==null)window.bookComments?.changed(state.id,rows,count);
       if(canPublish(state)){
         if(state.total!==null)applyCount(state,count);
         publish(state,rows,count,state.total===null);
@@ -320,7 +395,7 @@
     const root=node('div',undefined,'question-comments');
     const panel=node('div');
     panel.hidden=true;
-    const state={container,id,uid,root,rows:[],busy:false,ready:false,total:null,replyTo:'',showReplyPreview:!!replyTo};
+    const state={container,id,uid,root,panel,rows:[],busy:false,ready:false,total:null,replyTo:'',showReplyPreview:!!replyTo};
     const toggle=state.toggle=button('',()=>{
       panel.hidden=!panel.hidden;
       toggle.setAttribute('aria-expanded',String(!panel.hidden));
@@ -384,7 +459,7 @@
     const actions=node('div',undefined,'qc-actions');
     actions.append(counter,send);
     form.append(kind,replyLabel,cancelReply,input,actions);
-    const reload=state.reload=button('再読み込み',()=>load(state));
+    const reload=state.reload=button('再読み込み',()=>load(state,true));
     panel.append(status,list,form,reload);
     root.append(toggle,panel);
     container.append(root);
@@ -397,5 +472,5 @@
     if(open)toggle.onclick();
   }
 
-  window.questionComments={mount,unmount,fetchCounts,fetchThread,openQuestions,commentTime,updateAccess};
+  window.questionComments={mount,unmount,fetchCounts,fetchThread,cachedThread,renderRows,openQuestions,commentTime,updateAccess,unavailable,refreshAvailability};
 })();

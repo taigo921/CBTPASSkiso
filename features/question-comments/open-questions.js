@@ -91,7 +91,6 @@
         }
         if(changed)save(account);
         if(visit)for(const id of visit.attempted)if(!standard(id))visit.attempted.delete(id);
-        if(view)for(const key of view.revealed)if(!standard(JSON.parse(key)[0]))view.revealed.delete(key);
       }
       if(extra!==true){
         if(view?.inline&&!standard(view.inline.id))closeInline();
@@ -160,7 +159,7 @@
       void refresh(visit);
     });
     host.replaceChildren(card,check);
-    view={host,card,label,toggle,list,panel,more,check,expanded:false,limit:10,revealed:new Set(),rows:[]};
+    view={host,card,label,toggle,list,panel,more,check,expanded:false,limit:10,rows:[]};
   }
   function renderRow(id,question){
     const info=view.describe(id);
@@ -176,7 +175,7 @@
     const replied=node('span','返信済み','qc-badge');
     replied.hidden=true;
     meta.append(replied);
-    const body=node('div');
+    const body=node('p',question.text,'oq-preview');
     const actions=node('div',undefined,'oq-buttons');
     const slot=node('div');
     const key=JSON.stringify([id,question.id]);
@@ -194,20 +193,6 @@
       }});
     });
     answer.setAttribute('aria-expanded','false');
-    function reveal(){
-      body.replaceChildren(node('p',question.text,'oq-preview'));
-      answer.disabled=false;
-    }
-    if(own||info.answered||view.revealed.has(key))reveal();
-    else{
-      body.append(node('p','まだ解いていない問題の質問です','qc-note'),
-        button('ネタバレありで見る',()=>{
-          view.revealed.add(key);
-          reveal();
-          answer.focus();
-        }));
-      answer.disabled=true;
-    }
     actions.append(answer);
     if(info.book)actions.append(button('問題を解く',()=>view.solve(id,info.book)));
     summary.append(meta,body,actions);
@@ -287,7 +272,7 @@
           page.attempted.add(id);
           page.allowance--;
           try{
-            const rows=await window.questionComments.fetchThread(id);
+            const rows=await window.questionComments.fetchThread(id,{count});
             if(current()&&available()&&allows(id)&&state.observed.get(id)===previous){
               record(id,rows,count,{repaint:false});
             }

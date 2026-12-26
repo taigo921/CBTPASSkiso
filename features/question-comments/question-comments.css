@@ -33,3 +33,5 @@
 .open-questions .oq-buttons{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .open-questions .oq-preview{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:4px 0}
 .open-questions > button,.open-questions-card > div > button{margin-top:6px}
+
+#bookComments [aria-pressed="true"]{border-color:currentColor;font-weight:700}

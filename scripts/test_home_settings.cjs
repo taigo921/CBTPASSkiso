@@ -7,7 +7,7 @@ const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const home=html.slice(html.indexOf('<section id="home">'),html.indexOf('<!-- STUDY PLAN -->'));
 const sections=home.slice(home.indexOf('<div id="regularHome">'),home.indexOf('<div id="homeSettings">'));
 const settings=home.slice(home.indexOf('<div id="homeSettings">'));
-assert.match(sections,/<\/div>\s*<\/div>\s*$/,'regularHome closes before shared settings');
+assert.match(sections,/<\/div>\s*<\/div>\s*<section id="bookComments"[^>]*><\/section>\s*$/,'regularHome closes before shared settings');
 for(const id of ['statsBtn','studyTimeHome','accessAdminBtn','pushBtn','rankBtn','offlineStatus','offlineBulkSave',
   'cloudStatus','syncNowBtn','exportProgressBtn','syncBackupStatus','accountStatus','slowSec']){
   assert.ok(settings.includes(`id="${id}"`),id);

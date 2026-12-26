@@ -7,6 +7,7 @@ const root=path.join(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const source=fs.readFileSync(path.join(root,'features/whats-new/whats-new.js'),'utf8');
 const prefix='togo_whats_new_read_v1_';
+const listId='2026-12-26-comment-list';
 const openId='2026-12-26-open-questions';
 const commentsId='2026-12-26-question-comments';
 const extraId='2026-12-20-azabu2027';
@@ -69,7 +70,7 @@ function fixture({storage=new Map(),storageFails=false,notices=[]}={}){
   }
   const ctx={
     window,document,MutationObserver,queueMicrotask,
-    SERVICE_WORKER_BUILD:'20261226-split-counts',
+    SERVICE_WORKER_BUILD:'20261226-comment-list',
     localStorage:{getItem:key=>{if(storageFails)throw Error();return storage.get(key);},
       setItem:(key,value)=>{if(storageFails)throw Error();storage.set(key,value);}},
     dateKey:()=>day,addPlanDays:(value,days)=>new Date(Date.parse(value)+days*86400000).toISOString().slice(0,10),
@@ -106,10 +107,10 @@ async function verifyNotices(){
   await app.update();
   assert.equal(app.dialog.open,true);
   assert.deepEqual(headings(app),[
-    '❓ 回答募集中の質問がホームに出ます','📥 オフライン保存をまとめてできるようになりました','📝 麻布CBT模試2027を追加しました'
+    '💬 問題集ごとのコメント一覧ができました','❓ 回答募集中の質問がホームに出ます','📥 オフライン保存をまとめてできるようになりました'
   ]);
   assert.equal(app.badge.hidden,false);
-  assert.match(app.entry.getAttribute('aria-label'),/未読4件/);
+  assert.match(app.entry.getAttribute('aria-label'),/未読5件/);
   assert.equal(app.document.activeElement,app.close);
   const tab={key:'Tab',preventDefault(){this.blocked=true;}};
   app.key('keydown',tab);
@@ -121,13 +122,13 @@ async function verifyNotices(){
   await flush();
   assert.equal(app.document.activeElement,app.opener);
   assert.equal(app.dialog.open,false,'the fourth unread notice does not open a second automatic dialog');
-  for(const id of [openId,bulkId,extraId])assert.equal(storage.get(prefix+id),'1');
+  for(const id of [listId,openId,bulkId])assert.equal(storage.get(prefix+id),'1');
   assert.equal(storage.has(prefix+'oldest'),false);
-  assert.match(app.entry.getAttribute('aria-label'),/未読1件/);
+  assert.match(app.entry.getAttribute('aria-label'),/未読2件/);
 
   app.entry.focus();
   app.entry.onclick();
-  assert.equal(headings(app).length,5);
+  assert.equal(headings(app).length,6);
   assert.ok(headings(app).includes('📣 <b>30日前</b>'));
   assert.ok(app.items.querySelectorAll('p').some(element=>element.textContent==='<img src=x>'));
   assert.ok(!headings(app).some(title=>/未来|期限切れ/.test(title)));
@@ -179,7 +180,7 @@ async function verifyDeferral(){
     app.key('cancel',{preventDefault(){}});
     await app.update();
     assert.equal(app.dialog.open,false,'memory prevents repeated automatic display');
-    assert.equal(app.badge.hidden,true);
+    assert.equal(app.badge.hidden,false);
   }
   const app=fixture();
   app.window.cbtUser={uid:'learner'};

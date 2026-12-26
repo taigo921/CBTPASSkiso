@@ -59,7 +59,7 @@ class Element{
 }
 
 async function verifyUI(){
-  const document={createElement:tag=>new Element(tag)};
+  const document={createElement:tag=>new Element(tag),getElementById:()=>null};
   const listeners={},storage=new Map();
   const tick=()=>new Promise(resolve=>setImmediate(resolve));
   const deferred=()=>{let resolve;const promise=new Promise(done=>{resolve=done;});return {promise,resolve};};
@@ -67,7 +67,7 @@ async function verifyUI(){
   const payload='<img src=x onerror=alert(1)>';
   const parent={id:'rootComment',uid:'one',username:payload,kind:'question',text:payload+'\n改行',replyTo:'',createdAt:new Date(new Date().getFullYear(),11,26,15,4,59)};
   const window={
-    cbtUser:{uid:'one'},confirm:()=>true,
+    cbtUser:{uid:'one',allowed:true,emailVerified:true},confirm:()=>true,
     addEventListener:(event,fn)=>{listeners[event]=fn;},
     cbtCloud:{
       fetchQuestionCommentCounts:async()=>{countRequests++;return {'B3-001':1};},
@@ -83,7 +83,7 @@ async function verifyUI(){
     }
   };
   const sessionStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)};
-  vm.runInNewContext(read('features/question-comments/question-comments.js'),{window,document,navigator:{onLine:true},sessionStorage,canUseExtraMaterials:()=>false});
+  vm.runInNewContext(read('features/question-comments/question-comments.js'),{window,document,navigator:{onLine:true},sessionStorage,canUseExtraMaterials:()=>false,schoolRestriction:()=>false});
   const {mount,unmount}=window.questionComments;
   const container=new Element('root'),other=new Element('root');
   const toggle=()=>container.querySelectorAll('button')[0];
@@ -175,14 +175,14 @@ async function verifyUI(){
   findButton('再読み込み').onclick();
   input().value='本人の下書き';
   input().oninput();
-  window.cbtUser={uid:'two'};
+  window.cbtUser={uid:'two',allowed:true,emailVerified:true};
   listeners['question-comments-auth-reset']();
   late.resolve([parent]);
   await tick();
   assert.equal(container.children.length,0);
   mount(container,'B3-001');
   assert.equal(input().value,'');
-  assert.equal(countRequests,2);
+  assert.equal(countRequests,4);
 }
 
 function verifyVisibilityWiring(){
@@ -201,6 +201,8 @@ async function verifyGateway(){
   const html=read('index.html');
   const helpers=html.slice(html.indexOf('  const questionCommentIndex='),html.indexOf('  window.cbtCloud = {'));
   const methods=html.slice(html.indexOf('    fetchQuestionCommentCounts:'),html.indexOf('    fetchLeaderboard:'));
+  const fetchThread=methods.slice(methods.indexOf('    fetchQuestionComments:'),methods.indexOf('    addQuestionComment:'));
+  assert.match(fetchThread,/questionCommentRef\(id\)\.orderBy\('createdAt','desc'\)\.limit\(200\)\.get\(\{source:'server'\}\)/);
   const records=new Map(),reads=[],commits=[];
   const indexPath='questionCommentIndex/all',extraPath='questionCommentIndex/extra';
   const extraId='AZA-1-1',extraThread='questionComments/'+extraId+'/comments';

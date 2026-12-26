@@ -22,6 +22,12 @@ class Element{
   set innerHTML(value){assert.fail(`Unsafe HTML: ${value}`);}
   append(...children){for(const child of children){child.parent=this;this.children.push(child);}}
   replaceChildren(...children){for(const child of this.children)child.parent=null;this.children=[];this.append(...children);}
+  insertBefore(child,before){
+    if(child.parent)child.remove();
+    const index=before?this.children.indexOf(before):this.children.length;
+    this.children.splice(index,0,child);
+    child.parent=this;
+  }
   remove(){this.parent.children=this.parent.children.filter(child=>child!==this);this.parent=null;}
   get isConnected(){return this.tag==='root'||!!this.parent?.isConnected;}
   setAttribute(key,value){this.attributes[key]=value;}
@@ -30,7 +36,7 @@ class Element{
   focus(){this.focused=true;this.document&&(this.document.activeElement=this);}
   contains(node){return node===this||this.children.some(child=>child.contains(node));}
 }
-function fixture(){
+function fixture({bookComments=false}={}){
   const host=new Element('root'),listeners=new Map(),storage=new Map(),drafts=new Map();
   const requests=[],solved=[],indexReads=[],indexScopes=[];
   const navigator={onLine:true};
@@ -40,7 +46,7 @@ function fixture(){
     return element;
   },getElementById:()=>gate};
   const gate={hidden:true};
-  const config={counts:{},rows:{},answered:new Set(),school:false};
+  const config={counts:{},rows:{},school:false};
   let now=Date.now(),inFlight=0,peak=0,nextId=0;
   const window={
     cbtUser:{uid:'learner',allowed:true,emailVerified:true,extraMaterials:false},
@@ -66,7 +72,8 @@ function fixture(){
           await tick();
           const rows=config.rows[id];
           if(rows instanceof Error)throw rows;
-          return (await (rows||[question(id)])).slice(-200);
+          const snapshot=await (rows||[question(id)]);
+          return snapshot.slice(-200);
         }finally{inFlight--;}
       },
       async addQuestionComment(id,data){
@@ -91,9 +98,9 @@ function fixture(){
     canUseExtraMaterials:()=>window.cbtUser?.extraMaterials===true,
     schoolRestriction:()=>config.school
   };
-  for(const file of ['question-comments','open-questions'])vm.runInNewContext(read(`features/question-comments/${file}.js`),context);
+  for(const file of ['question-comments','open-questions',...(bookComments?['book-comments']:[])])vm.runInNewContext(read(`features/question-comments/${file}.js`),context);
   const home=window.openQuestions;
-  const draw=()=>home.render(host,id=>({label:id,book:'book1',answered:config.answered.has(id)}),(...args)=>solved.push(args));
+  const draw=()=>home.render(host,id=>({label:id,book:'book1'}),(...args)=>solved.push(args));
   const cache=(uid='learner')=>JSON.parse(storage.get(prefix+uid)||'{}');
   const find=(label,root=host)=>root.querySelectorAll('button').find(element=>element.textContent===label);
   const toggle=()=>host.querySelectorAll('button')[0];
@@ -101,7 +108,7 @@ function fixture(){
     window.cbtUser=user;
     for(const listener of listeners.get('question-comments-auth-reset'))listener();
   };
-  return {window,home,host,document,requests,draw,cache,config,navigator,indexReads,indexScopes,find,toggle,switchUser,drafts,solved,storage,
+  return {window,home,host,document,gate,requests,draw,cache,config,navigator,indexReads,indexScopes,find,toggle,switchUser,drafts,solved,storage,
     expire:()=>{now+=10*60*1000+1;},advance:ms=>{now+=ms;},peak:()=>peak};
 }
 
@@ -134,7 +141,7 @@ async function verifyCache(){
   assert.ok(row.querySelectorAll('p').some(node=>node.textContent.startsWith(payload)),
     'own questions are visible without an answer record');
   const answer=app.find('答える',row);
-  assert.equal(answer.disabled,false);
+  assert.ok(!answer.disabled);
   answer.onclick();
   await settleBatch();
   const input=row.querySelectorAll('textarea')[0];
@@ -152,7 +159,7 @@ async function verifyCache(){
   assert.ok(input.isConnected);
   assert.equal(input.value,'入力中');
   assert.equal(app.document.activeElement,input);
-  assert.equal(requests.pop(),ids[0],'opening the reply reads only that thread');
+  assert.equal(requests.length,23,'opening the reply reuses the previously read thread');
 
   home.leave();
   app.expire();
@@ -391,36 +398,35 @@ async function verifyAccessAndDelayedResponse(){
   assert.equal(host.children.length,0);
 }
 
-async function verifyCommentsAndSpoilers(){
+async function verifyCommentsAndReplies(){
   const app=fixture();
   const {home,config,requests,draw,cache,host,window,find}=app;
   const id='B3-1',other='B3-2';
   const parent=question('parent',{uid:'classmate'});
-  const answered=question('answered',{createdAt:new Date(2026,11,25)});
+  const olderQuestion=question('older',{createdAt:new Date(2026,11,25)});
   config.rows[id]=[parent];
-  config.rows[other]=[answered];
+  config.rows[other]=[olderQuestion];
   config.counts={[id]:1,[other]:1};
-  config.answered.add(other);
   const thought=question('thought',{kind:'thought'});
   const reply=question('reply',{replyTo:parent.id});
   const topLevel=window.questionComments.openQuestions;
-  assert.deepEqual(Array.from(topLevel([parent,thought,reply,answered]),row=>row.id),['answered']);
+  assert.deepEqual(Array.from(topLevel([parent,thought,reply,olderQuestion]),row=>row.id),['older']);
   draw();
   await settleBatch();
   app.toggle().onclick();
   const [row,older]=host.querySelectorAll('article');
-  assert.ok(row.querySelectorAll('p').some(node=>node.textContent==='まだ解いていない問題の質問です'));
-  assert.ok(!row.querySelectorAll('p').some(node=>node.textContent.startsWith(payload)));
+  assert.ok(row.querySelectorAll('p').some(node=>node.textContent.startsWith(payload)));
   assert.ok(older.querySelectorAll('p').some(node=>node.textContent.startsWith(payload)));
   assert.ok(row.querySelectorAll('span').some(node=>node.textContent===payload));
   assert.ok(older.querySelectorAll('span').some(node=>node.textContent==='自分の質問'));
   find('問題を解く',row).onclick();
   assert.deepEqual(app.solved,[[id,'book1']]);
-  find('ネタバレありで見る',row).onclick();
+  assert.equal(find('ネタバレありで見る',row),undefined);
+  assert.ok(!find('答える',row).disabled);
   find('答える',row).onclick();
   await settleBatch();
   assert.equal(app.indexReads.length,1);
-  assert.equal(requests.filter(key=>key===id).length,2,'the opened thread supplies the existing comment UI');
+  assert.equal(requests.filter(key=>key===id).length,1,'the opened thread uses the shared memory');
   const input=row.querySelectorAll('textarea')[0];
   input.value='返信の下書き';
   input.oninput();
@@ -544,29 +550,11 @@ async function verifyMutationRechecks(){
   post('最新200件の枠を超える投稿');
   await settleBatch();
   assert.equal(cache()[id].count,201);
-  assert.equal(typeof cache()[id].checkedAt,'number','a matching 200-to-201 post keeps a full window');
+  assert.equal(typeof cache()[id].checkedAt,'number','a matching 200-to-201 post keeps a complete 200-row window');
   find('削除',panel).onclick();
   await settleBatch();
   assert.equal(cache()[id].count,200);
   assert.equal(cache()[id].checkedAt,null,'deleting from a capped window can expose an older unseen row');
-}
-
-function verifyRegularAnswerEvidence(){
-  const html=read('index.html');
-  const source=html.slice(html.indexOf('function describeOpenQuestion('),html.indexOf('async function solveOpenQuestion('));
-  const id='A1-001';
-  const records={};
-  const describe=vm.runInNewContext(source+'describeOpenQuestion',{
-    questionBookForUid:()=>null,BOOKS:{book1:{title:'問題集1'}},
-    DEFAULT_QUESTIONS_BY_BOOK:{},statsByBook:{book1:{perQ:records}}
-  });
-  assert.equal(describe(id).answered,false);
-  records[id]={correct:0,wrong:1,history:[{correct:false,skip:true}]};
-  assert.equal(describe(id).answered,false,'a skipped question stays hidden');
-  records[id].history.push({correct:false,skip:false});
-  assert.equal(describe(id).answered,true,'an incorrect answer counts');
-  records[id]={correct:1};
-  assert.equal(describe(id).answered,true,'a saved correct answer counts without detailed history');
 }
 
 async function verifyPreviewStorage(){
@@ -677,15 +665,16 @@ function verifyWiring(){
   assert.match(read('sw.js'),/features\/question-comments\/open-questions.js/);
 }
 
-(async()=>{
+module.exports={fixture,question,deferred,settleBatch,Element};
+
+if(require.main===module)(async()=>{
   verifyWiring();
-  verifyRegularAnswerEvidence();
   await verifyCache();
   await verifySplitIndex();
   await verifyExtraIndexFailureKeepsQuestions();
   await verifyUnconfirmedExtraAccess();
   await verifyAccessAndDelayedResponse();
-  await verifyCommentsAndSpoilers();
+  await verifyCommentsAndReplies();
   await verifyMutationRechecks();
   await verifyPreviewStorage();
   await verifySolveNavigation();

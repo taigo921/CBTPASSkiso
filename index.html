@@ -27,9 +27,9 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261226-split-counts">
-<link rel="stylesheet" href="features/text-question/text-question.css?v=20261226-split-counts">
-<link rel="stylesheet" href="features/question-comments/question-comments.css?v=20261226-split-counts">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261226-comment-list">
+<link rel="stylesheet" href="features/text-question/text-question.css?v=20261226-comment-list">
+<link rel="stylesheet" href="features/question-comments/question-comments.css?v=20261226-comment-list">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1745,6 +1745,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
     </div>
 
     </div>
+    <section id="bookComments" class="question-comments open-questions" hidden></section>
     <div id="homeSettings">
     <div class="sec-h">分析・設定</div>
     <div class="modes">
@@ -2238,16 +2239,17 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20261226-split-counts"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20261226-split-counts"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20261226-split-counts"></script>
-<script src="mock-assets/azabu-2026/text.js?v=20261226-split-counts"></script>
-<script src="features/text-question/text-question.js?v=20261226-split-counts"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20261226-split-counts"></script>
-<script src="features/private-mock/private-mock.js?v=20261226-split-counts"></script>
-<script src="features/question-comments/question-comments.js?v=20261226-split-counts"></script>
-<script src="features/question-comments/open-questions.js?v=20261226-split-counts"></script>
-<script src="features/whats-new/whats-new.js?v=20261226-split-counts"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20261226-comment-list"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20261226-comment-list"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20261226-comment-list"></script>
+<script src="mock-assets/azabu-2026/text.js?v=20261226-comment-list"></script>
+<script src="features/text-question/text-question.js?v=20261226-comment-list"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20261226-comment-list"></script>
+<script src="features/private-mock/private-mock.js?v=20261226-comment-list"></script>
+<script src="features/question-comments/question-comments.js?v=20261226-comment-list"></script>
+<script src="features/question-comments/open-questions.js?v=20261226-comment-list"></script>
+<script src="features/question-comments/book-comments.js?v=20261226-comment-list"></script>
+<script src="features/whats-new/whats-new.js?v=20261226-comment-list"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2776,7 +2778,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261226-split-counts';
+const SERVICE_WORKER_BUILD='20261226-comment-list';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -2906,6 +2908,7 @@ function canUseExtraMaterials(user=window.cbtUser){
 }
 function updateExtraMaterialsAccess(returnHome=true){
   window.questionComments?.updateAccess();
+  window.bookComments?.updateAccess();
   window.openQuestions?.updateAccess();
   window.whatsNew?.render();
   const allowed=canUseExtraMaterials();
@@ -4672,7 +4675,7 @@ function showOnly(id){
   const screens=['home','studyPlan','quiz','mockExam','mockSubjectPractice','dictionaryPractice','dictionaryList','finish','stats','list','sectionList','sectionStart','leaderboard','accessAdmin','privateMockExam'];
   const previous=screens.find(screen=>!el(screen).classList.contains('hidden'));
   if(previous!==id){window.hideScreenTimer();autoUpdateMaybeApply('transition');}
-  if(previous==='home'&&id!=='home')window.openQuestions?.leave();
+  if(previous==='home'&&id!=='home'){window.openQuestions?.leave();window.bookComments?.leave();}
   if(previous&&previous!==id&&window.questionComments){
     el(previous).querySelectorAll('[data-question-comments]').forEach(window.questionComments.unmount);
   }
@@ -5025,27 +5028,29 @@ function wrongList(){return QUESTIONS.filter(q=>{const r=stats.perQ[qkey(q)];ret
 function favList(){return QUESTIONS.filter(q=>{const r=stats.perQ[qkey(q)];return r&&r.fav;}).map(qkey);}
 function imageList(){return QUESTIONS.filter(q=>q.has_image||q.image||q.image_base64).map(qkey);}
 
+function regularCommentBook(uid){
+  return questionBookForUid(uid)||(/^[A-D][0-9]-/.test(uid)?'book1':/^E[0-9]-/.test(uid)?'book2':null);
+}
+function mockCommentQuestion(uid){return uid.match(/^AZA-(\d+)-(\d+)$/);}
+function commentMaterialForUid(uid){
+  if(mockCommentQuestion(uid)||window.privateMock?.matchCommentQuestion(uid))return 'mock';
+  return window.dictionaryPractice?.commentMaterial(uid)||regularCommentBook(uid);
+}
 function describeOpenQuestion(uid){
-  const book=questionBookForUid(uid)||(/^[A-D][0-9]-/.test(uid)?'book1':/^E[0-9]-/.test(uid)?'book2':null);
+  const book=regularCommentBook(uid);
   if(book){
     const question=DEFAULT_QUESTIONS_BY_BOOK[book]?.find(q=>qkey(q)===uid);
-    const record=statsByBook[book]?.perQ?.[uid];
     return {book,label:`${BOOKS[book].title} · ${uid}`,
-      prompt:question?.question?.split('\n')[0].slice(0,80),
-      answered:record?.correct>0||(Array.isArray(record?.history)&&record.history.some(attempt=>
-        attempt?.skip!==true&&typeof attempt?.correct==='boolean'))};
+      prompt:question?.question?.split('\n')[0].slice(0,80)};
   }
-  const azabu=uid.match(/^AZA-(\d+)-(\d+)$/);
+  const azabu=mockCommentQuestion(uid);
   if(azabu){
     const [,block,no]=azabu;
-    const subject=mockQuestionSubject(Number(block),Number(no));
-    const blockAnswer=safeGet(mockStorageKey(block))?.answers?.[no];
-    const subjectAnswer=subject&&safeGet(mockSubjectKey(subject))?.answers?.[`${block}:${no}`];
-    return {label:`麻布模試2026 · ブロック${block} 問${no}`,answered:blockAnswer?.answered===true||subjectAnswer?.answered===true};
+    return {label:`麻布模試2026 · ブロック${block} 問${no}`,prompt:mockText(block,no)?.question?.split('\n')[0].slice(0,80)};
   }
   const privateMock=window.privateMock?.describeCommentQuestion(uid);
   if(privateMock)return privateMock;
-  return window.dictionaryPractice?.describeCommentQuestion(uid)||{label:uid,answered:false};
+  return window.dictionaryPractice?.describeCommentQuestion(uid)||{label:uid};
 }
 
 async function solveOpenQuestion(uid,book){
@@ -5131,6 +5136,10 @@ function renderHome(refreshMockMeta=false){
   } else el('resumeCard').classList.add('hidden');
   showOnly('home'); el('footer').classList.add('hidden'); setProgress(0);
   window.openQuestions?.render(el('openQuestions'),describeOpenQuestion,solveOpenQuestion);
+  const commentMaterial=mockHomeSelected?'mock':dictionaryHomeSelected?'dictionary':dentalMaterialsHomeSelected?'dentalMaterials':activeBook;
+  const commentTitle=({mock:'麻布模試',dictionary:'CBT辞典',dentalMaterials:'歯科理工'})[commentMaterial]||book.title;
+  window.bookComments?.render(el('bookComments'),commentMaterial,commentTitle,
+    commentMaterial!=='book1'&&commentMaterial!=='book2',describeOpenQuestion,solveOpenQuestion,commentMaterialForUid);
   if(mockHomeSelected){renderMockHome();window.privateMock?.renderHome(refreshMockMeta===true);}
   if(dictionaryHomeSelected||dentalMaterialsHomeSelected)window.dictionaryPractice?.renderHome(dentalMaterialsHomeSelected?'dentalMaterials':'dictionary');
   window.whatsNew?.render();
@@ -7823,7 +7832,13 @@ initXmasThemeRuntime();
       if(!document.hidden){resumeQuestionTimer();resumeExplanationTimer();}
       if(!wasPreview&&gateIsRevealed()){startCloudSubscription();window.cbtSyncNow?.();}
     }
-    schoolLocked=locked;return schoolLocked;
+    const changed=schoolLocked!==locked;
+    schoolLocked=locked;
+    if(changed){
+      window.questionComments?.refreshAvailability();
+      window.bookComments?.refreshAvailability();
+    }
+    return schoolLocked;
   }
   function gateIsRevealed(){return gate.classList.contains('ok');}
   function watchSchoolPolicy(user,epoch){
