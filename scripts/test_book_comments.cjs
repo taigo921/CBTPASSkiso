@@ -108,6 +108,7 @@ async function verifyDisplay(){
   button('返信・コメントする').onclick();
   await settleBatch();
   assert.equal(requests.length,2,'inline form reuses the book thread');
+  assert.equal(button('削除'),undefined,'the author cannot delete their own comment in the list');
   const input=host.querySelectorAll('textarea')[0];
   input.value='書きかけの返信';
   input.oninput();
@@ -126,9 +127,12 @@ async function verifyDisplay(){
   assert.match(toggle().children[0].textContent,/5件/);
   button('閉じる').onclick();
   assert.ok(paragraphs().includes('書きかけの返信'));
+  config.owner=true;
   button('返信・コメントする').onclick();
   await settleBatch();
-  host.querySelectorAll('button').filter(node=>node.textContent==='削除').at(-1).onclick();
+  const deleteButtons=host.querySelectorAll('button').filter(node=>node.textContent==='削除');
+  assert.equal(deleteButtons.length,4,'the owner can delete every comment and reply in the inline thread');
+  deleteButtons.at(-1).onclick();
   await settleBatch();
   button('閉じる').onclick();
   assert.ok(!paragraphs().includes('書きかけの返信'));
@@ -273,6 +277,7 @@ async function verifySharedReads(){
   assert.equal(visibleRows(),200);
   assert.ok(large.host.querySelectorAll('p').some(node=>!node.hidden&&node.textContent==='最新200件を表示しています'));
   const legacy=new Element('root');
+  large.config.owner=true;
   large.window.questionComments.mount(legacy,id,{open:true});
   await settleBatch();
   assert.equal(legacy.querySelectorAll('p').filter(node=>node.className==='qc-text').length,200);

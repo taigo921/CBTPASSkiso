@@ -344,7 +344,7 @@
     }
     renderRows(state.list,rows,{actions(article,row){
       if(!row.replyTo)article.append(button('返信',()=>setReply(state,row.id),'qc-text-button'));
-      if(row.uid===state.uid||(window.cbtUser?.email==='itaigo921@gmail.com'&&window.cbtUser.emailVerified)){
+      if(canManageUsers()){
         article.append(button('削除',()=>{
           if(!state.busy&&window.confirm('このコメントを削除しますか？')){
             void run(state,api=>api.deleteQuestionComment(state.id,row.id),()=>{

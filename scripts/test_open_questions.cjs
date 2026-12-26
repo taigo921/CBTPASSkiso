@@ -96,7 +96,8 @@ function fixture({bookComments=false}={}){
     localStorage:webStorage(storage),sessionStorage:webStorage(drafts),
     Date:class extends Date{static now(){return now;}},
     canUseExtraMaterials:()=>window.cbtUser?.extraMaterials===true,
-    schoolRestriction:()=>config.school
+    schoolRestriction:()=>config.school,
+    canManageUsers:()=>config.owner===true
   };
   for(const file of ['question-comments','open-questions',...(bookComments?['book-comments']:[])])vm.runInNewContext(read(`features/question-comments/${file}.js`),context);
   const home=window.openQuestions;
@@ -440,6 +441,7 @@ async function verifyCommentsAndReplies(){
   find('投稿する',row).onclick();
   await settleBatch();
   assert.equal(config.rows[id][1].replyTo,parent.id);
+  assert.equal(find('削除',row),undefined,'authors cannot delete their own replies on home');
   assert.deepEqual(cache()[id].open,[]);
   assert.ok(input.isConnected,'the inline view survives posting a reply');
   draw();
@@ -451,11 +453,13 @@ async function verifyCommentsAndReplies(){
   assert.equal(host.querySelectorAll('article').length,1);
 
   home.leave();
+  config.owner=true;
   const preview=new Element('root');
   window.questionComments.mount(preview,id,{open:true});
   await settleBatch();
   const remove=preview.querySelectorAll('button').filter(button=>button.textContent==='削除');
-  remove[0].onclick();
+  assert.equal(remove.length,2,'owner can delete both authors’ comments');
+  remove[1].onclick();
   await settleBatch();
   assert.equal(cache()[id].open[0].id,parent.id,'deleting a reply reopens the question');
   const newInput=preview.querySelectorAll('textarea')[0];
@@ -495,6 +499,7 @@ async function verifyCommentsAndReplies(){
 
 async function verifyMutationRechecks(){
   const app=fixture();
+  app.config.owner=true;
   const {home,window,config,requests,draw,cache,find}=app;
   const id='B3-19',parent=question('parent');
   const thought=n=>question('thought-'+n,{kind:'thought'});

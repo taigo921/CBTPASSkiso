@@ -74,6 +74,7 @@ async function verifyUI(){
   const tick=()=>new Promise(resolve=>setImmediate(resolve));
   const deferred=()=>{let resolve;const promise=new Promise(done=>{resolve=done;});return {promise,resolve};};
   let avatarReads=[],avatarResponses=new Map();
+  let owner=false;
   let rows,requests=0,countRequests=0,writes=0,pendingPost,deleteArgs;
   const payload='<img src=x onerror=alert(1)>';
   const parent={id:'rootComment',uid:'one',username:payload,kind:'question',text:payload+'\n改行',replyTo:'',createdAt:new Date(new Date().getFullYear(),11,26,15,4,59)};
@@ -99,7 +100,7 @@ async function verifyUI(){
     }
   };
   const sessionStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)};
-  vm.runInNewContext(safeAvatarSource+read('features/question-comments/question-comments.js'),{window,document,navigator:{onLine:true},sessionStorage,canUseExtraMaterials:()=>false,schoolRestriction:()=>false});
+  vm.runInNewContext(safeAvatarSource+read('features/question-comments/question-comments.js'),{window,document,navigator:{onLine:true},sessionStorage,canUseExtraMaterials:()=>false,schoolRestriction:()=>false,canManageUsers:()=>owner});
   const {mount,unmount}=window.questionComments;
   const container=new Element('root'),other=new Element('root');
   roots.push(container,other);
@@ -189,6 +190,12 @@ async function verifyUI(){
   assert.match(toggle().children[0].textContent,/2件/);
   assert.equal(container.querySelectorAll('article').length,2);
   assert.equal(container.querySelectorAll('span').some(node=>node.textContent==='回答募集中'),false);
+  assert.equal(findButton('削除'),undefined,'authors cannot delete their own posts');
+  owner=true;
+  rows=[parent,{...reply,uid:'classmate'}];
+  findButton('再読み込み').onclick();
+  await tick();
+  assert.equal(container.querySelectorAll('button').filter(button=>button.textContent==='削除').length,2);
   findButton('削除').onclick();
   await tick();
   assert.deepEqual(deleteArgs,['B3-001',parent.id]);
@@ -225,7 +232,7 @@ async function verifyUI(){
   assert.equal(container.children.length,0);
   mount(container,'B3-001');
   assert.equal(input().value,'');
-  assert.equal(countRequests,4);
+  assert.equal(countRequests,5);
   const list=new Element('root');
   const renderRows=window.questionComments.renderRows;
   const invalidRows=invalidAvatars.map((value,i)=>{
@@ -326,10 +333,11 @@ async function verifyGateway(){
       return result;
     }
   };
+  let owner=false;
   const navigator={onLine:true};
   const env={window,navigator,db,auth:{currentUser:user},accessEpoch:0,schoolLocked:false,leaderboardUsersCache:null,
     canViewLeaderboard:()=>true,leaderboardPublicSummary:data=>({avatar:env.safeAvatar(data.avatar)}),
-    schoolRestriction:()=>false,canUseExtraMaterials:()=>window.cbtUser.extraMaterials===true,canManageUsers:()=>false,
+    schoolRestriction:()=>false,canUseExtraMaterials:()=>window.cbtUser.extraMaterials===true,canManageUsers:current=>owner&&current===user,
     isAllowedEmail:async()=>true,firebase:{firestore:{FieldValue:{serverTimestamp:()=>123}}}};
   vm.runInNewContext(safeAvatarSource+helpers+'window.cbtCloud={'+methods+'};',env);
   const api=window.cbtCloud;
@@ -344,13 +352,21 @@ async function verifyGateway(){
   assert.deepEqual(reads,[[indexPath,'server'],[threadPath,'server']]);
   await assert.rejects(api.addQuestionComment('B3-001',{kind:'thought',text:'返信',replyTo:'missing'}),{code:'reply-unavailable'});
   assert.equal(commits.length,1);
+  const readCount=reads.length;
+  const originalTransaction=db.runTransaction;
+  db.runTransaction=()=>assert.fail('Non-owner deletion must not start a transaction');
+  await assert.rejects(api.deleteQuestionComment('B3-001',comment.id),{code:'access'});
+  assert.equal(reads.length,readCount);
+  assert.equal(records.has(threadPath+'/newComment'),true);
+  db.runTransaction=originalTransaction;
+  owner=true;
   assert.equal(await api.deleteQuestionComment('B3-001',comment.id),0);
   assert.deepEqual(commits[1],[threadPath+'/newComment',indexPath]);
   for(const counts of [undefined,{'B3-002':7},{'B3-001':0},{'B3-001':-2}]){
     const index=counts&&{counts,lastId:'B3-002'};
     if(index)records.set(indexPath,index);
     else records.delete(indexPath);
-    records.set(threadPath+'/orphaned',{uid:user.uid});
+    records.set(threadPath+'/orphaned',{uid:'classmate'});
     assert.equal(await api.deleteQuestionComment('B3-001','orphaned'),0);
     assert.equal(records.has(threadPath+'/orphaned'),false);
     assert.equal(records.get(indexPath),index);

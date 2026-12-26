@@ -297,8 +297,7 @@ service cloud.firestore {
       allow list: if request.query.limit <= 200 && canReadQuestionComments(id);
       allow create: if commentId.matches('^[A-Za-z0-9]{20}$') && validQuestionComment() && canReadQuestionComments(id);
       allow update: if false;
-      allow delete: if isAdmin() && (standardCommentId(id) || extraCommentId(id))
-        || (request.auth != null && resource.data.uid == request.auth.uid && canReadQuestionComments(id));
+      allow delete: if isAdmin() && (standardCommentId(id) || extraCommentId(id));
     }
     function validQuestionCommentIndex() {
       let d = request.resource.data;
@@ -309,7 +308,7 @@ service cloud.firestore {
       return d.keys().hasOnly(['counts','lastId','updatedAt'])
         && d.updatedAt == request.time
         && d.counts is map && d.counts.diff(previous).affectedKeys().hasOnly([id])
-        && after is int && after >= 0 && (after == before + 1 || after == before - 1);
+        && after is int && after >= 0 && (after == before + 1 || (after == before - 1 && isAdmin()));
     }
     match /questionCommentIndex/all {
       allow get: if isAdmin() || approvedMember();

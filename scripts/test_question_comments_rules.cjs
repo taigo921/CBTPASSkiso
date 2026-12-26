@@ -84,7 +84,8 @@ const {collection,doc,getDoc,getDocs,setDoc,deleteDoc,updateDoc,query,orderBy,li
     extraPost.set(extra(learner),extraData(1));
     await ok(extraPost.commit());
     await ok(setDoc(extra(admin),extraData(2)));
-    await ok(setDoc(extra(learner),extraData(1)));
+    await no(setDoc(extra(learner),extraData(1)));
+    await ok(setDoc(extra(admin),extraData(1)));
     for(const db of [learner,admin]){
       await no(setDoc(extra(db),indexData({[extraId]:1,'B3-001':1})));
       await no(setDoc(index(db),indexData({'B3-001':1,[extraId]:1},extraId)));
@@ -126,7 +127,9 @@ const {collection,doc,getDoc,getDocs,setDoc,deleteDoc,updateDoc,query,orderBy,li
     ])await no(setDoc(comment(learner,3),data(patch)));
     await no(updateDoc(comment(learner),{text:'更新'}));
     await no(updateDoc(comment(admin),{text:'更新'}));
+    await no(deleteDoc(comment(learner)));
     await no(deleteDoc(comment(other)));
+    await no(deleteDoc(comment(admin,2,'unknown-123')));
     await no(deleteDoc(comment(blocked)));
     for(const invalid of [
       indexData({'B3-001':3}),
@@ -140,15 +143,20 @@ const {collection,doc,getDoc,getDocs,setDoc,deleteDoc,updateDoc,query,orderBy,li
     reply.set(comment(learner,3),data({replyTo:comment(learner).id}));
     reply.set(index(learner),indexData({'B3-001':2}));
     await ok(reply.commit());
+    await no(setDoc(index(other),indexData({'B3-001':1})));
+    const ownRemoval=writeBatch(learner);
+    ownRemoval.delete(comment(learner,3));
+    ownRemoval.set(index(learner),indexData({'B3-001':1}));
+    await no(ownRemoval.commit());
     const remove=writeBatch(admin);
     remove.delete(comment(admin));
     remove.set(index(admin),indexData({'B3-001':1}));
     await ok(remove.commit());
     assert.equal((await ok(read(learner))).docs[0].data().replyTo,comment(learner).id);
-    const ownRemoval=writeBatch(learner);
-    ownRemoval.delete(comment(learner,3));
-    ownRemoval.set(index(learner),indexData({'B3-001':0}));
-    await ok(ownRemoval.commit());
+    const removeExtra=writeBatch(admin);
+    removeExtra.delete(comment(admin,2,extraId));
+    removeExtra.set(extra(admin),extraData(0));
+    await ok(removeExtra.commit());
     await no(setDoc(index(learner),indexData({'B3-001':-1})));
     console.log('PASS Firestore question comment permissions');
   }finally{await env.cleanup();}
