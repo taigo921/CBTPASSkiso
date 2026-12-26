@@ -19,6 +19,11 @@ const server=http.createServer((req,res)=>{
   const pages=[],errors=[];
   for(const count of [1977,1692]){
    const context=await browser.newContext({viewport:{width:count===1977?390:1024,height:844},serviceWorkers:'block'});
+   await context.addInitScript(()=>{
+    for(const id of ['2026-12-26-open-questions','2026-12-26-question-comments','2026-12-20-offline-bulk','2026-12-20-azabu2027']){
+      localStorage.setItem('togo_whats_new_read_v1_'+id,'1');
+    }
+   });
    const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
    await page.goto(`http://127.0.0.1:${server.address().port}/`);await page.waitForFunction(()=>window.cbtAppReady);
    const initialRank=await page.evaluate(()=>{
@@ -42,6 +47,12 @@ const server=http.createServer((req,res)=>{
    await page.evaluate(()=>{window.cbtUser={uid:'dictionary-integration',extraMaterials:true};switchBook('dictionary');});
    await page.waitForFunction(()=>document.getElementById('dictionaryStatus').textContent.includes('956'));
    assert.ok(await page.locator('#dictionaryHome').isVisible());
+   assert.equal(await page.locator('#listBtn').isVisible(),false);
+   assert.equal(await page.locator('#resetStatsBtn').isVisible(),false);
+   await page.locator('#statsBtn').click();
+   assert.ok(await page.locator('#stats').isVisible());
+   await page.locator('#homeBtn').click();
+   assert.ok(await page.locator('#dictionaryHome').isVisible(),'analysis returns to the original material tab');
    await page.locator('#dictionaryStart').click();assert.equal(await page.locator('#dictionaryNumber').textContent(),'A001');
    assert.ok(await page.locator('#dictionaryQuestionText .qtext').isVisible());
    await page.locator('#dictionaryChoices button[data-choice="B"]').click();await page.locator('#dictionarySubmit').click();

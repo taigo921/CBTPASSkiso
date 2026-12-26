@@ -25,3 +25,11 @@
 .question-comments .qc-delete{color:var(--muted)}
 .question-comments .qc-actions{justify-content:space-between}
 .question-comments .qc-send{margin-inline-start:auto;border-color:var(--green);background:var(--green);color:#fff;font-weight:700}
+
+.open-questions{border:0;background:transparent;padding:0}
+.open-questions[hidden]{display:none}
+.open-questions-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px}
+.open-questions .qc-meta{margin-top:4px}
+.open-questions .oq-buttons{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.open-questions .oq-preview{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:4px 0}
+.open-questions > button,.open-questions-card > div > button{margin-top:6px}

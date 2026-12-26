@@ -15,7 +15,8 @@
 
 ## ホーム・問題集選択・教材読込
 
-- 新機能のお知らせ: `features/whats-new/whats-new.js` の `WHATS_NEW` の先頭に、固有の `id`、`date`（YYYY-MM-DD）、`title`、`body` を追加する。認証済みユーザーに、端末のローカル日付で当日から30日前までの対象となる未読のうち最新1件を表示する。`audience: 'extra'` は追加教材許可が必要で、省略時は認証済み全員が対象。`action: {label, book}` を指定すると既読にして `switchBook(book)` を呼ぶ。ホームの描画・追加教材権限の更新で再評価し、既読は端末の `togo_whats_new_read_v1_{id}` に保存する。
+- アップデートのお知らせ: `features/whats-new/whats-new.js` の `WHATS_NEW` に固有の `id`、`date`（YYYY-MM-DD）、`emoji`、`title`、`body` を追加する。操作可能なホームで、当日から30日前までの未読を新着順に最大3件、ビルドごとに1回まとめて自動表示する。ホームの「📣 お知らせ」から既読分も読み返せる。`audience: 'extra'` は追加教材許可が必要。OK・Esc・記事のアクションで表示分を既読にし、`togo_whats_new_read_v1_<id>` に保存する。記事の `action: {label, book}` は `switchBook(book)` を呼ぶ。
+- 分析・設定: `#homeSettings` に全教材共通の学習分析、アクセス管理、通知、ランキング、オフライン保存、同期、バックアップ、表示版、基準時間を置く。問題一覧、JSON読込、成績リセット、中断データ削除は通常問題集・ANSWER・画像演習だけに表示する。
 
 - 機能: 問題集1/2/CBT ANSWER 4巻/模試/CBT辞典/歯科理工Formsの切替、概要、再開、オフライン準備状況。
 - Route / 画面: `#home` 内の `#regularHome`、`#mockHome`、`#dictionaryHome`。URLは `?book=book1|book2` のみ保持。
@@ -170,3 +171,5 @@
 - 回答後の解説で質問と考えを共有する。完了画面の見直しでは個別の項目を開いたときに入口を表示する。
 - `features/question-comments/` の `window.questionComments.mount/unmount` を通常演習・見直し・辞典／歯科理工・麻布2026／2027から呼ぶ。回答・成績の保存経路は独立している。
 - 権限と保存先は [database.md](database.md#問題ごとのコメント) を参照。回帰テストは `scripts/test_question_comments.cjs` と `scripts/test_question_comments_rules.cjs`。
+
+ホームの「回答募集中の質問」は全教材タブ共通。 `open-questions.js` は既存コメント欄と件数・スレッド取得・回答募集中の判定を共用する。端末の回答記録で確認できた問題だけ質問本文を初めから表示する。通常問題集・ANSWERはホームから単問演習を開ける。返信中の行は投稿後に「返信済み」と表示し、閉じると一覧から消える。投稿・削除後にスレッドの件数や取得範囲に差が出た場合は、次回のホーム表示で再確認する。回帰テストは `scripts/test_open_questions.cjs`。

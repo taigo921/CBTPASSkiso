@@ -27,9 +27,9 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261226-question-comments">
-<link rel="stylesheet" href="features/text-question/text-question.css?v=20261226-question-comments">
-<link rel="stylesheet" href="features/question-comments/question-comments.css?v=20261226-question-comments">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261226-home-updates">
+<link rel="stylesheet" href="features/text-question/text-question.css?v=20261226-home-updates">
+<link rel="stylesheet" href="features/question-comments/question-comments.css?v=20261226-home-updates">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -190,14 +190,23 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
   .pbar{height:5px;background:#e5ebf5;border-radius:999px;margin:10px auto 0;max-width:560px;overflow:hidden;}
   .pbar>i{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--green-l));width:0;transition:width .35s ease;}
 
-  .whats-new{margin:12px 0 0;padding:10px 6px 10px 13px;border:1px solid var(--line);border-radius:14px;background:var(--card);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:start;}
-  .whats-new[hidden],.whats-new button[hidden]{display:none;}
-  .whats-new-content{overflow-wrap:anywhere;}
-  .whats-new strong{font-size:14px;color:var(--green-d);}
-  .whats-new p{margin:2px 0 0;font-size:13px;color:var(--muted);}
-  .whats-new button{font-family:inherit;}
-  #whatsNewAction{margin-top:6px;max-width:100%;white-space:normal;}
-  #whatsNewClose{width:44px;height:44px;margin-top:-4px;border:0;background:none;border-radius:10px;color:var(--muted);font-size:22px;cursor:pointer;}
+  #whatsNewButton{min-height:44px;margin-top:10px;}
+  .whats-new-unread{display:inline-block;width:9px;height:9px;margin-inline-start:6px;border-radius:50%;background:#c52840;}
+  .whats-new-unread[hidden]{display:none;}
+  html:has(#whatsNew[open]),body:has(#whatsNew[open]){overflow:hidden;overscroll-behavior:none;}
+  #whatsNew{position:fixed;inset:0;margin:auto;width:min(460px,calc(100% - 24px));max-height:calc(100% - 24px);max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);box-shadow:0 12px 40px rgba(0,0,0,.3);overflow:hidden;}
+  #whatsNew[open]{display:flex;flex-direction:column;}
+  #whatsNew::backdrop{background:rgba(12,29,66,.55);}
+  html.xmas #whatsNew::backdrop{background:rgba(60,30,10,.58);}
+  #whatsNewTitle{padding:12px 16px;margin:0;border-bottom:1px solid var(--line);font-size:18px;line-height:1.3;}
+  #whatsNewItems{min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 16px;overflow-wrap:anywhere;}
+  #whatsNewItems article{padding:12px 0;}
+  #whatsNewItems article+article{border-top:1px solid var(--line);}
+  #whatsNewItems h3{margin:0 0 4px;font-size:16px;}
+  #whatsNewItems p{margin:0;color:var(--muted);}
+  #whatsNewItems .ghost-btn{margin-top:8px;max-width:100%;white-space:normal;min-height:44px;}
+  .whats-new-footer{display:flex;justify-content:flex-end;flex-shrink:0;padding:8px 16px;border-top:1px solid var(--line);}
+  #whatsNewClose{width:100%;min-height:48px;padding:10px 16px;}
 
   .hero{padding:24px 4px 6px;}
   .hero h1{font-size:25px;line-height:1.3;margin:0 0 6px;font-weight:800;}
@@ -1587,14 +1596,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 
   <!-- HOME -->
   <section id="home">
-    <aside id="whatsNew" class="whats-new" aria-label="新機能のお知らせ" hidden>
-      <div class="whats-new-content">
-        <strong id="whatsNewTitle"></strong>
-        <p id="whatsNewBody"></p>
-        <button type="button" id="whatsNewAction" class="ghost-btn" hidden></button>
-      </div>
-      <button type="button" id="whatsNewClose" aria-label="お知らせを閉じる">×</button>
-    </aside>
+    <button type="button" id="whatsNewButton" class="ghost-btn" aria-haspopup="dialog" aria-controls="whatsNew" hidden>📣 お知らせ<span id="whatsNewUnread" class="whats-new-unread" aria-hidden="true" hidden></span></button>
     <p id="maintenanceHomeNotice" class="mock-note" hidden>メンテナンス中（ほかの人は使えません）</p>
     <div class="hero">
       <h1>歯科CBT対策<br><span id="bookTitle">問題集1</span></h1>
@@ -1610,6 +1612,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
       <button class="book-tab" data-book="dictionary" role="tab" aria-selected="false"><b>CBT辞典</b><span>辞典②・③</span></button>
       <button class="book-tab" data-book="dentalMaterials" role="tab" aria-selected="false"><b>歯科理工</b><span>学校Forms</span></button>
     </div>
+    <section id="openQuestions" class="question-comments open-questions" hidden></section>
     <div id="mockHome" class="hidden">
       <div id="privateMockSwitcher" class="setting hidden">
         <label for="privateMockEdition">年度</label>
@@ -1741,9 +1744,11 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
       <button class="mode primary" id="sectionModeBtn"><div class="ic">🗂️</div><div class="t"><b>セクションを選んで解く</b><span>科目・分野ごとに集中演習</span></div><div class="arr">›</div></button>
     </div>
 
+    </div>
+    <div id="homeSettings">
     <div class="sec-h">分析・設定</div>
     <div class="modes">
-      <button class="mode" id="listBtn"><div class="ic">📋</div><div class="t"><b>問題一覧から選ぶ</b><span>状態を見ながら1問ずつ解く</span></div><div class="arr">›</div></button>
+      <button class="mode" id="listBtn" data-regular-home-only><div class="ic">📋</div><div class="t"><b>問題一覧から選ぶ</b><span>状態を見ながら1問ずつ解く</span></div><div class="arr">›</div></button>
       <button class="mode" id="statsBtn"><div class="ic">📊</div><div class="t"><b>学習分析・勉強時間</b><span id="studyTimeHome">今日の勉強時間 0分</span></div><div class="arr">›</div></button>
       <button class="mode hidden" id="accessAdminBtn"><div class="ic">🔒</div><div class="t"><b>ユーザーのアクセス管理</b><span>管理者専用・アクセス停止／休止解除・追加教材の許可</span></div><div class="arr">›</div></button>
       <button class="mode hidden" id="pushBtn"><div class="ic">🔔</div><div class="t"><b>毎日の通知</b><span id="pushStatus">朝8時と夜9時にお知らせ</span></div><div class="arr">›</div></button>
@@ -1764,12 +1769,14 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
       <div class="note">これより遅い正解は「正解だが遅い問題」、この秒数以内の誤答は「速いが間違えた問題」に分類されます。</div>
     </div>
 
+    <div data-regular-home-only>
     <label class="filelabel" for="fileInput">📂 questions.json を読み込む</label>
     <input type="file" id="fileInput" accept=".json,application/json">
 
     <div class="row-btns">
       <button class="ghost-btn" id="resetStatsBtn">成績をリセット</button>
       <button class="ghost-btn" id="clearResumeBtn">中断データを消す</button>
+    </div>
     </div>
     </div>
   </section>
@@ -2158,6 +2165,12 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
   </div>
 </div>
 
+<dialog id="whatsNew" role="dialog" aria-modal="true" aria-labelledby="whatsNewTitle">
+  <h2 id="whatsNewTitle">🎉 アップデートのお知らせ</h2>
+  <div id="whatsNewItems" role="region" aria-label="お知らせの内容" tabindex="0"></div>
+  <div class="whats-new-footer"><button type="button" id="whatsNewClose" class="btn">OK</button></div>
+</dialog>
+
 <button type="button" class="lab-values-button hidden" id="labValuesButton" aria-haspopup="dialog" aria-controls="labValuesDialog">🧪 検査値</button>
 <div class="lab-values-dialog hidden" id="labValuesDialog" role="dialog" aria-modal="true" aria-labelledby="labValuesTitle" aria-hidden="true">
   <div class="lab-values-sheet">
@@ -2225,15 +2238,16 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20261226-question-comments"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20261226-question-comments"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20261226-question-comments"></script>
-<script src="mock-assets/azabu-2026/text.js?v=20261226-question-comments"></script>
-<script src="features/text-question/text-question.js?v=20261226-question-comments"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20261226-question-comments"></script>
-<script src="features/private-mock/private-mock.js?v=20261226-question-comments"></script>
-<script src="features/question-comments/question-comments.js?v=20261226-question-comments"></script>
-<script src="features/whats-new/whats-new.js?v=20261226-question-comments"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20261226-home-updates"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20261226-home-updates"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20261226-home-updates"></script>
+<script src="mock-assets/azabu-2026/text.js?v=20261226-home-updates"></script>
+<script src="features/text-question/text-question.js?v=20261226-home-updates"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20261226-home-updates"></script>
+<script src="features/private-mock/private-mock.js?v=20261226-home-updates"></script>
+<script src="features/question-comments/question-comments.js?v=20261226-home-updates"></script>
+<script src="features/question-comments/open-questions.js?v=20261226-home-updates"></script>
+<script src="features/whats-new/whats-new.js?v=20261226-home-updates"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2762,7 +2776,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261226-question-comments';
+const SERVICE_WORKER_BUILD='20261226-home-updates';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -2891,6 +2905,7 @@ function canUseExtraMaterials(user=window.cbtUser){
   return !!(isAccessOwner(user)||user?.extraMaterials===true);
 }
 function updateExtraMaterialsAccess(returnHome=true){
+  window.openQuestions?.updateAccess();
   window.whatsNew?.render();
   const allowed=canUseExtraMaterials();
   const privateExamClosed=window.privateMock?.updateAccess();
@@ -2973,7 +2988,7 @@ function unsafeSingleQuestionSession(){
 function appHomeIsIdle(){
   if(visibleAppScreen()!=='home')return false;
   const focused=document.activeElement,hasInputFocus=!!focused&&(/^(INPUT|TEXTAREA|SELECT)$/.test(focused.tagName)||focused.isContentEditable);
-  const modalOpen=!!document.querySelector('.modal-backdrop.show,#guideViewer:not(.hidden),#imageZoomViewer:not(.hidden),#schoolGate:not([hidden])');
+  const modalOpen=!!document.querySelector('.modal-backdrop.show,#guideViewer:not(.hidden),#imageZoomViewer:not(.hidden),#labValuesDialog:not(.hidden),#schoolGate:not([hidden]),#whatsNew[open]');
   return !hasInputFocus&&!modalOpen;
 }
 function autoUpdateReloadKey(build){return `cbt-auto-reloaded-${build}`;}
@@ -3010,6 +3025,7 @@ async function flushStudyRecordsForUpdate(){
   while(Date.now()<deadline&&(_syncBusy||_syncDirty))await new Promise(resolve=>setTimeout(resolve,100));
 }
 async function applyPendingAppUpdate(reason){
+  if(document.querySelector('#whatsNew[open]'))return false;
   const build=autoUpdatePendingBuild;
   const decision=autoUpdateDecision({pendingBuild:build,attemptAllowed:autoUpdateAttemptAllowed(build),reason,activeMock:activeMockSession(),unsafeSingle:unsafeSingleQuestionSession(),homeIdle:appHomeIsIdle(),applying:autoUpdateApplying,reloadIssued:autoUpdateReloadIssued});
   if(decision!=='apply')return false;
@@ -4655,12 +4671,13 @@ function showOnly(id){
   const screens=['home','studyPlan','quiz','mockExam','mockSubjectPractice','dictionaryPractice','dictionaryList','finish','stats','list','sectionList','sectionStart','leaderboard','accessAdmin','privateMockExam'];
   const previous=screens.find(screen=>!el(screen).classList.contains('hidden'));
   if(previous!==id){window.hideScreenTimer();autoUpdateMaybeApply('transition');}
+  if(previous==='home'&&id!=='home')window.openQuestions?.leave();
   if(previous&&previous!==id&&window.questionComments){
     el(previous).querySelectorAll('[data-question-comments]').forEach(window.questionComments.unmount);
   }
   const routeBack=el('routeBackBtn');
   routeBack.classList.toggle('hidden',id!=='quiz');
-  if(id==='quiz')routeBack.textContent=session?.listOrder?'一覧へ':'ルートへ';
+  if(id==='quiz')routeBack.textContent=session?.single&&session.returnTo==='home'?'ホームへ':session?.listOrder?'一覧へ':'ルートへ';
   screens.forEach(s=>el(s).classList.toggle('hidden',s!==id));
   syncLabValuesButton(id);
   if(id!=='mockExam'&&mockExamState.clock){clearInterval(mockExamState.clock);mockExamState.clock=null;}
@@ -5007,6 +5024,49 @@ function wrongList(){return QUESTIONS.filter(q=>{const r=stats.perQ[qkey(q)];ret
 function favList(){return QUESTIONS.filter(q=>{const r=stats.perQ[qkey(q)];return r&&r.fav;}).map(qkey);}
 function imageList(){return QUESTIONS.filter(q=>q.has_image||q.image||q.image_base64).map(qkey);}
 
+function describeOpenQuestion(uid){
+  const book=questionBookForUid(uid)||(/^[A-D][0-9]-/.test(uid)?'book1':/^E[0-9]-/.test(uid)?'book2':null);
+  if(book){
+    const question=DEFAULT_QUESTIONS_BY_BOOK[book]?.find(q=>qkey(q)===uid);
+    const record=statsByBook[book]?.perQ?.[uid];
+    return {book,label:`${BOOKS[book].title} · ${uid}`,
+      prompt:question?.question?.split('\n')[0].slice(0,80),
+      answered:record?.correct>0||(Array.isArray(record?.history)&&record.history.some(attempt=>
+        attempt?.skip!==true&&typeof attempt?.correct==='boolean'))};
+  }
+  const azabu=uid.match(/^AZA-(\d+)-(\d+)$/);
+  if(azabu){
+    const [,block,no]=azabu;
+    const subject=mockQuestionSubject(Number(block),Number(no));
+    const blockAnswer=safeGet(mockStorageKey(block))?.answers?.[no];
+    const subjectAnswer=subject&&safeGet(mockSubjectKey(subject))?.answers?.[`${block}:${no}`];
+    return {label:`麻布模試2026 · ブロック${block} 問${no}`,answered:blockAnswer?.answered===true||subjectAnswer?.answered===true};
+  }
+  const privateMock=window.privateMock?.describeCommentQuestion(uid);
+  if(privateMock)return privateMock;
+  return window.dictionaryPractice?.describeCommentQuestion(uid)||{label:uid,answered:false};
+}
+
+async function solveOpenQuestion(uid,book){
+  const owner=window.cbtUser;
+  const isCurrent=window.openQuestions.beginSolve();
+  const canStart=()=>isCurrent()&&owner&&window.cbtUser===owner&&
+    !el('home').classList.contains('hidden')&&window.openQuestions.allows(uid);
+  if(!canStart())return;
+  if(!questionsLoaded(book)){
+    try{await loadDefaultQuestions(book);}
+    catch(_){
+      if(canStart())toast('問題データを読み込めませんでした。通信を確認して再度お試しください');
+      return;
+    }
+  }
+  if(!canStart())return;
+  if(!DEFAULT_QUESTIONS_BY_BOOK[book]?.some(q=>qkey(q)===uid)){toast('問題を開けませんでした');return;}
+  await switchBook(book,true);
+  if(!canStart()||activeBook!==book||!QUESTIONS.some(q=>qkey(q)===uid))return;
+  startSingle(uid,'home');
+}
+
 function renderHome(refreshMockMeta=false){
   if(!canUseExtraMaterials()){mockHomeSelected=false;dictionaryHomeSelected=false;dentalMaterialsHomeSelected=false;}
   updateExtraMaterialsAccess(false);
@@ -5016,7 +5076,9 @@ function renderHome(refreshMockMeta=false){
   el('timerChip').classList.remove('show'); clearInterval(timer.iv);
   const book=BOOKS[activeBook];
   const answerSelected=isAnswerBook(activeBook);
-  el('regularHome').classList.toggle('hidden',mockHomeSelected||dictionaryHomeSelected||dentalMaterialsHomeSelected);
+  const regularHome=!mockHomeSelected&&!dictionaryHomeSelected&&!dentalMaterialsHomeSelected;
+  el('regularHome').classList.toggle('hidden',!regularHome);
+  for(const element of el('homeSettings').querySelectorAll('[data-regular-home-only]'))element.classList.toggle('hidden',!regularHome);
   el('mockHome').classList.toggle('hidden',!mockHomeSelected);
   el('dictionaryHome').classList.toggle('hidden',!dictionaryHomeSelected&&!dentalMaterialsHomeSelected);
   el('bookTitle').textContent=dentalMaterialsHomeSelected?'歯科理工 Forms':dictionaryHomeSelected?'CBT辞典':mockHomeSelected?'2026 9/19 麻布模試':book.title;
@@ -5067,11 +5129,14 @@ function renderHome(refreshMockMeta=false){
       :`${nm}モード ・ ${resumeAt+1}/${ses.uids.length}問目から再開`;
   } else el('resumeCard').classList.add('hidden');
   showOnly('home'); el('footer').classList.add('hidden'); setProgress(0);
+  window.openQuestions?.render(el('openQuestions'),describeOpenQuestion,solveOpenQuestion);
   if(mockHomeSelected){renderMockHome();window.privateMock?.renderHome(refreshMockMeta===true);}
   if(dictionaryHomeSelected||dentalMaterialsHomeSelected)window.dictionaryPractice?.renderHome(dentalMaterialsHomeSelected?'dentalMaterials':'dictionary');
+  window.whatsNew?.render();
 }
 
-async function switchBook(book){
+async function switchBook(book,fromOpenQuestion=false){
+  if(!fromOpenQuestion)window.openQuestions?.cancelSolve();
   if((book==='answer'||isAnswerBook(book)||['mock','dictionary','dentalMaterials'].includes(book))&&!canUseExtraMaterials()){
     toast('この教材は管理者の許可が必要です');return;
   }
@@ -5398,7 +5463,7 @@ function submit(skip){
   renderGuideLinks(q);
   renderAtlasSource(q);
   el('resultBlock').classList.remove('hidden');
-  window.questionComments?.mount(el('quizComments'),q.uid,{shuffled:true});
+  window.questionComments?.mount(el('quizComments'),q.uid,{shuffled:true,open:session.single&&session.returnTo==='home'});
   el('nextBtn').textContent=(session.idx<session.uids.length-1)?'次の問題へ ›':lastLabel();
   el('nextBtn').disabled=false;
   setProgress((session.idx+1)/session.uids.length*100);
@@ -5406,12 +5471,12 @@ function submit(skip){
   setTimeout(()=>el('resultBlock').scrollIntoView({behavior:'smooth',block:'nearest'}),60);
 }
 
-function lastLabel(){ if(session.single&&session.returnTo==='list')return '一覧に戻る'; if(session.single&&session.returnTo==='stats')return '分析に戻る'; return '結果を見る'; }
+function lastLabel(){ if(session.single&&session.returnTo==='home')return 'ホームに戻る'; if(session.single&&session.returnTo==='list')return '一覧に戻る'; if(session.single&&session.returnTo==='stats')return '分析に戻る'; return '結果を見る'; }
 function next(){
   if(!answered){submit(false);return;}
   commitExplanationTime();
   if(session.idx<session.uids.length-1){session.idx++;saveSession();renderQuestion();}
-  else { if(session.single&&session.returnTo==='list'){if(!session.listOrder)clearSession();renderList();showOnly('list');el('footer').classList.add('hidden');} else if(session.single&&session.returnTo==='stats'){clearSession();openStats();} else if(session.mode==='plan'&&!session.extra&&session.assignmentDate&&session.assignmentDate<dateKey()){clearSession();session=null;openStudyPlan();toast('未達成分を完了。今日以降の計画を再計算しました');} else if(session.mode==='plan'&&!session.extra&&session.assignmentDate===dateKey()){
+  else { if(session.single&&session.returnTo==='home'){session=null;renderHome();} else if(session.single&&session.returnTo==='list'){if(!session.listOrder)clearSession();renderList();showOnly('list');el('footer').classList.add('hidden');} else if(session.single&&session.returnTo==='stats'){clearSession();openStats();} else if(session.mode==='plan'&&!session.extra&&session.assignmentDate&&session.assignmentDate<dateKey()){clearSession();session=null;openStudyPlan();toast('未達成分を完了。今日以降の計画を再計算しました');} else if(session.mode==='plan'&&!session.extra&&session.assignmentDate===dateKey()){
     const assignment=planFor().assignments[session.assignmentDate],pending=assignment?.date===dateKey()?planRetryPendingUids(assignment):[];
     if(pending.length){session.uids.push(...pending);Object.assign(session.bookByUid||(session.bookByUid={}),Object.fromEntries(pending.map(uid=>[uid,planBookForUid(uid)])));session.retryRound=(session.retryRound||0)+1;session.idx++;session.resumeIdx=session.idx;saveSession();toast(`間違えた${pending.length}問をもう一度。正解するまで繰り返します`);renderQuestion();}else finish();
   } else finish(); }
@@ -6139,6 +6204,7 @@ el('imageZoomStage').addEventListener('pointercancel',endImageZoomPointer);
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!el('imageZoomViewer').classList.contains('hidden'))closeImageZoom();});
 el('routeBackBtn').addEventListener('click',()=>{
   commitExplanationTime();timer.active=false;timer.running=false;clearInterval(timer.iv);
+  if(session?.single&&session.returnTo==='home'){session=null;renderHome();return;}
   if(session?.listOrder){openList();return;}
   if(session&&session.records&&session.idx<session.uids.length)saveSession();
   openStudyPlan();
@@ -7034,6 +7100,7 @@ initXmasThemeRuntime();
   }
   renderHome();
   window.cbtAppReady = true;
+  window.whatsNew?.render();
   if (window._pendingCloud) { cbtMergeCloud(window._pendingCloud); window._pendingCloud = null; }
   setupOfflineSupport();
   const deferredBooks=ROUTE_BOOK_KEYS.filter(book=>book!==activeBook);
@@ -7927,13 +7994,13 @@ initXmasThemeRuntime();
   function watchMaterialAccess(user,epoch){
     clearMaterialAccessSubscription();
     if(isAccessOwner(user)){if(window.cbtUser?.uid===user.uid){window.cbtUser.extraMaterials=true;updateExtraMaterialsAccess();}return;}
-    window.cbtUser.extraMaterials=false;updateExtraMaterialsAccess();
-    stopMaterialAccessSubscription=db.collection('materialAccess').doc(user.uid).onSnapshot(snapshot=>{
+    window.cbtUser.extraMaterials=null;updateExtraMaterialsAccess();
+    stopMaterialAccessSubscription=db.collection('materialAccess').doc(user.uid).onSnapshot({includeMetadataChanges:true},snapshot=>{
       if(epoch!==accessEpoch||snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites||window.cbtUser?.uid!==user.uid)return;
       window.cbtUser.extraMaterials=!!(snapshot.exists&&snapshot.data().extra===true);updateExtraMaterialsAccess();
     },()=>{
       if(epoch!==accessEpoch||window.cbtUser?.uid!==user.uid)return;
-      window.cbtUser.extraMaterials=false;updateExtraMaterialsAccess();
+      window.cbtUser.extraMaterials=null;updateExtraMaterialsAccess();
     });
   }
   async function recheckAccess(refreshActivity=true){
@@ -7999,7 +8066,7 @@ initXmasThemeRuntime();
     schoolAccessUid=user.uid;
     watchSchoolPolicy(user,epoch);
     if(updateSchoolGate(user)){waitForSchoolGate(user,epoch,accessState.activity);return;}
-    window.cbtUser = { uid:user.uid, email:email, emailVerified:user.emailVerified===true, allowed:true, username:'', avatar:'', extraMaterials:isAccessOwner(user) };
+    window.cbtUser = { uid:user.uid, email:email, emailVerified:user.emailVerified===true, allowed:true, username:'', avatar:'', extraMaterials:isAccessOwner(user)?true:null };
     updateLeaderboardAccess();
     setCloudSyncState('pending');
     // プロフィール読み込み（無ければユーザーネーム登録）
@@ -8163,7 +8230,7 @@ initXmasThemeRuntime();
   function maybePromptPush(){
     const modal=document.getElementById('pushPromptModal');
     if(!modal || !PUSH_VAPID_KEY || !auth.currentUser)return;
-    if(document.querySelector('.modal-backdrop.show,#guideViewer:not(.hidden),#imageZoomViewer:not(.hidden),#schoolGate:not([hidden])'))return;
+    if(document.querySelector('.modal-backdrop.show,#guideViewer:not(.hidden),#imageZoomViewer:not(.hidden),#labValuesDialog:not(.hidden),#schoolGate:not([hidden]),#whatsNew[open]'))return;
     const state=pushPromptState(),installNeeded=pushIsAppleMobile() && !pushStandalone();
     const text=document.getElementById('pushPromptText'),yes=document.getElementById('pushPromptYes'),later=document.getElementById('pushPromptLater');
     if(installNeeded){

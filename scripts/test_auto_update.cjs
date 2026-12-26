@@ -14,12 +14,13 @@ const stored=new Map([['cbt-auto-reloaded-old-build',JSON.stringify({attempts:2,
 const screens=new Map(['home','studyPlan','quiz','mockExam','mockSubjectPractice','dictionaryPractice','finish','stats','list','sectionList','sectionStart','leaderboard','accessAdmin','privateMockExam'].map(id=>[id,{classList:{contains:name=>name==='hidden'}}]));
 function show(screen){for(const [id,node] of screens)node.classList.contains=name=>name==='hidden'&&id!==screen;}
 let reloads=0,updates=0,fetchCalls=[];
+let noticeOpen=false;
 const ctx={
   console,Promise,Date:{now:()=>now},setTimeout,clearTimeout,setInterval(){},
   SERVICE_WORKER_BUILD:'old-build',_syncBusy:false,_syncDirty:false,
   mockExamState:{clock:null},mockSubjectSession:null,session:null,
   el:id=>screens.get(id),
-  document:{hidden:false,activeElement:null,querySelector:()=>null,addEventListener(){}},
+  document:{hidden:false,activeElement:null,querySelector:selector=>noticeOpen&&selector.includes('#whatsNew[open]')?{}:null,addEventListener(){}},
   window:{location:{reload(){reloads++;}},addEventListener(){}},
   sessionStorage:{getItem:key=>stored.get(key)||null,setItem:(key,value)=>stored.set(key,value),removeItem:key=>stored.delete(key)},
   fetch:async(url,options)=>{fetchCalls.push([url,options]);return {ok:true,text:async()=>"const APP_BUILD='new-build';"};}
@@ -39,6 +40,9 @@ vm.runInContext(source,ctx);
   let finishUpdate;
   ctx.registration={update:()=>{updates++;return new Promise(resolve=>{finishUpdate=resolve;});}};
   vm.runInContext('autoUpdateRegistration=registration',ctx);
+  noticeOpen=true;
+  assert.equal(await vm.runInContext("applyPendingAppUpdate('hidden')",ctx),false,'an open update notice defers reload even while hidden');
+  noticeOpen=false;
   const firstReload=vm.runInContext("applyPendingAppUpdate('hidden')",ctx);
   await new Promise(resolve=>setTimeout(resolve,0));
   assert.equal(stored.has('cbt-auto-reloaded-new-build'),false,'guard is not recorded before update and flush finish');

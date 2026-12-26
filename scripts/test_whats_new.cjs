@@ -6,137 +6,196 @@ const vm=require('node:vm');
 const root=path.join(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const source=fs.readFileSync(path.join(root,'features/whats-new/whats-new.js'),'utf8');
-const storage=new Map();
-const switched=[];
-const bulkKey='togo_whats_new_read_v1_2026-12-20-offline-bulk';
-const firstId='2026-12-20-azabu2027';
-const firstKey='togo_whats_new_read_v1_'+firstId;
-const fixtureNotices=[
-  {id:'future',date:'2026-12-21',title:'Future notice'},
-  {id:'older',date:'2026-11-20',title:'<b>Older notice</b>',body:'<img src=x onerror=alert(1)>'},
-  {id:'expired',date:'2026-11-19',title:'Expired notice'}
-];
+const prefix='togo_whats_new_read_v1_';
+const openId='2026-12-26-open-questions';
+const commentsId='2026-12-26-question-comments';
+const extraId='2026-12-20-azabu2027';
+const bulkId='2026-12-20-offline-bulk';
+const flush=()=>new Promise(resolve=>setImmediate(resolve));
 
-function start(user,fixtures=[]){
-  const elements=new Map();
-  const listeners=new Map();
-  let day=20;
-  const document={
-    hidden:false,
-    addEventListener:(type,listener)=>listeners.set(type,listener),
-    getElementById(id){
-      if(!elements.has(id)){
-        elements.set(id,{
-          hidden:true,
-          textContent:'',
-          set innerHTML(_){assert.fail('Notice content must use textContent');}
-        });
-      }
-      return elements.get(id);
-    },
-    querySelector:()=>null,
-    querySelectorAll:()=>[]
-  };
-  const context=vm.createContext({
-    document,
-    window:{cbtUser:user},
-    localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value)},
-    switchBook:book=>switched.push(book),
-    isAccessOwner:()=>false,
-    isAnswerBook:()=>false,
-    el:()=>({classList:{contains:()=>true}}),
-    activeBook:'book1',
-    mockHomeSelected:false,
-    dictionaryHomeSelected:false,
-    dentalMaterialsHomeSelected:false,
-    Date:class extends Date{
-      constructor(...args){super(...(args.length?args:[2026,11,day,12]));}
+function fixture({storage=new Map(),storageFails=false,notices=[]}={}){
+  const elements=new Map(),listeners=new Map(),switched=[];
+  let day='2026-12-26',updating=false;
+  class Element{
+    constructor(tag,classes=[]){
+      this.tagName=tag.toUpperCase();
+      this.children=[];
+      this.attributes=new Map();
+      const names=new Set(classes);
+      this.classList={contains:name=>names.has(name),add:name=>names.add(name),remove:name=>names.delete(name)};
+      this.events=new Map();
+      this.isConnected=true;
     }
-  });
-  vm.runInContext(html.slice(html.indexOf('function dateKey('),html.indexOf('function addStudyTime(')),context);
-  vm.runInContext(html.slice(html.indexOf('function canUseExtraMaterials('),html.indexOf('function isLeaderboardMember(')),context);
-  assert.match(source,/const WHATS_NEW = \[/);
-  const fixturesJson=fixtures.map(item=>JSON.stringify(item)).join(',');
-  vm.runInContext(source.replace(/\n  \];/,fixturesJson?',\n'+fixturesJson+'\n  ];':'\n  ];'),context);
-  return {
-    window:context.window,
-    refresh:()=>vm.runInContext('updateExtraMaterialsAccess(false)',context),
-    setDay:value=>{day=value;},
-    setVisibility:hidden=>{
-      document.hidden=hidden;
-      listeners.get('visibilitychange')();
-    },
-    banner:document.getElementById('whatsNew'),
-    title:document.getElementById('whatsNewTitle'),
-    body:document.getElementById('whatsNewBody'),
-    action:document.getElementById('whatsNewAction'),
-    close:document.getElementById('whatsNewClose')
+    set innerHTML(value){assert.fail(`Unsafe markup: ${value}`);}
+    setAttribute(key,value){this.attributes.set(key,value);}
+    getAttribute(key){return this.attributes.get(key);}
+    append(...nodes){this.children.push(...nodes);}
+    replaceChildren(...nodes){this.children=nodes;}
+    addEventListener(key,listener){this.events.set(key,listener);}
+    querySelectorAll(selector){
+      const matches=node=>node.tagName===selector.toUpperCase()||
+        (selector==='button,[tabindex="0"]'&&(node.tagName==='BUTTON'||node.getAttribute('tabindex')==='0'));
+      return this.children.flatMap(child=>[...(matches(child)?[child]:[]),...child.querySelectorAll(selector)]);
+    }
+    closest(){return null;}
+    focus(){document.activeElement=this;}
+    showModal(){assert.equal(this.open,false);this.open=true;}
+    close(){this.open=false;}
+  }
+  const document={
+    hidden:false,body:new Element('body'),
+    addEventListener:(type,fn)=>listeners.set(type,fn),
+    createElement:tag=>new Element(tag),
+    getElementById:id=>elements.get(id)
+  };
+  function add(id,tag,classes){const element=new Element(tag,classes);elements.set(id,element);return element;}
+  add('authGate','div');
+  add('home','section');
+  add('schoolGate','div').hidden=true;
+  add('blockedLoginOverlay','div').hidden=true;
+  for(const id of ['unameModal','pushPromptModal','avatarCropModal'])add(id,'div');
+  for(const id of ['guideViewer','imageZoomViewer','labValuesDialog'])add(id,'div',['hidden']);
+  const entry=add('whatsNewButton','button'),dialog=add('whatsNew','dialog'),close=add('whatsNewClose','button'),
+    items=add('whatsNewItems','div'),badge=add('whatsNewUnread','span');
+  dialog.open=false;
+  items.setAttribute('tabindex','0');
+  dialog.append(items,close);
+  const opener=new Element('button');
+  opener.focus();
+  const window={cbtUser:null,cbtAppReady:true};
+  class MutationObserver{
+    constructor(callback){this.callback=callback;}
+    observe(){}
+  }
+  const ctx={
+    window,document,MutationObserver,queueMicrotask,
+    SERVICE_WORKER_BUILD:'20261226-home-updates',
+    localStorage:{getItem:key=>{if(storageFails)throw Error();return storage.get(key);},
+      setItem:(key,value)=>{if(storageFails)throw Error();storage.set(key,value);}},
+    dateKey:()=>day,addPlanDays:(value,days)=>new Date(Date.parse(value)+days*86400000).toISOString().slice(0,10),
+    canUseExtraMaterials:()=>window.cbtUser?.extraMaterials===true,
+    appHomeIsIdle:()=>!dialog.open&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName)&&!document.activeElement?.isContentEditable,
+    get autoUpdateApplying(){return updating;},
+    autoUpdateMaybeApply(){},
+    switchBook:book=>switched.push(book)
+  };
+  const additional=notices.length?',\n'+notices.map(row=>JSON.stringify(row)).join(',\n'):'';
+  vm.runInNewContext(source.replace(/\n  \];/,additional+'\n  ];'),ctx);
+  listeners.get('DOMContentLoaded')();
+  return {window,document,elements,entry,dialog,items,close,badge,opener,storage,switched,
+    input:()=>new Element('input'),setUpdating:value=>{updating=value;},setDay:value=>{day=value;},
+    key(type,event){dialog.events.get(type)(event);},
+    async update(){window.whatsNew.render();await flush();}
   };
 }
+const headings=app=>app.items.querySelectorAll('h3').map(node=>node.textContent);
 
-assert.match(html,/<section id="home">\s*<aside id="whatsNew"[^>]+hidden>/);
-assert.match(html,/<button[^>]+id="whatsNewClose"[^>]+aria-label="お知らせを閉じる"/);
-const app=start(null,fixtureNotices);
-app.refresh();
-assert.equal(app.banner.hidden,true,'anonymous users see no notice');
-app.window.cbtUser={uid:'learner'};
-app.refresh();
-assert.equal(app.banner.hidden,false);
-assert.equal(app.title.textContent,'オフライン保存をまとめてできるようになりました');
-assert.match(app.body.textContent,/まとめて保存/);
-assert.equal(app.action.hidden,true);
-app.close.onclick();
-assert.equal(storage.get(bulkKey),'1');
-assert.equal(app.title.textContent,fixtureNotices[1].title,'extra notice requires permission, future notice stays hidden');
-assert.equal(app.body.textContent,fixtureNotices[1].body,'markup is displayed literally');
-assert.equal(app.action.hidden,true,'action is optional');
+async function verifyNotices(){
+  const storage=new Map([[prefix+commentsId,'1']]);
+  const fake=[
+    {id:'future',date:'2026-12-27',title:'未来'},
+    {id:'oldest',date:'2026-11-26',title:'<b>30日前</b>',body:'<img src=x>'},
+    {id:'expired',date:'2026-11-25',title:'期限切れ'}
+  ];
+  const app=fixture({storage,notices:fake});
+  await app.update();
+  assert.equal(app.entry.hidden,true);
+  assert.equal(app.dialog.open,false);
+  app.window.cbtUser={uid:'learner',extraMaterials:true};
+  app.elements.get('authGate').classList.add('ok');
+  await app.update();
+  assert.equal(app.dialog.open,true);
+  assert.deepEqual(headings(app),[
+    '❓ 回答募集中の質問がホームに出ます','📥 オフライン保存をまとめてできるようになりました','📝 麻布CBT模試2027を追加しました'
+  ]);
+  assert.equal(app.badge.hidden,false);
+  assert.match(app.entry.getAttribute('aria-label'),/未読4件/);
+  assert.equal(app.document.activeElement,app.close);
+  const tab={key:'Tab',preventDefault(){this.blocked=true;}};
+  app.key('keydown',tab);
+  assert.equal(app.document.activeElement,app.items);
+  assert.equal(tab.blocked,true);
+  app.key('keydown',{...tab,shiftKey:true});
+  assert.equal(app.document.activeElement,app.close);
+  app.close.onclick();
+  await flush();
+  assert.equal(app.document.activeElement,app.opener);
+  assert.equal(app.dialog.open,false,'the fourth unread notice does not open a second automatic dialog');
+  for(const id of [openId,bulkId,extraId])assert.equal(storage.get(prefix+id),'1');
+  assert.equal(storage.has(prefix+'oldest'),false);
+  assert.match(app.entry.getAttribute('aria-label'),/未読1件/);
 
-app.window.cbtUser.extraMaterials=true;
-app.refresh();
-assert.equal(app.title.textContent,'麻布CBT模試2027を追加しました','latest eligible unread notice replaces the older one');
-assert.equal(app.body.textContent,'320問をテキスト形式で解けます。模試タブの「年度」から選んでください。ブロック5・6は戻れない連問です。');
-assert.equal(app.action.textContent,'模試を開く');
-assert.equal(app.action.hidden,false);
-app.window.cbtUser.extraMaterials=false;
-app.refresh();
-assert.equal(app.title.textContent,fixtureNotices[1].title,'revoking permission hides the extra notice');
-app.window.cbtUser.extraMaterials=true;
-app.refresh();
-app.close.onclick();
-assert.equal(storage.get(firstKey),'1');
-assert.equal(app.title.textContent,fixtureNotices[1].title,'closing reveals the next eligible unread notice');
-app.close.onclick();
-assert.equal(app.banner.hidden,true,'notices older than 30 days are excluded');
+  app.entry.focus();
+  app.entry.onclick();
+  assert.equal(headings(app).length,5);
+  assert.ok(headings(app).includes('📣 <b>30日前</b>'));
+  assert.ok(app.items.querySelectorAll('p').some(element=>element.textContent==='<img src=x>'));
+  assert.ok(!headings(app).some(title=>/未来|期限切れ/.test(title)));
+  app.key('cancel',{preventDefault(){}});
+  await flush();
+  assert.equal(app.document.activeElement,app.entry);
+  assert.equal(storage.get(prefix+'oldest'),'1');
+  assert.equal(app.badge.hidden,true);
+  app.entry.onclick();
+  app.items.querySelectorAll('button')[0].onclick();
+  assert.deepEqual(app.switched,['mock']);
+  assert.equal(app.dialog.open,false);
 
-const reopened=start({uid:'other-learner',extraMaterials:true},fixtureNotices);
-reopened.refresh();
-assert.equal(reopened.banner.hidden,true,'the same device keeps read state across users and reloads');
-storage.clear();
-const action=start({uid:'learner',extraMaterials:true});
-action.refresh();
-assert.equal(action.action.hidden,true,'the new notice precedes the mock announcement');
-action.close.onclick();
-assert.equal(action.action.hidden,false);
-action.action.onclick();
-assert.equal(action.banner.hidden,true);
-assert.equal(storage.get(firstKey),'1');
-assert.deepEqual(switched,['mock'],'the action calls the existing book switcher');
+  const reopened=fixture({storage,notices:[...fake,{id:'another',date:'2026-12-25',title:'未読のお知らせ'}]});
+  reopened.window.cbtUser={uid:'another-user',extraMaterials:false};
+  reopened.elements.get('authGate').classList.add('ok');
+  await reopened.update();
+  assert.equal(reopened.dialog.open,false,'the build already showed its automatic dialog on this device');
+  assert.equal(reopened.badge.hidden,false);
+  reopened.entry.onclick();
+  assert.ok(!headings(reopened).some(title=>title.includes('麻布')));
+}
 
-const rollover=start({uid:'learner'},[fixtureNotices[1]]);
-rollover.refresh();
-assert.equal(rollover.banner.hidden,false,'a 30-day-old notice is still visible');
-rollover.setDay(21);
-rollover.setVisibility(true);
-assert.equal(rollover.banner.hidden,false,'moving to the background leaves the banner unchanged');
-rollover.setVisibility(false);
-assert.equal(rollover.banner.hidden,true,'returning to the foreground hides the now-expired notice');
-console.log('PASS home notices: eligibility, expiry, foreground refresh, text rendering, dismissal, and tab action');
+async function verifyDeferral(){
+  const scenarios=[
+    ['startup',app=>{app.window.cbtAppReady=false;},app=>{app.window.cbtAppReady=true;}],
+    ['screen',app=>app.elements.get('home').classList.add('hidden'),app=>app.elements.get('home').classList.remove('hidden')],
+    ['login gate',app=>app.elements.get('authGate').classList.remove('ok'),app=>app.elements.get('authGate').classList.add('ok')],
+    ['class',app=>{app.elements.get('schoolGate').hidden=false;},app=>{app.elements.get('schoolGate').hidden=true;}],
+    ['maintenance',app=>{app.elements.get('schoolGate').hidden=false;app.elements.get('schoolGate').dataset={mode:'maintenance'};},app=>{app.elements.get('schoolGate').hidden=true;}],
+    ['blocked',app=>{app.elements.get('blockedLoginOverlay').hidden=false;},app=>{app.elements.get('blockedLoginOverlay').hidden=true;}],
+    ['name prompt',app=>app.elements.get('unameModal').classList.add('show'),app=>app.elements.get('unameModal').classList.remove('show')],
+    ['avatar crop',app=>app.elements.get('avatarCropModal').classList.add('show'),app=>app.elements.get('avatarCropModal').classList.remove('show')],
+    ['guide',app=>app.elements.get('guideViewer').classList.remove('hidden'),app=>app.elements.get('guideViewer').classList.add('hidden')],
+    ['input focus',app=>app.input().focus(),app=>app.opener.focus()],
+    ['updating',app=>app.setUpdating(true),app=>app.setUpdating(false)],
+    ['background',app=>{app.document.hidden=true;},app=>{app.document.hidden=false;}]
+  ];
+  for(const [name,block,unblock] of scenarios){
+    const app=fixture({storageFails:true});
+    app.window.cbtUser={uid:'learner'};
+    app.elements.get('authGate').classList.add('ok');
+    block(app);
+    await app.update();
+    assert.equal(app.dialog.open,false,name);
+    unblock(app);
+    await app.update();
+    assert.equal(app.dialog.open,true,name);
+    app.key('cancel',{preventDefault(){}});
+    await app.update();
+    assert.equal(app.dialog.open,false,'memory prevents repeated automatic display');
+    assert.equal(app.badge.hidden,true);
+  }
+  const app=fixture();
+  app.window.cbtUser={uid:'learner'};
+  app.elements.get('authGate').classList.add('ok');
+  await app.update();
+  app.elements.get('schoolGate').hidden=false;
+  await app.update();
+  assert.equal(app.dialog.open,false);
+  assert.equal(app.storage.has(prefix+openId),false,'interrupting a notice does not acknowledge it');
+}
 
-const comments=start({uid:'learner'});
-comments.setDay(26);
-comments.refresh();
-assert.equal(comments.title.textContent,'問題ごとにコメントできるようになりました');
-assert.match(comments.body.textContent,/質問や考えを共有/);
-assert.equal(comments.action.hidden,true);
-comments.close.onclick();
-assert.equal(storage.get('togo_whats_new_read_v1_2026-12-26-question-comments'),'1');
+(async()=>{
+  assert.match(html,/<dialog id="whatsNew" role="dialog" aria-modal="true" aria-labelledby="whatsNewTitle">/);
+  assert.match(html,/const modalOpen=.*#whatsNew\[open\]/);
+  assert.match(html,/#whatsNewItems\{[^}]*overflow:auto/);
+  await verifyNotices();
+  await verifyDeferral();
+  console.log('PASS update dialog gating, read state, focus, and history');
+})().catch(error=>{console.error(error);process.exitCode=1;});

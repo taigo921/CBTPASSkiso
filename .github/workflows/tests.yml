@@ -32,7 +32,9 @@ jobs:
           node scripts/test_mock_exam.cjs
           node scripts/test_private_mock.cjs
           node scripts/test_whats_new.cjs
+          node scripts/test_home_settings.cjs
           node scripts/test_question_comments.cjs
+          node scripts/test_open_questions.cjs
           node scripts/test_mock_subjects.cjs
           node scripts/test_mock_question_stats.cjs
           node scripts/test_app_update.cjs

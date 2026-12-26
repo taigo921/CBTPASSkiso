@@ -38,6 +38,19 @@
     return normalized;
   }
 
+  function describeCommentQuestion(uid){
+    const match=uid.match(/^(DICT2|DICT3-M1|DICT3-M2|DENTAL-MATERIALS)-(.+)$/);
+    if(!match)return null;
+    const [,prefix,number]=match;
+    const material=SOURCES[({DICT2:'dictionary2','DICT3-M1':'mock1','DICT3-M2':'mock2','DENTAL-MATERIALS':'dentalMaterials'})[prefix]];
+    const sourceId=prefix==='DENTAL-MATERIALS'?'FORM-'+number:number;
+    let saved;
+    try{saved=JSON.parse(localStorage.getItem(material.prefix+owner()));}
+    catch(_){}
+    const record=saved?.answers?.[sourceId];
+    return {label:`${material.shortTitle} · ${sourceId}`,answered:validAttempts(record).length>0||typeof record?.lastCorrect==='boolean'};
+  }
+
   function loadProgress(){
     try{progress=normalizeProgress(JSON.parse(localStorage.getItem(storeKey())||'null'));}
     catch(_){progress=normalizeProgress(null);}
@@ -525,6 +538,6 @@
     for(const id of ['dictionaryQuestionImage','dictionaryExplanationImage'])$(id)?.addEventListener('click',event=>window.openImageZoom(event.currentTarget.currentSrc||event.currentTarget.src,event.currentTarget.alt));
   }
 
-  window.dictionaryPractice={renderHome,open,openList,listRows,reloadProgress:loadProgress,filteredIndices,orderedIndices,moveSnapshotPosition,resumeIndexForSave,summaryProgress,normalizeProgress};
+  window.dictionaryPractice={describeCommentQuestion,renderHome,open,openList,listRows,reloadProgress:loadProgress,filteredIndices,orderedIndices,moveSnapshotPosition,resumeIndexForSave,summaryProgress,normalizeProgress};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
 })();

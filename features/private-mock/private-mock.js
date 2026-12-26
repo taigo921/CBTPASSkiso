@@ -82,6 +82,15 @@
     return safeGet(progressKey(view, block)) || {index:0, answers:{}};
   }
 
+  function describeCommentQuestion(uid){
+    const match=uid.match(/^AZB([1-6])-(.+)$/);
+    if(!match)return null;
+    const [,block,number]=match;
+    const owner=window.cbtUser?.uid;
+    return {label:`麻布模試2027 · ブロック${block} 問${number}`,
+      answered:!!owner&&progressFor({uid:owner},block).answers?.[uid]?.confirmed===true};
+  }
+
   async function prepareImport(files){
     if(files.length !== 6)throw new Error('ブロック1〜6のJSONを1ファイルずつ選んでください。');
     const encoder = new TextEncoder();
@@ -430,6 +439,7 @@
   });
 
   window.privateMock = {
+    describeCommentQuestion,
     updateAccess,
     isImporting:() => current(session) && session.importing === true,
     renderHome:renderPrivateHome
