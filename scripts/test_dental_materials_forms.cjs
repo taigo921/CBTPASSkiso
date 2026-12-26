@@ -55,7 +55,7 @@ vm.runInNewContext(textQuestion,{window,document:{}});
 assert.equal(window.textQuestion.hasExplanation(text),false);
 const submit=app.slice(app.indexOf('  function submit(){'),app.indexOf('  function move(delta)'));
 vm.runInNewContext(submit+'submit();',{
-  window,$:el,manifest,currentIndex:0,sessionMode:"all",sessionSort:"order",picked:item.answer,answered:false,
+  window,$:el,manifest,currentIndex:0,sessionMode:"all",sessionSort:"order",commentSingle:false,picked:item.answer,answered:false,
   progress:{answers:{}},source:()=>({shortTitle:'歯科理工'}),textFor:()=>text,
   renderGrade(){},tracksResume:()=>false,saveProgress(){},isLast:()=>false
 });

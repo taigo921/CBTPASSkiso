@@ -4,6 +4,7 @@
   const title = '麻布CBT模試2027';
   const counts = {1:60, 2:60, 3:60, 4:60, 5:40, 6:40};
   const total = 320;
+  const blockLoading = '問題を読み込み中…';
   let session = null;
 
   function readerUid(){
@@ -24,7 +25,7 @@
         session.blocks.clear();
         session.exam = null;
       }
-      session = uid ? {uid, meta:undefined, blocks:new Map(), edition:'2026', block:1} : null;
+      session = uid ? {uid, meta:undefined, blocks:new Map(), blockRequests:new Map(), edition:'2026', block:1} : null;
       if(window.questionComments)window.questionComments.unmount(el('privateMockExam').querySelector('[data-question-comments]'));
       el('privateMockExam').replaceChildren();
       el('privateMockExam').classList.add('hidden');
@@ -89,7 +90,7 @@
     if(!match)return null;
     const [,block,number]=match;
     const question=session?.blocks.get(Number(block))?.find(item=>item.uid===uid);
-    return {prompt:question?.question?.split('\n')[0].slice(0,80),label:`麻布模試2027 · ブロック${block} 問${number}`};
+    return {canSolve:true,prompt:question?.question?.split('\n')[0].slice(0,80),label:`麻布模試2027 · ブロック${block} 問${number}`};
   }
 
   async function prepareImport(files){
@@ -246,6 +247,7 @@
 
   function invalidateBlocks(view){
     view.blocks.clear();
+    view.blockRequests.clear();
     view.exam = null;
     view.loadingBlock = null;
     if(el('privateMockExam').classList.contains('hidden'))el('privateMockExam').replaceChildren();
@@ -285,45 +287,92 @@
     return !el('home').classList.contains('hidden') && !el('mockHome').classList.contains('hidden');
   }
 
-  async function openBlock(view,block,index){
-    while(current(view) && view.metaRequest){
+  function selectEdition(edition){
+    if(!current(session))return;
+    session.edition = el('privateMockEdition').value = edition;
+    status('');
+    paintHome(session);
+  }
+
+  async function openCommentQuestion(uid,canStart){
+    const block = Number(matchCommentQuestion(uid)?.[1]);
+    const view = session;
+    if(!block || !current(view) || !canStart())return;
+    if(view.metaRequest)status('模試情報を読み込み中…');
+    await openBlock(view,block,undefined,{uid,canStart});
+  }
+
+  function fetchBlock(view,block,meta,cloud){
+    if(!view.blockRequests.has(block)){
+      const request = cloud.fetchPrivateMockBlock(view.uid,block,meta.updatedAt).finally(()=>{
+        if(view.blockRequests.get(block) === request)view.blockRequests.delete(block);
+      });
+      view.blockRequests.set(block,request);
+    }
+    return view.blockRequests.get(block);
+  }
+
+  async function openBlock(view,block,index,comment){
+    const canOpen = () => current(view) && atMockHome() && (!comment || comment.canStart());
+    const fail = message => {
+      status(message);
+      if(comment)toast('問題を読み込めませんでした');
+    };
+    while(canOpen() && view.metaRequest){
       const request = view.metaRequest;
       try{await request;}catch(_){/* A cached block can still be used offline. */}
       if(view.metaRequest === request)break;
     }
-    if(!current(view) || !atMockHome() || view.edition !== '2027' || !view.meta || view.loadingBlock)return;
+    if(!canOpen())return;
+    if(!view.meta || typeof window.cbtCloud?.fetchPrivateMockBlock !== 'function'){
+      if(comment)toast('問題を読み込めませんでした');
+      return;
+    }
+    if(!comment && (view.edition !== '2027' || view.loadingBlock && !view.loadingBlock.comment))return;
     const cloud = window.cbtCloud;
-    if(typeof cloud?.fetchPrivateMockBlock !== 'function')return;
     const meta = view.meta;
-    const load = {};
+    const load = {comment};
     view.loadingBlock = load;
+    const isLoading = () => canOpen() && view.loadingBlock === load && view.meta === meta &&
+      window.cbtCloud === cloud && (comment || (view.edition === '2027' && view.block === block));
     status('');
     try{
       if(!view.blocks.has(block)){
-        status('問題を読み込み中…');
-        const rows = await cloud.fetchPrivateMockBlock(view.uid,block,meta.updatedAt);
-        if(!current(view) || view.meta !== meta)return;
+        status(blockLoading);
+        const rows = await fetchBlock(view,block,meta,cloud);
+        if(!isLoading())return;
         if(rows.length !== meta.counts[block]){
-          status('このブロックの取り込みが完了していません。管理画面で6ファイルを再取り込みしてください。');
+          fail('このブロックの取り込みが完了していません。管理画面で6ファイルを再取り込みしてください。');
           return;
         }
-        const questions = rows.sort((a,b) => a.no - b.no).map(row => ({...JSON.parse(row.data), no:row.no}));
+        const questions = rows.slice().sort((a,b) => a.no - b.no).map(row => ({...JSON.parse(row.data), no:row.no}));
         view.blocks.set(block,questions);
       }
-      if(view.metaRequest || view.edition !== '2027' || view.block !== block || !atMockHome())return;
+      if(!isLoading() || view.metaRequest)return;
       status('');
       const questions = view.blocks.get(block);
+      if(comment){
+        index = questions.findIndex(question => question.uid === comment.uid);
+        if(index < 0){toast('問題を開けませんでした');return;}
+        view.block = block;
+        selectEdition('2027');
+      }
       const progress = progressFor(view,block);
       const frontier = questions.findIndex(question => !progress.answers[question.uid]?.confirmed);
+      if(comment && block >= 5 && frontier >= 0 && index !== frontier)toast('この連問は順番に解くため、続きから開きます');
       const position = block >= 5 && frontier >= 0 ? frontier : (index ?? progress.index);
       const start = Math.max(0,Math.min(questions.length - 1,position));
-      const exam = {view,block,questions,progress,index:start};
+      const exam = {view,block,questions,progress,index:start,commentUid:comment && start === index ? comment.uid : null};
       view.exam = exam;
       paintExam(exam);
+      if(comment)window.scrollTo(0,0);
     }catch(error){
-      if(current(view) && view.loadingBlock === load && view.edition === '2027' && view.block === block)status(errorText(error));
+      if(isLoading())fail(errorText(error));
     }finally{
-      if(view.loadingBlock === load)view.loadingBlock = null;
+      if(view.loadingBlock === load){
+        view.loadingBlock = null;
+        if(comment && !comment.canStart() && current(view) && el('privateMockStatus').textContent === blockLoading)status('');
+      }
     }
   }
 
@@ -421,7 +470,7 @@
       },blocked));
     }
     screen.replaceChildren(back,heading,card,nav);
-    if(finished&&comments)window.questionComments.mount(comments,question.uid,{shuffled:false});
+    if(finished&&comments)window.questionComments.mount(comments,question.uid,{shuffled:false,open:exam.commentUid === question.uid});
     showOnly('privateMockExam');
     el('footer').classList.add('hidden');
     setProgress(100 * questions.filter(item => progress.answers[item.uid]?.confirmed).length / questions.length);
@@ -440,7 +489,7 @@
   });
 
   window.privateMock = {
-    describeCommentQuestion,matchCommentQuestion,
+    describeCommentQuestion,matchCommentQuestion,openCommentQuestion,selectEdition,
     updateAccess,
     isImporting:() => current(session) && session.importing === true,
     renderHome:renderPrivateHome

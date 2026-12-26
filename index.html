@@ -27,9 +27,9 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261226-comment-list">
-<link rel="stylesheet" href="features/text-question/text-question.css?v=20261226-comment-list">
-<link rel="stylesheet" href="features/question-comments/question-comments.css?v=20261226-comment-list">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261226-comment-jump">
+<link rel="stylesheet" href="features/text-question/text-question.css?v=20261226-comment-jump">
+<link rel="stylesheet" href="features/question-comments/question-comments.css?v=20261226-comment-jump">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -2239,17 +2239,17 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20261226-comment-list"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20261226-comment-list"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20261226-comment-list"></script>
-<script src="mock-assets/azabu-2026/text.js?v=20261226-comment-list"></script>
-<script src="features/text-question/text-question.js?v=20261226-comment-list"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20261226-comment-list"></script>
-<script src="features/private-mock/private-mock.js?v=20261226-comment-list"></script>
-<script src="features/question-comments/question-comments.js?v=20261226-comment-list"></script>
-<script src="features/question-comments/open-questions.js?v=20261226-comment-list"></script>
-<script src="features/question-comments/book-comments.js?v=20261226-comment-list"></script>
-<script src="features/whats-new/whats-new.js?v=20261226-comment-list"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20261226-comment-jump"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20261226-comment-jump"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20261226-comment-jump"></script>
+<script src="mock-assets/azabu-2026/text.js?v=20261226-comment-jump"></script>
+<script src="features/text-question/text-question.js?v=20261226-comment-jump"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20261226-comment-jump"></script>
+<script src="features/private-mock/private-mock.js?v=20261226-comment-jump"></script>
+<script src="features/question-comments/question-comments.js?v=20261226-comment-jump"></script>
+<script src="features/question-comments/open-questions.js?v=20261226-comment-jump"></script>
+<script src="features/question-comments/book-comments.js?v=20261226-comment-jump"></script>
+<script src="features/whats-new/whats-new.js?v=20261226-comment-jump"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2778,7 +2778,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261226-comment-list';
+const SERVICE_WORKER_BUILD='20261226-comment-jump';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -4734,7 +4734,7 @@ function renderMockExam(){
   else window.questionComments?.unmount(el('mockComments'));
   window.scrollTo({top:0,behavior:'smooth'});
 }
-function openMockExam(index){loadMockProgress();mockHomeSelected=true;mockExamState.index=mockForwardOnly()?mockFrontier():Number.isInteger(index)?Math.max(0,Math.min(mockQuestions().length-1,index)):mockProgress.index;renderMockExam();}
+function openMockExam(index,commentQuestionNo=null){loadMockProgress();mockExamState.commentQuestionNo=commentQuestionNo;mockHomeSelected=true;mockExamState.index=mockForwardOnly()?mockFrontier():Number.isInteger(index)?Math.max(0,Math.min(mockQuestions().length-1,index)):mockProgress.index;renderMockExam();}
 function moveMockQuestion(direction){if(mockForwardOnly())return;saveMockProgress();mockExamState.index=Math.max(0,Math.min(mockQuestions().length-1,mockExamState.index+direction));renderMockExam();}
 function submitMockExam(){
   const q=mockQuestions()[mockExamState.index];
@@ -4752,7 +4752,7 @@ function submitMockExam(){
   if(mockForwardOnly()){mockExamState.index=mockFrontier();renderMockExam();}
   else showMockResult();
 }
-function renderMockExplanationImages(q){
+function renderMockExplanationImages(q,openComments=false){
   const text=mockText(selectedMockBlock,q.no),explained=!!text&&window.textQuestion.hasExplanation(text);
   setMockText('mockExplanationText',explained?window.textQuestion.explanationHtml(text):'');
   const images=explained?[]:q.explanationImages||(q.explanationImage?[q.explanationImage]:[]);
@@ -4760,9 +4760,9 @@ function renderMockExplanationImages(q){
   el('mockExplanationImage').classList.toggle('hidden',!images.length);
   if(images.length)el('mockExplanationImage').src=images[0];
   for(const src of images.slice(1)){const img=document.createElement('img');img.src=src;img.alt='公式の解答と解説（続き）';img.className='mock-explanation-source';img.addEventListener('click',()=>openImageZoom(src,img.alt));el('mockExtraExplanations').appendChild(img);}
-  window.questionComments?.mount(el('mockComments'),`AZA-${selectedMockBlock}-${q.no}`,{shuffled:false});
+  window.questionComments?.mount(el('mockComments'),`AZA-${selectedMockBlock}-${q.no}`,{shuffled:false,open:openComments});
 }
-function openMockExplanation(q){
+function openMockExplanation(q,openComments=false){
   if(!mockForwardOnly()||mockFrontier()!==mockQuestions().length)return;
   showOnly('mockExam');el('footer').classList.add('hidden');
   window.hideScreenTimer();
@@ -4772,7 +4772,7 @@ function openMockExplanation(q){
   const a=mockProgress.answers[q.no],result=el('mockExamResult'),text=mockText(selectedMockBlock,q.no);
   setMockText('mockExamText',text?window.textQuestion.questionHtml(text,{scope:true})+window.textQuestion.answeredChoicesHtml(text,a.picked,q.answer):'');
  result.classList.remove('hidden');result.classList.toggle('bad',a.picked!==q.answer);result.textContent=`あなたの回答：${a.picked} ／ 正解：${q.answer}`;
-  renderMockExplanationImages(q);window.scrollTo({top:0,behavior:'smooth'});
+  renderMockExplanationImages(q,openComments);window.scrollTo({top:0,behavior:'smooth'});
 }
 function showMockResult(){
   if(mockForwardOnly())return;
@@ -4786,7 +4786,7 @@ function showMockResult(){
   const result=el('mockExamResult');result.classList.toggle('bad',!correct);
   result.textContent=(correct?'正解！':'不正解。')+` 正解は ${q.answer}。${mockText(selectedMockBlock,q.no)?'':q.explanation}`;
   result.classList.remove('hidden');
-  renderMockExplanationImages(q);
+  renderMockExplanationImages(q,mockExamState.commentQuestionNo===q.no);
   el('mockExamSubmit').disabled=false;
   el('mockExamSubmit').textContent=mockExamState.index<mockQuestions().length-1?'次の問題へ':`ブロック${selectedMockBlock}を終了`;
   clearInterval(mockExamState.clock);mockExamState.clock=null;
@@ -5046,19 +5046,51 @@ function describeOpenQuestion(uid){
   const azabu=mockCommentQuestion(uid);
   if(azabu){
     const [,block,no]=azabu;
-    return {label:`麻布模試2026 · ブロック${block} 問${no}`,prompt:mockText(block,no)?.question?.split('\n')[0].slice(0,80)};
+    return {canSolve:true,label:`麻布模試2026 · ブロック${block} 問${no}`,prompt:mockText(block,no)?.question?.split('\n')[0].slice(0,80)};
   }
   const privateMock=window.privateMock?.describeCommentQuestion(uid);
   if(privateMock)return privateMock;
   return window.dictionaryPractice?.describeCommentQuestion(uid)||{label:uid};
 }
 
+function openMockCommentQuestion(match){
+  const [,blockText,no]=match;
+  const block=Number(blockText);
+  const questions=mockQuestions(block);
+  const index=questions.findIndex(question=>question.no===Number(no));
+  if(index<0){toast('問題を開けませんでした');return;}
+  selectedMockBlock=block;
+  window.privateMock?.selectEdition('2026');
+  switchBook('mock',true);
+  loadMockProgress();
+  if(mockForwardOnly()){
+    const frontier=mockFrontier();
+    if(frontier===questions.length){openMockExplanation(questions[index],true);return;}
+    if(index!==frontier)toast('この連問は順番に解くため、続きから開きます');
+  }
+  openMockExam(index,mockForwardOnly()?null:questions[index].no);
+}
+
 async function solveOpenQuestion(uid,book){
   const owner=window.cbtUser;
   const isCurrent=window.openQuestions.beginSolve();
-  const canStart=()=>isCurrent()&&owner&&window.cbtUser===owner&&
+  const canStart=()=>isCurrent()&&owner&&window.cbtUser===owner&&owner.allowed!==false&&
     !el('home').classList.contains('hidden')&&window.openQuestions.allows(uid);
   if(!canStart())return;
+  if(!book){
+    const azabu=mockCommentQuestion(uid);
+    if(azabu){openMockCommentQuestion(azabu);return;}
+    if(window.privateMock?.matchCommentQuestion(uid)){
+      switchBook('mock',true);
+      await window.privateMock.openCommentQuestion(uid,canStart);
+      return;
+    }
+    if(window.dictionaryPractice?.commentMaterial(uid)){
+      await window.dictionaryPractice.openCommentQuestion(uid,canStart,material=>switchBook(material,true));
+      return;
+    }
+    toast('問題を開けませんでした');return;
+  }
   if(!questionsLoaded(book)){
     try{await loadDefaultQuestions(book);}
     catch(_){
@@ -5151,7 +5183,11 @@ async function switchBook(book,fromOpenQuestion=false){
     toast('この教材は管理者の許可が必要です');return;
   }
   if(book==='answer')book=isAnswerVolume(settings.answerBook)?settings.answerBook:'answer1';
-  if(book==='mock'){mockHomeSelected=true;dictionaryHomeSelected=false;dentalMaterialsHomeSelected=false;renderHome(true);return;}
+  if(book==='mock'){
+    const refreshMeta=!fromOpenQuestion||!mockHomeSelected;
+    mockHomeSelected=true;dictionaryHomeSelected=false;dentalMaterialsHomeSelected=false;
+    renderHome(refreshMeta);return;
+  }
   if(book==='dictionary'){dictionaryHomeSelected=true;mockHomeSelected=false;dentalMaterialsHomeSelected=false;renderHome();return;}
   if(book==='dentalMaterials'){dentalMaterialsHomeSelected=true;dictionaryHomeSelected=false;mockHomeSelected=false;renderHome();return;}
   if(mockHomeSelected||dictionaryHomeSelected||dentalMaterialsHomeSelected){mockHomeSelected=false;dictionaryHomeSelected=false;dentalMaterialsHomeSelected=false;if(book===activeBook){renderHome();return;}}
@@ -6080,6 +6116,12 @@ el('fileInput').addEventListener('change',e=>{
 });
 
 /* ============ イベント ============ */
+for(const event of ['click','keydown','input','change']){
+  document.addEventListener(event,()=>window.openQuestions?.cancelSolve(),true);
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)window.openQuestions?.cancelSolve();
+});
 document.querySelectorAll('.book-tab').forEach(b=>b.addEventListener('click',()=>switchBook(b.dataset.book)));
 document.querySelectorAll('[data-answer-book]').forEach(button=>button.addEventListener('click',()=>switchBook(button.dataset.answerBook)));
 el('statsBtn').addEventListener('click',openStats);
@@ -7210,6 +7252,7 @@ initXmasThemeRuntime();
   }
   window.cbtUser = null;
   window.cbtLogout = function(){
+    window.openQuestions?.cancelSolve();
     try{ if(window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); }catch(e){}
     // この端末へ前のユーザー宛ての通知が届き続けないよう、ログアウト前に端末登録を消す。
     Promise.resolve(window.cbtPush?.beforeLogout?.()).catch(()=>{}).finally(()=>auth.signOut().finally(()=>location.reload()));

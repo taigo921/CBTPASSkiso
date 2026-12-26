@@ -20,6 +20,8 @@
   let sessionIndices=null;
   let sessionPosition=0;
   let returnToList=false;
+  let commentSingle=false;
+  const sourcePreferences=new Map();
   let currentIndex=0;
   let picked='';
   let answered=false;
@@ -40,6 +42,7 @@
   }
 
   function matchCommentQuestion(uid){return uid.match(/^(DICT2|DICT3-M1|DICT3-M2|DENTAL-MATERIALS)-(.+)$/);}
+  const commentSources={DICT2:'dictionary2','DICT3-M1':'mock1','DICT3-M2':'mock2','DENTAL-MATERIALS':'dentalMaterials'};
   function commentMaterial(uid){
     const match=matchCommentQuestion(uid);
     return match&&(match[1]==='DENTAL-MATERIALS'?'dentalMaterials':'dictionary');
@@ -48,10 +51,10 @@
     const match=matchCommentQuestion(uid);
     if(!match)return null;
     const [,prefix,number]=match;
-    const material=SOURCES[({DICT2:'dictionary2','DICT3-M1':'mock1','DICT3-M2':'mock2','DENTAL-MATERIALS':'dentalMaterials'})[prefix]];
+    const material=SOURCES[commentSources[prefix]];
     const sourceId=prefix==='DENTAL-MATERIALS'?'FORM-'+number:number;
     const prompt=textCatalogs.get(material.text)?.[uid]?.question?.split('\n')[0].slice(0,80);
-    return {prompt,label:`${material.shortTitle} · ${sourceId}`};
+    return {canSolve:true,prompt,label:`${material.shortTitle} · ${sourceId}`};
   }
 
   function loadProgress(){
@@ -64,7 +67,7 @@
   function resumeIndexForSave(activeMode,index,previous,order='published'){return tracksResume(activeMode,order)?index:previous;}
 
   function saveProgress(resumeIndex=currentIndex){
-    progress.index=resumeIndexForSave(sessionMode,resumeIndex,progress.index,sessionSort);
+    if(!commentSingle)progress.index=resumeIndexForSave(sessionMode,resumeIndex,progress.index,sessionSort);
     progress.updatedAt=Date.now();
     try{localStorage.setItem(storeKey(),JSON.stringify(progress));}
     catch(error){console.warn('dictionary progress save failed',error);}
@@ -95,26 +98,49 @@
 
   function textFor(item){return window.textQuestion?manifest?.texts?.[item.uid]||null:null;}
 
+  const manifestRequests=new Map();
+  function fetchManifest(key){
+    if(manifestRequests.has(key))return manifestRequests.get(key);
+    const selected=SOURCES[key],texts=loadTexts(selected.text);
+    const request=fetch(selected.url,{cache:'no-cache'}).then(async response=>{
+      if(!response.ok)throw new Error(`manifest HTTP ${response.status}`);
+      const data=await response.json();
+      if(data.schemaVersion!==selected.schema||(!selected.allowUnresolved&&data.unresolved?.length))throw new Error(`${selected.shortTitle}の検証済みデータではありません`);
+      const items=selected.mock?data.items?.filter(item=>item.mock===selected.mock):data.items;
+      if(items?.length!==selected.count)throw new Error(`${selected.shortTitle}の問題数が一致しません`);
+      return {...data,count:items.length,items,texts:await texts};
+    }).finally(()=>manifestRequests.delete(key));
+    manifestRequests.set(key,request);
+    return request;
+  }
+
   async function loadManifest(){
     if(manifest)return manifest;
-    const requestedKey=sourceKey,selected=source();
+    const requestedKey=sourceKey;
     if(!loadPromise){
-      let guarded;
-      const texts=loadTexts(selected.text);
-      const pending=fetch(selected.url,{cache:'no-cache'}).then(async response=>{
-        if(!response.ok)throw new Error(`manifest HTTP ${response.status}`);
-        const data=await response.json();
-        if(data.schemaVersion!==selected.schema||(!selected.allowUnresolved&&data.unresolved?.length))throw new Error(`${selected.shortTitle}の検証済みデータではありません`);
-        const items=selected.mock?data.items?.filter(item=>item.mock===selected.mock):data.items;
-        if(items?.length!==selected.count)throw new Error(`${selected.shortTitle}の問題数が一致しません`);
-        const loaded={...data,count:items.length,items,texts:await texts};
+      const guarded=fetchManifest(requestedKey).then(loaded=>{
         if(sourceKey===requestedKey&&loadPromise===guarded)manifest=loaded;
         return loaded;
-      });
-      guarded=pending.catch(error=>{if(loadPromise===guarded)loadPromise=null;throw error;});
+      }).finally(()=>{if(loadPromise===guarded)loadPromise=null;});
       loadPromise=guarded;
     }
     return loadPromise;
+  }
+
+  async function openCommentQuestion(uid,canStart,selectHome){
+    const key=commentSources[matchCommentQuestion(uid)?.[1]];
+    if(!key||!canStart())return;
+    let loaded;
+    try{loaded=(key===sourceKey&&manifest)||await fetchManifest(key);}
+    catch(_){if(canStart())window.toast('問題を読み込めませんでした');return;}
+    if(!canStart())return;
+    const index=loaded.items.findIndex(item=>item.uid===uid);
+    if(index<0){window.toast('問題を開けませんでした');return;}
+    setSource(key,true);
+    manifest=loaded;
+    selectHome(commentMaterial(uid));
+    loadProgress();
+    startSession(index,'all','published',[index],false,true);
   }
 
   function dictionaryGroup(sourceId){return sourceId.startsWith('E')?sourceId.slice(0,2):sourceId.slice(0,1);}
@@ -249,9 +275,11 @@
 
   function moveSnapshotPosition(indices,position,delta){return Math.max(0,Math.min(indices.length-1,position+delta));}
 
-  function setSource(next){
+  function setSource(next,fromComment=false){
     if(!SOURCES[next]||next===sourceKey)return false;
+    sourcePreferences.set(sourceKey,{mode,sortOrder});
     sourceKey=next;manifest=null;loadPromise=null;progress=normalizeProgress(null);currentIndex=0;mode='all';sortOrder='published';sessionMode='all';sessionSort='published';sessionIndices=null;sessionPosition=0;
+    if(fromComment&&sourcePreferences.has(next))({mode,sortOrder}=sourcePreferences.get(next));
     return true;
   }
 
@@ -356,9 +384,9 @@
     startSession(index,requestedMode,order,resume?null:indices);
   }
 
-  function startSession(index,requestedMode,order,indices,fromList=false){
+  function startSession(index,requestedMode,order,indices,fromList=false,single=false){
     sessionMode=requestedMode;sessionSort=order;
-    returnToList=fromList;
+    returnToList=fromList;commentSingle=single;
     sessionIndices=indices;
     if(sessionIndices){
       sessionPosition=Math.max(0,sessionIndices.indexOf(index));
@@ -367,7 +395,8 @@
       sessionPosition=0;
       currentIndex=Math.max(0,Math.min(manifest.items.length-1,Number.isInteger(index)?index:progress.index));
     }
-    saveProgress();renderQuestion();
+    if(!commentSingle)saveProgress();
+    renderQuestion();
   }
 
   function sessionLength(){return sessionIndices?sessionIndices.length:manifest.items.length;}
@@ -410,7 +439,7 @@
     $('routeBackBtn').classList.add('hidden');
     $('pbarFill').style.width=`${sessionOrdinal()/sessionLength()*100}%`;
     $('dictionaryPracticeTitle').textContent=source().shortTitle;
-    $('dictionaryHomeBack').textContent=returnToList?'問題一覧へ':sourceKey==='dentalMaterials'?'歯科理工へ':'辞典一覧へ';
+    $('dictionaryHomeBack').textContent=commentSingle?'ホームへ戻る':returnToList?'問題一覧へ':sourceKey==='dentalMaterials'?'歯科理工へ':'辞典一覧へ';
     $('dictionaryNumber').textContent=item.sourceId;
     $('dictionaryProgress').textContent=sessionMode==='all'?`${sessionOrdinal()} / ${sessionLength()}問`:`${sessionOrdinal()} / ${sessionLength()}問（${modeLabel(sessionMode)}）`;
     renderFavorite();
@@ -444,13 +473,15 @@
           picked=choiceKeys.filter(choice=>selected.has(choice)).join('');
           choices.querySelectorAll('button').forEach(node=>node.classList.toggle('selected',picked.includes(node.dataset.choice)));
         }
-        progress.pendingPick={sourceId:item.sourceId,picked};
-        saveProgress();
+        if(!commentSingle){
+          progress.pendingPick={sourceId:item.sourceId,picked};
+          saveProgress();
+        }
         $('dictionarySubmit').disabled=picked.length!==requiredChoices;
       });
       choices.appendChild(button);
     }
-    const pending=progress.pendingPick;
+    const pending=commentSingle?null:progress.pendingPick;
     if(pending?.sourceId===item.sourceId&&typeof pending.picked==='string'&&[...pending.picked].every(key=>choiceKeys.includes(key))){
       picked=choiceKeys.filter(key=>pending.picked.includes(key)).join('');
       choices.querySelectorAll('button').forEach(button=>button.classList.toggle('selected',picked.includes(button.dataset.choice)));
@@ -479,7 +510,7 @@
     if(answered||!picked)return;
     const item=manifest.items[currentIndex];
     window.stopScreenTimer?.();
-    delete progress.pendingPick;
+    if(!commentSingle||progress.pendingPick?.sourceId===item.sourceId)delete progress.pendingPick;
     answered=true;renderGrade();
     const correct=picked===item.answer;
     $('dictionaryChoices').querySelectorAll('button').forEach(button=>{
@@ -495,7 +526,7 @@
     if(!text)$('dictionaryExplanationImage').src=item.explanationImage;
     $('dictionaryExplanationImage').alt=`${source().shortTitle} ${item.sourceId} の公式解説`;
     $('dictionaryExplanation').classList.toggle('hidden',Boolean(text)&&!explained);
-    window.questionComments?.mount($('dictionaryComments'),item.uid,{shuffled:false});
+    window.questionComments?.mount($('dictionaryComments'),item.uid,{shuffled:false,open:commentSingle});
     const record=progress.answers[item.sourceId]||{attempts:[]};
     if(!Array.isArray(record.attempts))record.attempts=[];
     record.attempts.push({picked,correct,at:Date.now()});record.lastCorrect=correct;record.lastPicked=picked;
@@ -553,6 +584,6 @@
     for(const id of ['dictionaryQuestionImage','dictionaryExplanationImage'])$(id)?.addEventListener('click',event=>window.openImageZoom(event.currentTarget.currentSrc||event.currentTarget.src,event.currentTarget.alt));
   }
 
-  window.dictionaryPractice={commentMaterial,describeCommentQuestion,prepareCommentPrompts,renderHome,open,openList,listRows,reloadProgress:loadProgress,filteredIndices,orderedIndices,moveSnapshotPosition,resumeIndexForSave,summaryProgress,normalizeProgress};
+  window.dictionaryPractice={commentMaterial,describeCommentQuestion,openCommentQuestion,prepareCommentPrompts,renderHome,open,openList,listRows,reloadProgress:loadProgress,filteredIndices,orderedIndices,moveSnapshotPosition,resumeIndexForSave,summaryProgress,normalizeProgress};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
 })();

@@ -63,7 +63,7 @@ function setup(){
   const home=window.bookComments;
   function draw(key='book1'){
     home.render(host,key,books[key]?.title||key,key!=='book1'&&key!=='book2',
-      id=>({label:id,prompt:payload,book:books[classify(id)]?classify(id):null}),
+      id=>({label:id,prompt:payload,book:books[classify(id)]?classify(id):undefined,canSolve:!!classify(id)}),
       (...args)=>app.solved.push(args),classify);
   }
   const button=label=>app.find(label,host);
@@ -166,6 +166,11 @@ async function verifyTabs(){
     await app.open();
     assert.deepEqual(app.requests.slice(before),ids);
     assert.deepEqual(app.headings().slice().sort(),ids.slice().sort());
+    const controls=app.host.querySelectorAll('button').filter(node=>node.textContent==='問題を解く'&&!node.hidden);
+    assert.equal(controls.length,ids.length);
+    app.solved.length=0;
+    controls.forEach(node=>node.onclick());
+    assert.deepEqual(app.solved.map(([id])=>id).sort(),ids.slice().sort());
   }
   assert.deepEqual(app.indexScopes,['all','extra']);
 }

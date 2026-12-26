@@ -22,6 +22,7 @@ class Element {
   }
   append(...nodes){this.children.push(...nodes);}
   replaceChildren(...nodes){this.children = nodes;}
+  querySelector(){return null;}
   setAttribute(key,value){this[key] = value;}
   addEventListener(type,action){this.events[type] = action;}
   click(){if(!this.disabled)return this.events.click?.();}
@@ -32,6 +33,8 @@ const elements = {};
 for(const id of ['privateMockExam','privateMockSwitcher','privateMockHome','privateMockImport'])el(id).classList.add('hidden');
 const storage = new Map();
 let ready;
+const toasts=[];
+let scrolls=0;
 let meta = null;
 let metaError;
 let blockError;
@@ -71,7 +74,7 @@ const window = {
       advance(320);
     }
   },
-  scrollTo(){}
+  scrollTo(){scrolls++;}
 };
 const context = {
   window, el, TextEncoder, navigator:{onLine:true},
@@ -82,7 +85,7 @@ const context = {
   canUseExtraMaterials:() => window.cbtUser?.uid === 'owner' || window.cbtUser?.extraMaterials === true,
   safeGet:key => storage.has(key) ? JSON.parse(storage.get(key)) : null,
   safeSet:(key,value) => storage.set(key,JSON.stringify(value)),
-  setProgress(){}, closeImageZoom(){},
+  setProgress(){}, closeImageZoom(){}, toast:message=>toasts.push(message),
   showOnly:id => {
     screenRuntime.showOnly(id);
   },
@@ -380,5 +383,88 @@ async function testFirestoreGateway(){
   await pending;
   assert.ok(hidden('privateMockExam') && hidden('privateMockSwitcher'));
   assert.equal(exam().length,0,'a response in flight cannot reopen the revoked exam');
+  const refusedReads=reads.length;
+  await feature.openCommentQuestion('AZB2-002',()=>false);
+  assert.equal(reads.length,refusedReads);
+  assert.ok(hidden('privateMockExam'));
+
+  window.cbtUser.extraMaterials=true;
+  context.mockHomeSelected=true;
+  feature.updateAccess();
+  let releaseMeta;
+  cloud.fetchPrivateMockMeta=()=>new Promise(resolve=>{releaseMeta=()=>resolve(meta);});
+  const metadata=feature.renderHome();
+  let attempt=0;
+  const jump=uid=>{
+    const id=++attempt;
+    return feature.openCommentQuestion(uid,()=>id===attempt);
+  };
+  const commentMounts=[];
+  window.questionComments={unmount(){},mount:(_node,uid,{open})=>commentMounts.push([uid,open])};
+  const first=jump('AZB2-001');
+  const latest=jump('AZB2-002');
+  assert.match(el('privateMockStatus').textContent,/模試情報を読み込み中/);
+  assert.equal(reads.length,refusedReads);
+  releaseMeta();
+  await metadata;
+  assert.equal(el('privateMockEdition').value,'2026');
+  assert.match(el('privateMockStatus').textContent,/問題を読み込み中/);
+  const doubleTap=jump('AZB2-002');
+  releaseRead();
+  const beforeScroll=scrolls;
+  await Promise.all([first,latest,doubleTap]);
+  assert.equal(reads.length,refusedReads+1,'double tap shares the block read');
+  assert.equal(scrolls,beforeScroll+1,'only the current jump opens the exam');
+  assert.equal(el('privateMockEdition').value,'2027');
+  assert.match(exam()[1].textContent,/ブロック2　問2/);
+  assert.equal(commentMounts.length,0);
+  answers()[9].click();confirm();
+  exam()[3].children[0].click();
+  answers()[9].click();confirm();
+  exam()[3].children[1].click();
+  exam()[3].children[1].click();
+  answers()[9].click();confirm();
+  assert.deepEqual(commentMounts.at(-1),['AZB2-003',false]);
+  exam()[3].children[0].click();
+  assert.deepEqual(commentMounts.at(-1),['AZB2-002',true]);
+  exam()[3].children[0].click();
+  assert.deepEqual(commentMounts.at(-1),['AZB2-001',false]);
+  exam()[0].click();
+  await el('privateMockHome').children[5].children[1].click();
+  assert.deepEqual(commentMounts.at(-1),['AZB2-002',false]);
+  exam()[0].click();
+
+  const interrupted=jump('AZB3-002');
+  attempt++;
+  releaseRead();
+  await interrupted;
+  assert.ok(hidden('privateMockExam'));
+
+  const linked=jump('AZB5-003');
+  releaseRead();
+  await linked;
+  assert.match(exam()[1].textContent,/問1/);
+  assert.equal(toasts.at(-1),'この連問は順番に解くため、続きから開きます');
+  for(let i=0;i<3;i++){answers()[9].click();confirm();}
+  exam()[3].children[1].click();
+  exam()[3].children[1].click();
+  assert.deepEqual(commentMounts.at(-1),['AZB5-003',false],'a frontier fallback does not open the originally requested question’s comments');
+  exam()[0].click();
+  const notices=toasts.length;
+  await jump('AZB5-002');
+  assert.match(exam()[1].textContent,/問2/);
+  assert.ok(explanation());
+  assert.deepEqual(commentMounts.at(-1),['AZB5-002',true]);
+  assert.equal(toasts.length,notices);
+  exam()[0].click();
+
+  await jump('AZB5-999');
+  assert.equal(toasts.at(-1),'問題を開けませんでした');
+  blockError={code:'unavailable'};
+  const failed=jump('AZB4-001');
+  releaseRead();
+  await failed;
+  assert.match(el('privateMockStatus').textContent,/オンライン/);
+  assert.equal(toasts.at(-1),'問題を読み込めませんでした');
   console.log('PASS private mock: extra-material access and revocation, admin-only import, validation, bounded batches, lazy reads, restore, linked navigation, deferred review, 10 choices');
 })().catch(error => {console.error(error);process.exitCode = 1;});

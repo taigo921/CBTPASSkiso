@@ -588,6 +588,51 @@ async function verifyPreviewStorage(){
   assert.deepEqual(requests,[older,newer,middle],'dropped previews do not cause additional thread reads');
 }
 
+async function verifySolveButtons(){
+  const {home,host,window,config,solved,toggle,find}=fixture();
+  const ids=['A1-1','E1-1','ANS1-A1-001','ANS2-C2-001','ANS3-E1-001','ANS4-E3-001','ANS5-XR-001',
+    'DICT2-A001','DICT3-M1-001','DICT3-M2-001','DENTAL-MATERIALS-001','AZA-1-1','AZB1-001'];
+  window.cbtUser.extraMaterials=true;
+  config.counts=Object.fromEntries(ids.map(id=>[id,1]));
+  home.render(host,id=>({label:id,canSolve:true}),(...args)=>solved.push(args));
+  await settleBatch();
+  toggle().onclick();
+  find('もっと見る').onclick();
+  const buttons=host.querySelectorAll('button').filter(node=>node.textContent==='問題を解く'&&!node.hidden);
+  assert.equal(buttons.length,ids.length);
+  buttons.forEach(button=>button.onclick());
+  assert.deepEqual(solved.map(([id])=>id).sort(),ids.slice().sort());
+}
+
+function verifyMock2026Jump(){
+  const html=read('index.html'),calls=[];
+  const context={
+    window:{privateMock:{selectEdition:edition=>calls.push(edition)}},
+    mockQuestions:()=>[{no:1},{no:2},{no:3}],
+    selectedMockBlock:1,mockProgress:{index:0,answers:{}},mockExamState:{},
+    switchBook:book=>calls.push(book),loadMockProgress(){},
+    toast:message=>calls.push(message),renderMockExam:()=>calls.push(context.mockExamState.index),
+    openMockExplanation:question=>calls.push('review:'+question.no)
+  };
+  const slice=(start,end)=>html.slice(html.indexOf(start),html.indexOf(end,html.indexOf(start)));
+  vm.runInNewContext(slice('function mockForwardOnly(','function mockStorageKey(')+
+    slice('function openMockExam(','function moveMockQuestion(')+
+    slice('function openMockCommentQuestion(','async function solveOpenQuestion('),context);
+  context.openMockCommentQuestion(['','3','2']);
+  assert.equal(context.selectedMockBlock,3);
+  assert.deepEqual(calls.splice(0),['2026','mock',1]);
+  context.mockProgress.answers={1:{answered:true}};
+  context.openMockCommentQuestion(['','5','3']);
+  assert.deepEqual(calls.splice(0),['2026','mock','この連問は順番に解くため、続きから開きます',1]);
+  context.openMockCommentQuestion(['','5','2']);
+  assert.deepEqual(calls.splice(0),['2026','mock',1]);
+  context.mockProgress.answers={1:{answered:true},2:{answered:true},3:{answered:true}};
+  context.openMockCommentQuestion(['','6','2']);
+  assert.deepEqual(calls.splice(0),['2026','mock','review:2']);
+  context.openMockCommentQuestion(['','6','99']);
+  assert.deepEqual(calls,['問題を開けませんでした']);
+}
+
 async function verifySolveNavigation(){
   const html=read('index.html');
   const app=fixture();
@@ -637,6 +682,45 @@ async function verifySolveNavigation(){
   await cancelled(()=>ctx.solveOpenQuestion('A1-1','book1'));
   assert.ok(calls.some(call=>call[0]==='start'&&call[1]==='A1-1'));
   await cancelled(()=>window.openQuestions.leave());
+  await cancelled(()=>app.switchUser(null));
+  app.switchUser({uid:'learner',allowed:true,extraMaterials:true});
+  await cancelled(()=>{window.cbtUser.allowed=false;});
+  window.cbtUser.allowed=true;
+  const listeners={};
+  ctx.document={addEventListener:(name,listener,capture)=>{listeners[name]={listener,capture};}};
+  vm.runInNewContext(slice("for(const event of ['click','keydown','input','change'])", "document.querySelectorAll('.book-tab').forEach(b=>b.addEventListener"),ctx);
+  assert.equal(listeners.click.capture,true);
+  await cancelled(()=>listeners.click.listener());
+  ctx.document.hidden=true;
+  await cancelled(()=>listeners.visibilitychange.listener());
+  ctx.document.hidden=false;
+
+  const extra=[];
+  ctx.mockCommentQuestion=uid=>uid.match(/^AZA-(\d+)-(\d+)$/);
+  ctx.openMockCommentQuestion=match=>extra.push(['2026',match[0]]);
+  window.privateMock={
+    matchCommentQuestion:uid=>uid.startsWith('AZB'),
+    openCommentQuestion:async(uid,canStart)=>{assert.ok(canStart());extra.push(['2027',uid]);}
+  };
+  window.dictionaryPractice={
+    commentMaterial:uid=>uid.startsWith('DENTAL')?'dentalMaterials':'dictionary',
+    openCommentQuestion:async(uid,canStart,selectHome)=>{
+      assert.ok(canStart());
+      selectHome(window.dictionaryPractice.commentMaterial(uid));
+      extra.push(['dictionary',uid]);
+    }
+  };
+  ctx.session=original;
+  for(const uid of ['AZA-1-2','AZB2-003','DICT3-M2-001','DENTAL-MATERIALS-001'])await ctx.solveOpenQuestion(uid);
+  assert.deepEqual(extra,[['2026','AZA-1-2'],['2027','AZB2-003'],['dictionary','DICT3-M2-001'],['dictionary','DENTAL-MATERIALS-001']]);
+  assert.strictEqual(ctx.session,original);
+  assert.equal(ctx.dentalMaterialsHomeSelected,true);
+  allowed=false;
+  await ctx.solveOpenQuestion('AZB2-003');
+  assert.equal(extra.length,4);
+  assert.equal(ctx.dentalMaterialsHomeSelected,true);
+  allowed=true;
+  ctx.dentalMaterialsHomeSelected=false;
 
   books.book2=undefined;
   calls.length=0;
@@ -677,6 +761,8 @@ if(require.main===module)(async()=>{
   await verifyCommentsAndReplies();
   await verifyMutationRechecks();
   await verifyPreviewStorage();
+  await verifySolveButtons();
   await verifySolveNavigation();
+  verifyMock2026Jump();
   console.log('PASS open questions cache, access, and home interactions');
 })().catch(error=>{console.error(error);process.exitCode=1;});

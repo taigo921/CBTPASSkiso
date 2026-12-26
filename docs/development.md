@@ -84,7 +84,7 @@ Firestore権限を変えた場合は、実プロジェクトではなくロー�
 |XP・ランク|rank progression、sync|
 |認証・停止・授業|access control、school hours、blocked login browser、rules emulator|
 |ランキング|admin ranking、leaderboard rules、sync|
-|問題ごとのコメント・件数索引|question comments、open questions、book comments、question comments rules（Firestore Emulator）|
+|問題ごとのコメント・件数索引|question comments、open questions、book comments、dictionary review modes、private mock、question comments rules（Firestore Emulator）|
 |Service Worker・更新|app update、offline bulk、browser tests|
 |ガイドviewer・ズーム|guide zoom（ヘッダー右端の戻るボタン・左上の操作領域・ズーム）、browser tests|
 

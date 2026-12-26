@@ -81,6 +81,7 @@
     if(!account)return null;
     const extra=canUseExtraMaterials()?true:window.cbtUser.extraMaterials===false?false:null;
     if(account.extra!==extra){
+      if(account.extra===true)cancelSolve();
       account.extra=extra;
       account.revision++;
       if(extra===false){
@@ -194,7 +195,7 @@
     });
     answer.setAttribute('aria-expanded','false');
     actions.append(answer);
-    if(info.book)actions.append(button('問題を解く',()=>view.solve(id,info.book)));
+    if(info.book||info.canSolve)actions.append(button('問題を解く',()=>view.solve(id,info.book)));
     summary.append(meta,body,actions);
     row.append(summary,slot);
     return {id,key,row,summary};

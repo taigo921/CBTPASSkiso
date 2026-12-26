@@ -168,7 +168,7 @@
       item.prompt.textContent=info.prompt||'';
       item.prompt.hidden=!info.prompt;
       item.book=info.book;
-      item.solve.hidden=!info.book;
+      item.solve.hidden=!(info.book||info.canSolve);
       item.limitNote.hidden=!(state.counts?.[id]>200);
       if(state.inline!==item&&(item.rows!==rows||item.kind!==state.kind)){
         api().renderRows(item.list,rows,{kind:state.kind});

@@ -358,5 +358,54 @@ function element(dataset={}){
     await get('dictionaryStart').click();
     assert.equal(get('dictionaryNumber').textContent,last.sourceId);
   }
+  const commentMounts=[];
+  runtime.window.questionComments={unmount(){},mount:(_node,uid,options)=>commentMounts.push([uid,options.shuffled,options.open])};
+  const selectHome=material=>{scope=material;};
+  const jumpCases=[
+    [data.items[4],'togo_dictionary2_progress_v1_local',data.items[0]],
+    [mockData.items.find(item=>item.mock===1),'togo_dictionary3_mock1_progress_v1_local',mockData.items.find(item=>item.mock===1)],
+    [mockData.items.find(item=>item.mock===2),'togo_dictionary3_mock2_progress_v1_local',mockData.items.find(item=>item.mock===2)],
+    [formsData.items[4],'togo_dental_materials_forms_progress_v1_local',formsData.items[0]]
+  ];
+  for(const [item,key,first] of jumpCases){
+    store.set(key,JSON.stringify({index:7,answers:{},pendingPick:{sourceId:'another',picked:'A'}}));
+    await feature.openCommentQuestion(item.uid,()=>true,selectHome);
+    await get('dictionaryHomeBack').click();
+    modeButtons[modes.indexOf('wrong')].click();
+    sortButtons[orders.indexOf('lowacc')].click();
+    await feature.openCommentQuestion(item.uid,()=>true,selectHome);
+    assert.equal(get('dictionaryNumber').textContent,item.sourceId);
+    assert.equal(get('dictionaryProgress').textContent,'1 / 1問');
+    assert.ok(get('dictionaryPrev').disabled&&get('dictionaryNext').disabled);
+    const beforeAnswer=commentMounts.length;
+    assert.equal(get('dictionaryResult').classList.contains('hidden'),true);
+    answer(item);
+    assert.equal(commentMounts.length,beforeAnswer+1);
+    assert.equal(get('dictionarySubmit').textContent,'ホームへ戻る');
+    assert.deepEqual(commentMounts.at(-1),[item.uid,false,true]);
+    const progress=JSON.parse(store.get(key));
+    assert.equal(progress.index,7);
+    assert.equal(progress.answers[item.sourceId].lastCorrect,true);
+    assert.equal(progress.pendingPick.sourceId,'another');
+    await get('dictionarySubmit').click();
+    assert.ok(!get('home').classList.contains('hidden'));
+    assert.ok(modeButtons[modes.indexOf('wrong')].classList.contains('on'));
+    assert.ok(sortButtons[orders.indexOf('lowacc')].classList.contains('on'));
+    await feature.open(0,'all');
+    answer(first);
+    assert.deepEqual(commentMounts.at(-1),[first.uid,false,false]);
+    await get('dictionaryHomeBack').click();
+  }
+  await feature.openCommentQuestion(jumpCases[0][0].uid,()=>true,selectHome);
+  await get('dictionaryHomeBack').click();
+  assert.ok(modeButtons[modes.indexOf('wrong')].classList.contains('on'));
+  assert.ok(sortButtons[orders.indexOf('lowacc')].classList.contains('on'));
+  let live=true;
+  const previous=scope;
+  const cancelled=feature.openCommentQuestion(formsData.items[0].uid,()=>live,selectHome);
+  live=false;
+  await cancelled;
+  assert.equal(scope,previous);
+  assert.equal(get('dictionaryPractice').classList.contains('hidden'),true);
   console.log('PASS dictionary review modes: filters, list navigation, Forms isolation, and resume after answering or moving.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
