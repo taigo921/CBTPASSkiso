@@ -131,3 +131,12 @@ assert.equal(rollover.banner.hidden,false,'moving to the background leaves the b
 rollover.setVisibility(false);
 assert.equal(rollover.banner.hidden,true,'returning to the foreground hides the now-expired notice');
 console.log('PASS home notices: eligibility, expiry, foreground refresh, text rendering, dismissal, and tab action');
+
+const comments=start({uid:'learner'});
+comments.setDay(26);
+comments.refresh();
+assert.equal(comments.title.textContent,'問題ごとにコメントできるようになりました');
+assert.match(comments.body.textContent,/質問や考えを共有/);
+assert.equal(comments.action.hidden,true);
+comments.close.onclick();
+assert.equal(storage.get('togo_whats_new_read_v1_2026-12-26-question-comments'),'1');

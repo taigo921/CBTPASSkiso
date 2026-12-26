@@ -143,3 +143,7 @@ Firestore側でも許可メール、個別停止、7日間未利用、授業時�
 - Google Identity Services: Googleログイン。iOSホーム画面モードではメール・パスワード導線を使う。
 - Google Cloud Workload Identity Federation: 秘密鍵なしの手動Firestoreルール公開。設定は `FIREBASE_DEPLOY_CONNECTION.md`。
 - ブラウザ基盤: LocalStorage、Cache Storage、Service Worker、FileReader/Canvas（バックアップ・画像拡大・アバター加工）。
+
+## 問題コメント
+
+`features/question-comments/` が各演習画面から渡された問題IDと表示先を使い、一覧・投稿・返信・削除を描画する。Firestoreとの通信は `window.cbtCloud` の `fetchQuestionCommentCounts`、`fetchQuestionComments`、`addQuestionComment`、`deleteQuestionComment` を通す。ログイン状態のリセットで表示中のコメントとメモリ内の件数を破棄する。

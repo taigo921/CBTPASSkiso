@@ -1,4 +1,4 @@
-const APP_BUILD='20261225-own-devices';
+const APP_BUILD='20261226-question-comments';
 const CACHE_NAME='cbtpass-offline-v1';
 const APP_SHELL=[
   './',
@@ -12,6 +12,8 @@ const APP_SHELL=[
   `./features/dictionary-practice/dictionary-practice.css?v=${APP_BUILD}`,
   `./features/dictionary-practice/dictionary-practice.js?v=${APP_BUILD}`,
   `./features/private-mock/private-mock.js?v=${APP_BUILD}`,
+  `./features/question-comments/question-comments.js?v=${APP_BUILD}`,
+  `./features/question-comments/question-comments.css?v=${APP_BUILD}`,
   `./features/whats-new/whats-new.js?v=${APP_BUILD}`,
   './dictionary-assets/exercises/manifest.json',
   './dictionary-assets/mock-exams/manifest.json',

@@ -1,4 +1,4 @@
-const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),vm=require('node:vm');
 const root=path.resolve(__dirname,'..');
 const manifest=JSON.parse(fs.readFileSync(path.join(root,'dictionary-assets/dental-materials/manifest.json'),'utf8'));
 
@@ -38,6 +38,32 @@ assert.match(html,/data-book="dentalMaterials"/);
 assert.doesNotMatch(html,/data-dictionary-source="dentalMaterials"/);
 assert.match(html,/id="dictionaryExplanationTitle"/);
 assert.match(html,/<b id="dictionaryAccuracy">—<\/b>正答率/);
+assert.match(html,/id="dictionaryExplanationImage"[^>]*>\s*<\/div>\s*<div id="dictionaryComments"/);
+const textData=JSON.parse(fs.readFileSync(path.join(root,'dictionary-assets/dental-materials/text.json'),'utf8'));
+const item=manifest.items[0];
+const text=(textData.items||textData)[item.sourceId]||(textData.items||textData)[item.uid];
+assert.ok(text,'The dental materials fixture has a text question');
+const elements=new Map();
+const el=id=>{
+  if(!elements.has(id))elements.set(id,{classList:{remove(){},toggle(_name,hidden){this.hidden=hidden;}},querySelectorAll:()=>[]});
+  return elements.get(id);
+};
+const mounts=[];
+const textQuestion=fs.readFileSync(path.join(root,'features/text-question/text-question.js'),'utf8');
+const window={questionComments:{mount:(...args)=>mounts.push(args)}};
+vm.runInNewContext(textQuestion,{window,document:{}});
+assert.equal(window.textQuestion.hasExplanation(text),false);
+const submit=app.slice(app.indexOf('  function submit(){'),app.indexOf('  function move(delta)'));
+vm.runInNewContext(submit+'submit();',{
+  window,$:el,manifest,currentIndex:0,sessionMode:"all",sessionSort:"order",picked:item.answer,answered:false,
+  progress:{answers:{}},source:()=>({shortTitle:'歯科理工'}),textFor:()=>text,
+  renderGrade(){},tracksResume:()=>false,saveProgress(){},isLast:()=>false
+});
+assert.equal(el('dictionaryExplanation').classList.hidden,true);
+assert.equal(mounts.length,1);
+assert.equal(mounts[0][0],el('dictionaryComments'));
+assert.equal(mounts[0][1],item.uid);
+assert.equal(mounts[0][2].shuffled,false);
 const sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
 assert.match(sw,/dictionary-assets\/dental-materials\/manifest\.json/);
 const swBuild=sw.match(/const APP_BUILD='([^']+)'/)?.[1];

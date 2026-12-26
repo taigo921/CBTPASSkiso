@@ -32,6 +32,7 @@ jobs:
           node scripts/test_mock_exam.cjs
           node scripts/test_private_mock.cjs
           node scripts/test_whats_new.cjs
+          node scripts/test_question_comments.cjs
           node scripts/test_mock_subjects.cjs
           node scripts/test_mock_question_stats.cjs
           node scripts/test_app_update.cjs
@@ -121,4 +122,4 @@ jobs:
           extra_rules_test=""
           if [ -f "$GITHUB_WORKSPACE/scripts/test_school_rules.cjs" ]; then extra_rules_test=" && node $GITHUB_WORKSPACE/scripts/test_school_rules.cjs"; fi
           cd "$RUNNER_TEMP/firestore-run"
-          "$RUNNER_TEMP/access-tools/node_modules/.bin/firebase" emulators:exec --only firestore --project demo-cbtpass-access --config firebase.json "node $GITHUB_WORKSPACE/scripts/test_access_rules.cjs && node $GITHUB_WORKSPACE/scripts/test_leaderboard_rules.cjs && node $GITHUB_WORKSPACE/scripts/test_push_rules.cjs$extra_rules_test"
+          "$RUNNER_TEMP/access-tools/node_modules/.bin/firebase" emulators:exec --only firestore --project demo-cbtpass-access --config firebase.json "node $GITHUB_WORKSPACE/scripts/test_access_rules.cjs && node $GITHUB_WORKSPACE/scripts/test_leaderboard_rules.cjs && node $GITHUB_WORKSPACE/scripts/test_push_rules.cjs$extra_rules_test && node $GITHUB_WORKSPACE/scripts/test_question_comments_rules.cjs"

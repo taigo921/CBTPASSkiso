@@ -1,0 +1,27 @@
+.question-comments{min-width:0;margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink,var(--text,#161616));overflow-wrap:anywhere}
+.question-comments [hidden]{display:none!important}
+.question-comments button,.question-comments select,.question-comments textarea{box-sizing:border-box;max-width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--card);color:inherit;font:inherit}
+.question-comments button{cursor:pointer}
+.question-comments button:disabled{cursor:default;opacity:.6}
+.question-comments textarea{display:block;width:100%;margin:8px 0;font-size:16px;resize:vertical}
+.question-comments fieldset{min-width:0;margin:10px 0;padding:8px;border:1px solid var(--line);border-radius:8px}
+.question-comments .qc-thread{margin-top:8px;padding:8px;border:1px solid var(--line);border-radius:8px}
+.question-comments .qc-reply{margin-inline-start:10px;padding-inline-start:8px;border-inline-start:2px solid var(--line)}
+.question-comments .qc-meta,.question-comments .qc-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.question-comments .qc-avatar{display:inline-grid;place-items:center;min-width:28px;min-height:28px;border:1px solid var(--line);border-radius:50%}
+.question-comments .qc-text{white-space:pre-wrap;margin:8px 0}
+.question-comments .qc-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;border:0;text-align:left;font-weight:700}
+.question-comments .qc-chevron::after{content:'▾'}
+.question-comments [aria-expanded="true"] .qc-chevron::after{content:'▴'}
+.question-comments select{font-size:16px}
+.question-comments .qc-meta strong{font-size:14px}
+.question-comments time,.question-comments .qc-note{color:var(--muted);font-size:12px}
+.question-comments .qc-avatar,.question-comments .qc-badge{background:var(--bg);border-radius:999px}
+.question-comments .qc-badge{padding:2px 7px;font-size:12px}
+.question-comments .qc-unanswered{background:#ffedd5;color:#78350f}
+.question-comments .qc-reply{margin-top:10px}
+.question-comments .qc-text{font-size:15px;line-height:1.6}
+.question-comments .qc-text-button{border:0;font-size:13px}
+.question-comments .qc-delete{color:var(--muted)}
+.question-comments .qc-actions{justify-content:space-between}
+.question-comments .qc-send{margin-inline-start:auto;border-color:var(--green);background:var(--green);color:#fff;font-weight:700}

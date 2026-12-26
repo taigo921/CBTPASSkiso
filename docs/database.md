@@ -147,3 +147,11 @@ CBT ANSWER（`answer5` は独立タブ「画像演習」）は `answer1`〜`answ
 - 許可メールhashは `index.html` の `ALLOW` と `firestore.rules` の `approvedHashes()` を一致させる。
 
 画像演習（内部キー `answer5`、ホームではANSWERとは別の独立タブ。成績・同期・追加教材権限はANSWERと同じ経路。`data/atlas-patho-radio.json`、UID `ANS5-XR-`／`ANS5-PA-`）は画像を持たない。`image_link`（問題画像）と `atlas_page`（解答後の解説ページ）は日本臨床口腔病理学会「口腔病理基本画像アトラス」（`https://www.jsop.or.jp/atlas/`）のURLだけを許可して新しいタブで開く。同学会の利用条件では不特定多数への公開に許諾が必要なため、画像を `image_base64` などでリポジトリへ取り込まない。問題文は `scripts/atlas_questions_data.py`、URL対応は `scripts/atlas_image_map.json` を正とし、`scripts/build_atlas_questions.py` で再生成する。
+
+## 問題ごとのコメント
+
+- `questionComments/{questionId}/comments/{autoId}` に投稿者UID、表示名、種類、本文、返信先ID、作成日時を保存する。教材の既存UIDを使い、麻布2026のブロック模試と科目別演習は `AZA-<block>-<no>` を共有する。
+- 通常問題集は確認済みの許可ユーザーと管理者が利用できる。ANSWER・辞典・歯科理工・麻布2026／2027は追加教材の権限も必要。本人と管理者は削除でき、返信は親の削除後も保持する。
+- 本文は欄を開いたときにサーバーから作成日時の降順で最新200件を取得し、表示用に昇順へ戻す。`questionCommentIndex/all` の全教材の件数だけを許可ユーザーに共有し、端末のメモリに10分キャッシュする。
+- 投稿・削除のAPIはコメントと件数の±1を同じtransactionで更新する。削除時に件数が未登録または0以下の場合はコメントだけを削除し、APIは件数0を返す。ルールは各書き込みの認可と形状、件数の単一キーの増減を検証する。現行のインデックス形状にはコメントIDがないため、ルール単体では件数と個々のコメント操作の対応を検証しない。
+- 下書きは `sessionStorage` の `togo_question_comment_draft_v1_<uid>_<questionId>` に保存し、投稿成功時に削除する。

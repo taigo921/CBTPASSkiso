@@ -1,0 +1,294 @@
+(()=>{
+  const mounted=new Map();
+  const countTtl=10*60*1000;
+  let counts=null,countRequest=null,countExpires=0,owner;
+  let generation=0;
+  let changedCounts=new Map(), mutations=new Set();
+
+  function node(tag,text,className){
+    const element=document.createElement(tag);
+    if(text!==undefined)element.textContent=text;
+    if(className)element.className=className;
+    return element;
+  }
+  function button(text,action,className){
+    const element=node('button',text,className);
+    element.type='button';
+    element.onclick=action;
+    return element;
+  }
+  function unmount(container){
+    const state=mounted.get(container);
+    if(!state)return;
+    mounted.delete(container);
+    state.root.remove();
+  }
+  function reset(){
+    for(const container of mounted.keys())unmount(container);
+    owner=window.cbtUser?.uid;
+    counts=null;
+    countRequest=null;
+    countExpires=0;
+    generation++;
+    changedCounts=new Map();
+    mutations=new Set();
+  }
+  window.addEventListener('question-comments-auth-reset',reset);
+
+  function active(state){
+    return mounted.get(state.container)===state&&state.container.isConnected&&state.uid===window.cbtUser?.uid;
+  }
+  function paintCount(state){
+    const change=changedCounts.get(state.id);
+    const count=change?.expires>Date.now()?change.count:(counts&&Date.now()<countExpires?(counts[state.id]??0):null);
+    state.toggleLabel.textContent='💬 みんなのコメント'+(count===null?'':`（${count}件）`);
+  }
+  function fetchCounts(){
+    if(!owner||!window.cbtCloud?.fetchQuestionCommentCounts||Date.now()<countExpires||countRequest)return;
+    const previousChanges=new Map(changedCounts);
+    const request=window.cbtCloud.fetchQuestionCommentCounts();
+    countRequest=request;
+    request.then(result=>{
+      if(countRequest!==request||owner!==window.cbtUser?.uid)return;
+      for(const [id,change] of previousChanges)if(changedCounts.get(id)===change)changedCounts.delete(id);
+      counts=result;
+      countExpires=Date.now()+countTtl;
+      for(const state of mounted.values())if(active(state))paintCount(state);
+    }).catch(()=>{
+      if(countRequest===request){counts=null;countExpires=Date.now()+countTtl;}
+    }).finally(()=>{if(countRequest===request)countRequest=null;});
+  }
+  function errorText(error){
+    if(navigator.onLine===false||['offline','unavailable'].includes(error?.code))return 'オフラインではコメントを利用できません。';
+    switch(error?.code){
+      case 'email-unverified':return 'コメントを利用するにはメール確認が必要です。';
+      case 'access':return 'コメントを利用する権限がありません。';
+      case 'school':return '授業時間中はコメントを利用できません。';
+      case 'permission-denied':return 'コメントを利用できません。利用権限またはルールの公開状況を確認してください。';
+      case 'reply-unavailable':return '返信先を確認できません。再読み込みしてください。';
+      default:return 'コメントの処理に失敗しました。もう一度お試しください。';
+    }
+  }
+  function cloud(){
+    if(navigator.onLine===false)throw {code:'offline'};
+    if(!window.cbtUser||!window.cbtCloud?.fetchQuestionComments)throw {code:'access'};
+    return window.cbtCloud;
+  }
+  function draftKey(state){return `togo_question_comment_draft_v1_${state.uid}_${state.id}`;}
+  function draftValue(state){return JSON.stringify({text:state.input.value,kind:state.kind.value,replyTo:state.replyTo});}
+  function syncDraft(state,write=false){
+    if(!state.uid)return;
+    const key=draftKey(state);
+    try{
+      if(write){
+        if(state.input.value)sessionStorage.setItem(key,draftValue(state));
+        else sessionStorage.removeItem(key);
+      }else{
+        const draft=JSON.parse(sessionStorage.getItem(key));
+        if(draft){
+          state.input.value=draft.text;
+          state.kind.value=draft.kind;
+          state.replyTo=draft.replyTo;
+        }
+      }
+    }catch(_){}
+  }
+  function paintForm(state){
+    state.counter.textContent=`${state.input.value.length} / 500`;
+    const parent=state.rows.find(row=>row.id===state.replyTo);
+    state.cancelReply.hidden=!state.replyTo;
+    state.replyLabel.hidden=!state.replyTo;
+    state.replyLabel.textContent=parent?`${parent.username}さんへ返信`:'コメントへ返信';
+    const writing=mutations.has(state.id);
+    state.form.disabled=state.busy||writing;
+    state.send.disabled=!state.ready||!state.input.value.trim();
+    state.reload.disabled=state.busy;
+    for(const control of state.list.querySelectorAll('button'))control.disabled=state.busy||writing||!state.ready;
+  }
+  function setReply(state,id){
+    state.replyTo=id;
+    syncDraft(state,true);
+    paintForm(state);
+    if(id)state.input.focus();
+  }
+  function commentTime(date){
+    const year=date.getFullYear();
+    const pad=value=>String(value).padStart(2,'0');
+    return (year===new Date().getFullYear()?'':`${year}/`)+
+      `${date.getMonth()+1}/${date.getDate()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+  function paintRows(state,rows){
+    state.list.replaceChildren();
+    if(!rows.length){
+      state.list.append(node('p','まだコメントはありません。最初の質問や考えを書いてみよう','qc-note'));
+      return;
+    }
+    const parents=new Set(rows.filter(row=>!row.replyTo).map(row=>row.id));
+    const replies=new Map();
+    for(const row of rows){
+      if(!row.replyTo)continue;
+      if(!replies.has(row.replyTo))replies.set(row.replyTo,[]);
+      replies.get(row.replyTo).push(row);
+    }
+    function render(row){
+      const article=node('article',undefined,row.replyTo?'qc-reply':'');
+      const meta=node('div',undefined,'qc-meta');
+      const avatar=node('span',Array.from(row.username)[0],'qc-avatar');
+      avatar.setAttribute('aria-hidden','true');
+      meta.append(avatar,node('strong',row.username),node('span',row.kind==='question'?'❓質問':'💡考え','qc-badge'));
+      const date=row.createdAt?.toDate?.()??row.createdAt;
+      if(date)meta.append(node('time',commentTime(date)));
+      if(!row.replyTo&&row.kind==='question'&&!replies.has(row.id))meta.append(node('span','回答募集中','qc-badge qc-unanswered'));
+      article.append(meta,node('p',row.text,'qc-text'));
+      if(!row.replyTo)article.append(button('返信',()=>setReply(state,row.id),'qc-text-button'));
+      if(row.uid===state.uid||(window.cbtUser?.email==='itaigo921@gmail.com'&&window.cbtUser.emailVerified)){
+        article.append(button('削除',()=>{
+          if(!state.busy&&window.confirm('このコメントを削除しますか？')){
+            void run(state,api=>api.deleteQuestionComment(state.id,row.id),()=>{
+              state.rows=state.rows.filter(item=>item.id!==row.id);
+              if(state.replyTo===row.id)setReply(state,'');
+            },count=>applyCount(state,count));
+          }
+        },'qc-text-button qc-delete'));
+      }
+      return article;
+    }
+    for(const row of rows){
+      if(row.replyTo&&parents.has(row.replyTo))continue;
+      const thread=node('div',undefined,'qc-thread');
+      if(row.replyTo)thread.append(node('p','削除されたコメントへの返信','qc-note'));
+      thread.append(render(row));
+      if(!row.replyTo)for(const reply of replies.get(row.id)||[])thread.append(render(reply));
+      state.list.append(thread);
+    }
+  }
+  function applyCount(state,count){
+    changedCounts.set(state.id,{count,expires:Date.now()+countTtl});
+    for(const view of mounted.values())if(view.id===state.id&&active(view))paintCount(view);
+  }
+  async function run(state,operation,apply,committed){
+    if(!active(state)||state.busy||(committed&&mutations.has(state.id)))return;
+    const revision=generation;
+    const pending=mutations;
+    if(committed)pending.add(state.id);
+    state.busy=true;
+    state.status.textContent='通信中…';
+    paintForm(state);
+    try{
+      const result=await operation(cloud());
+      if(revision===generation&&state.uid===window.cbtUser?.uid)committed?.(result);
+      if(!active(state))return;
+      apply(result);
+      state.status.textContent='';
+      paintRows(state,state.rows);
+    }catch(error){
+      if(!active(state))return;
+      state.status.textContent=errorText(error);
+      if(['access','email-unverified','school','permission-denied'].includes(error?.code)){
+        state.rows=[];
+        state.ready=false;
+        state.list.replaceChildren();
+      }
+    }finally{
+      if(committed)pending.delete(state.id);
+      if(active(state)){
+        state.busy=false;
+        paintForm(state);
+      }
+      if(committed&&revision===generation)for(const view of mounted.values())if(view.id===state.id&&active(view))paintForm(view);
+    }
+  }
+  function load(state){
+    return run(state,api=>api.fetchQuestionComments(state.id),rows=>{
+      state.rows=rows;
+      state.ready=true;
+    });
+  }
+
+  function mount(container,id,{shuffled=false}={}){
+    if(!container)return;
+    const uid=window.cbtUser?.uid;
+    if(owner!==uid)reset();
+    const existing=mounted.get(container);
+    if(existing?.id===id)return;
+    unmount(container);
+    const root=node('div',undefined,'question-comments');
+    const panel=node('div');
+    panel.hidden=true;
+    const state={container,id,uid,root,rows:[],busy:false,ready:false,replyTo:''};
+    const toggle=state.toggle=button('',()=>{
+      panel.hidden=!panel.hidden;
+      toggle.setAttribute('aria-expanded',String(!panel.hidden));
+      if(!panel.hidden){
+        paintCount(state);
+        fetchCounts();
+        void load(state);
+      }
+    },'qc-toggle');
+    state.toggleLabel=node('span');
+    const chevron=node('span',undefined,'qc-chevron');
+    chevron.setAttribute('aria-hidden','true');
+    toggle.append(state.toggleLabel,chevron);
+    toggle.setAttribute('aria-expanded','false');
+    const list=state.list=node('div');
+    const status=state.status=node('p');
+    status.setAttribute('role','status');
+    const form=state.form=node('fieldset');
+    const kind=state.kind=node('select');
+    kind.setAttribute('aria-label','コメントの種類');
+    for(const [value,label] of [['question','❓質問'],['thought','💡考え']]){
+      const option=node('option',label);
+      option.value=value;
+      kind.append(option);
+    }
+    kind.value='question';
+    kind.onchange=()=>syncDraft(state,true);
+    const input=state.input=node('textarea');
+    input.setAttribute('aria-label','コメント本文');
+    input.maxLength=500;
+    input.rows=3;
+    input.oninput=()=>{syncDraft(state,true);paintForm(state);};
+    input.addEventListener('keydown',event=>event.stopPropagation());
+    const counter=state.counter=node('span');
+    const cancelReply=state.cancelReply=button('返信をやめる',()=>setReply(state,''));
+    const replyLabel=state.replyLabel=node('p');
+    const send=state.send=button('投稿する',()=>{
+      const text=input.value.trim();
+      if(!state.ready||!text||text.length>500)return;
+      const draft=draftValue(state);
+      void run(state,api=>api.addQuestionComment(id,{kind:kind.value,text,replyTo:state.replyTo}),({comment})=>{
+        input.value='';
+        setReply(state,'');
+        state.rows=[...state.rows,comment].slice(-200);
+      },({count})=>{
+        try{
+          const key=draftKey(state);
+          if(sessionStorage.getItem(key)===draft)sessionStorage.removeItem(key);
+        }catch(_){}
+        for(const view of mounted.values()){
+          if(view!==state&&view.id===id&&active(view)&&draftValue(view)===draft){
+            view.input.value='';
+            view.replyTo='';
+            paintForm(view);
+          }
+        }
+        applyCount(state,count);
+      });
+    },'qc-send');
+    if(shuffled)form.append(node('p','選択肢の並びは人によって違います。A〜Eではなく内容で書いてください'));
+    const actions=node('div',undefined,'qc-actions');
+    actions.append(counter,send);
+    form.append(kind,replyLabel,cancelReply,input,actions);
+    const reload=state.reload=button('再読み込み',()=>load(state));
+    panel.append(status,list,form,reload);
+    root.append(toggle,panel);
+    container.append(root);
+    mounted.set(container,state);
+    syncDraft(state);
+    paintForm(state);
+    paintCount(state);
+    fetchCounts();
+  }
+
+  window.questionComments={mount,unmount};
+})();

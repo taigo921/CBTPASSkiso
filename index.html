@@ -27,8 +27,9 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261225-own-devices">
-<link rel="stylesheet" href="features/text-question/text-question.css?v=20261225-own-devices">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261226-question-comments">
+<link rel="stylesheet" href="features/text-question/text-question.css?v=20261226-question-comments">
+<link rel="stylesheet" href="features/question-comments/question-comments.css?v=20261226-question-comments">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1756,7 +1757,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
     <div class="row-btns"><button class="ghost-btn" id="syncNowBtn">今すぐ同期</button><button class="ghost-btn" id="exportProgressBtn">進捗をバックアップ</button></div>
     <p class="mock-note" id="syncBackupStatus"></p>
     <p class="mock-note">同期修正版：9/23-4（詳細記録の保存方式を更新）</p>
-    <p class="mock-note" id="accountStatus">表示版：12/25・ログイン確認中</p>
+    <p class="mock-note" id="accountStatus">表示版：12/26・ログイン確認中</p>
 
     <div class="setting">
       <label>「遅い」の基準時間 <input type="number" id="slowSec" min="5" max="600" step="5"> 秒</label>
@@ -1878,6 +1879,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
           <div id="expList"></div>
           <div class="guide" id="qGuide"></div>
           <div class="atlas-source hidden" id="qAtlasSource"></div>
+          <div id="quizComments" data-question-comments></div>
         </div>
       </div>
     </div>
@@ -1899,6 +1901,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
       <div id="mockExplanationText" class="exp hidden"></div>
       <img id="mockExplanationImage" class="mock-explanation-source hidden" alt="公式の解答と解説">
       <div id="mockExtraExplanations"></div>
+      <div id="mockComments" data-question-comments></div>
     </div>
     <p class="mock-note">正答は公式の解答・解説に基づきます。模試の成績は通常の問題集・忘却曲線には混ぜません。連問のブロック5・6は回答確定後に戻れず、全問終了後に解説を確認できます。</p>
   </section>
@@ -1917,6 +1920,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
       <div id="mockSubjectResult" class="mock-result hidden"></div>
       <div id="mockSubjectExplanationText" class="exp hidden"></div>
       <div id="mockSubjectExplanations"></div>
+      <div id="mockSubjectComments" data-question-comments></div>
       <div id="mockSubjectReviewNav" class="mock-subject-review-nav hidden"><button type="button" id="mockSubjectReviewPrev">‹ 前の問題</button><button type="button" id="mockSubjectWrongOnly" aria-pressed="false">×の問題だけ</button><button type="button" id="mockSubjectReviewNext">次の問題 ›</button><p id="mockSubjectReviewEmpty" class="mock-subject-review-empty hidden">不正解の問題はありません</p></div>
       <div id="mockSubjectReview" class="mock-question-list hidden"></div>
     </div>
@@ -1978,6 +1982,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
         <div id="dictionaryExplanationText"></div>
         <img id="dictionaryExplanationImage" class="dictionary-image" alt="辞典②の公式解説">
       </div>
+      <div id="dictionaryComments" data-question-comments></div>
     </div>
     <p class="dictionary-note">辞典・歯科理工の回答成績は端末に保存・同期し、ランキングに加算します。3連続正解、指定課題、XPには加算しません。</p>
   </section>
@@ -2220,14 +2225,15 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20261225-own-devices"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20261225-own-devices"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20261225-own-devices"></script>
-<script src="mock-assets/azabu-2026/text.js?v=20261225-own-devices"></script>
-<script src="features/text-question/text-question.js?v=20261225-own-devices"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20261225-own-devices"></script>
-<script src="features/private-mock/private-mock.js?v=20261225-own-devices"></script>
-<script src="features/whats-new/whats-new.js?v=20261225-own-devices"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20261226-question-comments"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20261226-question-comments"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20261226-question-comments"></script>
+<script src="mock-assets/azabu-2026/text.js?v=20261226-question-comments"></script>
+<script src="features/text-question/text-question.js?v=20261226-question-comments"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20261226-question-comments"></script>
+<script src="features/private-mock/private-mock.js?v=20261226-question-comments"></script>
+<script src="features/question-comments/question-comments.js?v=20261226-question-comments"></script>
+<script src="features/whats-new/whats-new.js?v=20261226-question-comments"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2484,6 +2490,8 @@ function renderMockSubjectPractice(){
   const explained=!!text&&window.textQuestion.hasExplanation(text);
   setMockText('mockSubjectExplanationText',showResult&&!emptyWrongOnly&&explained?window.textQuestion.explanationHtml(text):'');
   if(showResult&&!explained){const images=q.explanationImages?.length?q.explanationImages:(q.explanationImage?[q.explanationImage]:[]);for(const src of images){const img=document.createElement('img');img.className='mock-explanation-source';img.src=src;img.alt='公式の解答と解説';img.addEventListener('click',()=>openImageZoom(src,img.alt));explanations.appendChild(img);}}
+  if(showResult&&!emptyWrongOnly)window.questionComments?.mount(el('mockSubjectComments'),`AZA-${q.block}-${q.no}`,{shuffled:false});
+  else window.questionComments?.unmount(el('mockSubjectComments'));
   const reviewNav=el('mockSubjectReviewNav'),wrongOnly=el('mockSubjectWrongOnly'),empty=el('mockSubjectReviewEmpty');reviewNav.classList.toggle('hidden',!complete);
   wrongOnly.classList.toggle('on',s.wrongOnly);wrongOnly.setAttribute('aria-pressed',String(s.wrongOnly));
   empty.classList.toggle('hidden',!emptyWrongOnly);
@@ -2754,7 +2762,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261225-own-devices';
+const SERVICE_WORKER_BUILD='20261226-question-comments';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -2914,7 +2922,7 @@ function canViewLeaderboard(user=window.cbtUser){
 function updateLeaderboardAccess(){
   window.privateMock?.updateAccess();
   el('rankBtn').classList.toggle('hidden',!isLeaderboardMember());
-  el('accountStatus').textContent='表示版：12/25・'+(window.cbtUser?window.cbtUser.email+'・メール'+(window.cbtUser.emailVerified?'確認済み':'未確認'):'未ログイン');
+  el('accountStatus').textContent='表示版：12/26・'+(window.cbtUser?window.cbtUser.email+'・メール'+(window.cbtUser.emailVerified?'確認済み':'未確認'):'未ログイン');
   el('accessAdminBtn').classList.toggle('hidden',!canManageUsers());
   leaderboardUsersCache=null;
   el('accessAdminList').textContent='';el('accessAdminStatus').textContent='';el('adminStudyList').textContent='';el('adminStudyStatus').textContent='';el('adminStudySec').classList.toggle('hidden',true);
@@ -4647,6 +4655,9 @@ function showOnly(id){
   const screens=['home','studyPlan','quiz','mockExam','mockSubjectPractice','dictionaryPractice','dictionaryList','finish','stats','list','sectionList','sectionStart','leaderboard','accessAdmin','privateMockExam'];
   const previous=screens.find(screen=>!el(screen).classList.contains('hidden'));
   if(previous!==id){window.hideScreenTimer();autoUpdateMaybeApply('transition');}
+  if(previous&&previous!==id&&window.questionComments){
+    el(previous).querySelectorAll('[data-question-comments]').forEach(window.questionComments.unmount);
+  }
   const routeBack=el('routeBackBtn');
   routeBack.classList.toggle('hidden',id!=='quiz');
   if(id==='quiz')routeBack.textContent=session?.listOrder?'一覧へ':'ルートへ';
@@ -4698,7 +4709,8 @@ function renderMockExam(){
   if(mockExamState.clock){clearInterval(mockExamState.clock);mockExamState.clock=null;}
   if(mockExamState.answered)window.hideScreenTimer();
   else window.startScreenTimer(`mock:${selectedMockBlock}:${q.no}`);
-  if(mockExamState.answered)showMockResult();
+  if(mockExamState.answered&&!mockForwardOnly())showMockResult();
+  else window.questionComments?.unmount(el('mockComments'));
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function openMockExam(index){loadMockProgress();mockHomeSelected=true;mockExamState.index=mockForwardOnly()?mockFrontier():Number.isInteger(index)?Math.max(0,Math.min(mockQuestions().length-1,index)):mockProgress.index;renderMockExam();}
@@ -4727,6 +4739,7 @@ function renderMockExplanationImages(q){
   el('mockExplanationImage').classList.toggle('hidden',!images.length);
   if(images.length)el('mockExplanationImage').src=images[0];
   for(const src of images.slice(1)){const img=document.createElement('img');img.src=src;img.alt='公式の解答と解説（続き）';img.className='mock-explanation-source';img.addEventListener('click',()=>openImageZoom(src,img.alt));el('mockExtraExplanations').appendChild(img);}
+  window.questionComments?.mount(el('mockComments'),`AZA-${selectedMockBlock}-${q.no}`,{shuffled:false});
 }
 function openMockExplanation(q){
   if(!mockForwardOnly()||mockFrontier()!==mockQuestions().length)return;
@@ -5223,6 +5236,7 @@ function renderQuestion(){
     wrap.querySelectorAll('.choice').forEach(choice=>choice.classList.toggle('sel',choice.dataset.key===picked));
   }else if(pendingPick)delete session.pendingPick;
 
+  window.questionComments?.unmount(el('quizComments'));
   el('resultBlock').classList.add('hidden');
   el('qPreviousAnswer').innerHTML='';
   el('qPreviousAnswer').classList.add('hidden');
@@ -5384,6 +5398,7 @@ function submit(skip){
   renderGuideLinks(q);
   renderAtlasSource(q);
   el('resultBlock').classList.remove('hidden');
+  window.questionComments?.mount(el('quizComments'),q.uid,{shuffled:true});
   el('nextBtn').textContent=(session.idx<session.uids.length-1)?'次の問題へ ›':lastLabel();
   el('nextBtn').disabled=false;
   setProgress((session.idx+1)/session.uids.length*100);
@@ -5422,7 +5437,9 @@ function finish(){
   const totalTime=formatMinutesSeconds(totT);
   el('finScore').textContent=`${c} / ${n}`;
   el('finDetail').textContent=`${nm} ・ 正答率 ${n?Math.round(c/n*100):0}% ・ 合計 ${totalTime}（回答 ${formatMinutesSeconds(answerT)}・解説 ${formatMinutesSeconds(explanationT)}）`;
-  const wrap=el('reviewList');wrap.innerHTML='';
+  const wrap=el('reviewList');
+  if(window.questionComments)wrap.querySelectorAll('[data-question-comments]').forEach(window.questionComments.unmount);
+  wrap.innerHTML='';
   session.records.forEach(r=>{
     const q=byUid(r.uid);
     const item=document.createElement('div');item.className='rev-item';
@@ -5440,7 +5457,13 @@ function finish(){
     if(q.explanation_intro)h+=`<div style="margin-bottom:6px;">${escapeHtml(q.explanation_intro)}</div>`;
     explanationsInDisplayedOrder(q.explanation,r.choiceMap||{},Object.keys(q.choices||{})).forEach(it=>{h+=`<div style="margin-bottom:5px;"><b>${escapeHtml(it.mark||'')} ${escapeHtml(displayedExplanationLabels(it.labels,r.choiceMap||{}))}：</b>${escapeHtml(it.text||'')}</div>`;});
     body.innerHTML=h;
-    item.querySelector('.rev-top').addEventListener('click',()=>item.classList.toggle('open'));
+    const comments=document.createElement('div');
+    comments.setAttribute('data-question-comments','');
+    body.appendChild(comments);
+    item.querySelector('.rev-top').addEventListener('click',()=>{
+      if(item.classList.toggle('open'))window.questionComments?.mount(comments,r.uid,{shuffled:true});
+      else window.questionComments?.unmount(comments);
+    });
     wrap.appendChild(item);
   });
 }
@@ -7343,6 +7366,45 @@ initXmasThemeRuntime();
   function privateMockInteger(n){return {integerValue:String(n)};}
 
   // メインアプリから使うクラウドAPI
+  const questionCommentIndex=()=>db.collection('questionCommentIndex').doc('all');
+  const questionCommentRef=id=>db.collection('questionComments').doc(id).collection('comments');
+  function questionCommentError(code){return Object.assign(Error(code),{code});}
+  function checkQuestionCommentUser(user,epoch,id){
+    if(navigator.onLine===false)throw questionCommentError('offline');
+    if(!user||epoch!==accessEpoch||auth.currentUser?.uid!==user.uid||window.cbtUser?.uid!==user.uid||!window.cbtUser.allowed)throw questionCommentError('access');
+    if(!user.emailVerified)throw questionCommentError('email-unverified');
+    if(schoolRestriction(user))throw questionCommentError('school');
+    if(schoolLocked||(id&&!/^[A-E][0-9](?:-[0-9]+)+$/.test(id)&&!canUseExtraMaterials()))throw questionCommentError('access');
+  }
+  async function questionCommentAccess(id){
+    const user=auth.currentUser,epoch=accessEpoch;
+    const check=()=>checkQuestionCommentUser(user,epoch,id);
+    check();
+    if(!await isAllowedEmail(user.email))throw questionCommentError('access');
+    const token=await user.getIdTokenResult();
+    if(token.claims.email_verified!==true)throw questionCommentError('email-unverified');
+    if(!await isAllowedEmail(token.claims.email))throw questionCommentError('access');
+    check();
+    return {user,check};
+  }
+  async function changeQuestionComments(id,check,change){
+    const updatedAt=firebase.firestore.FieldValue.serverTimestamp();
+    return db.runTransaction(async transaction=>{
+      check();
+      const index=questionCommentIndex();
+      const snap=await transaction.get(index);
+      const counts={...(snap.data()?.counts||{})};
+      const delta=await change(transaction);
+      check();
+      const current=counts[id]||0;
+      if(delta===-1&&current<=0)return 0;
+      const count=current+delta;
+      if(count<0)throw questionCommentError('count');
+      counts[id]=count;
+      transaction.set(index,{counts,lastId:id,updatedAt});
+      return count;
+    });
+  }
   window.cbtCloud = {
     fetchPrivateMockMeta:async function(uid){
       try{
@@ -7574,6 +7636,47 @@ initXmasThemeRuntime();
       if(!canManageUsers(user)||typeof uid!=='string'||!uid||uid.includes('/')||typeof allowed!=='boolean'||uid===user.uid)throw Error('この操作はできません');
       await db.collection('materialAccess').doc(uid).set({extra:allowed,updatedBy:user.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
     },
+    fetchQuestionCommentCounts: async function(){
+      const {check}=await questionCommentAccess();
+      const snap=await questionCommentIndex().get({source:'server'});
+      check();
+      return snap.data()?.counts||{};
+    },
+    fetchQuestionComments: async function(id){
+      const {check}=await questionCommentAccess(id);
+      const snap=await questionCommentRef(id).orderBy('createdAt','desc').limit(200).get({source:'server'});
+      check();
+      return snap.docs.map(doc=>({...doc.data(),id:doc.id})).reverse();
+    },
+    addQuestionComment: async function(id,{kind,text,replyTo}){
+      const {user,check}=await questionCommentAccess(id);
+      const ref=questionCommentRef(id).doc();
+      const comment={
+        uid:user.uid,
+        username:Array.from(String(window.cbtUser.username||'').trim()).slice(0,16).join('')||'メンバー',
+        kind,text:text.trim(),replyTo
+      };
+      const count=await changeQuestionComments(id,check,async transaction=>{
+        if(replyTo){
+          const parent=await transaction.get(questionCommentRef(id).doc(replyTo));
+          if(!parent.exists||parent.data().replyTo)throw questionCommentError('reply-unavailable');
+        }
+        transaction.set(ref,{...comment,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+        return 1;
+      });
+      return {comment:{...comment,id:ref.id,createdAt:new Date()},count};
+    },
+    deleteQuestionComment: async function(id,commentId){
+      const {user,check}=await questionCommentAccess(id);
+      const ref=questionCommentRef(id).doc(commentId);
+      return changeQuestionComments(id,check,async transaction=>{
+        const snap=await transaction.get(ref);
+        if(!snap.exists)throw questionCommentError('reply-unavailable');
+        if(snap.data().uid!==user.uid&&!canManageUsers(user))throw questionCommentError('access');
+        transaction.delete(ref);
+        return -1;
+      });
+    },
     fetchLeaderboard: async function(){
       const user=auth.currentUser;
       if(!canViewLeaderboard(user)||!await isAllowedEmail(user.email))throw Error('許可ユーザー専用です');
@@ -7715,7 +7818,9 @@ initXmasThemeRuntime();
     gate.classList.remove('ok');errEl.textContent=message;
     document.getElementById('logoutBtn')?.classList.remove('show');
     document.getElementById('unameModal')?.classList.remove('show');
-    window.cbtUser=null;clearTimeout(_syncT);stopActivityTimer();clearMaterialAccessSubscription();updateLeaderboardAccess();updateExtraMaterialsAccess();
+    window.cbtUser=null;
+    if(window.questionComments)window.dispatchEvent(new Event('question-comments-auth-reset'));
+    clearTimeout(_syncT);stopActivityTimer();clearMaterialAccessSubscription();updateLeaderboardAccess();updateExtraMaterialsAccess();
     if(stopCloudSubscription){stopCloudSubscription();stopCloudSubscription=null;}
     if(typeof stopTimer==='function')stopTimer();
     window.hideScreenTimer?.();
@@ -7867,7 +7972,9 @@ initXmasThemeRuntime();
     if(!canManageUsers(user)||user.uid!==maintenanceEditorUid){
       maintenanceEditorUid=user?.uid??null;maintenanceDraft=null;maintenanceUsers=[];el('maintenanceTargetList').textContent='';
     }
-    gate.classList.remove('ok');window.cbtUser=null;maintenancePolicyReady=false;renderMaintenanceSettings();updateLeaderboardAccess();
+    gate.classList.remove('ok');window.cbtUser=null;
+    if(window.questionComments)window.dispatchEvent(new Event('question-comments-auth-reset'));
+    maintenancePolicyReady=false;renderMaintenanceSettings();updateLeaderboardAccess();
     window.whatsNew?.render();
     if(stopCloudSubscription){stopCloudSubscription();stopCloudSubscription=null;}
     if(passwordSetupCreating){if(user)try{await auth.signOut();}catch(e){}return;}

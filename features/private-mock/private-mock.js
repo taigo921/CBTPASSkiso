@@ -25,6 +25,7 @@
         session.exam = null;
       }
       session = uid ? {uid, meta:undefined, blocks:new Map(), edition:'2026', block:1} : null;
+      if(window.questionComments)window.questionComments.unmount(el('privateMockExam').querySelector('[data-question-comments]'));
       el('privateMockExam').replaceChildren();
       el('privateMockExam').classList.add('hidden');
       el('privateMockHome').replaceChildren();
@@ -343,8 +344,8 @@
     const back = button('‹ 模試ホーム','ghost-btn',() => {
       if(!activeExam(exam))return;
       view.exam = null;
-      el('privateMockExam').replaceChildren();
       renderHome();
+      el('privateMockExam').replaceChildren();
     });
     const heading = element('h2','sec-h',`ブロック${block}　問${question.no}（${index + 1} / ${questions.length}）`);
     const card = element('div','card');
@@ -367,6 +368,10 @@
       choices.append(choice);
     }
     card.append(choices);
+    const screen=el('privateMockExam');
+    const comments=window.questionComments&&(screen.querySelector('[data-question-comments]')||element('div'));
+    if(comments)comments.setAttribute('data-question-comments','');
+    if(!finished&&comments)window.questionComments.unmount(comments);
     if(finished){
       const explanation = element('div','exp');
       explanation.append(
@@ -379,6 +384,7 @@
       }
       addImage(explanation,question.explanation_image_base64,'解説の図',exam);
       card.append(explanation);
+      if(comments)card.append(comments);
     }else{
       card.append(button(record?.confirmed ? '回答済み' : '回答を確定','btn',() => {
         const answer = progress.answers[question.uid];
@@ -404,7 +410,8 @@
         window.scrollTo(0,0);
       },blocked));
     }
-    el('privateMockExam').replaceChildren(back,heading,card,nav);
+    screen.replaceChildren(back,heading,card,nav);
+    if(finished&&comments)window.questionComments.mount(comments,question.uid,{shuffled:false});
     showOnly('privateMockExam');
     el('footer').classList.add('hidden');
     setProgress(100 * questions.filter(item => progress.answers[item.uid]?.confirmed).length / questions.length);

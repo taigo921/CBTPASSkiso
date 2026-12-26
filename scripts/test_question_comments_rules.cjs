@@ -1,0 +1,106 @@
+const fs=require('node:fs');
+const path=require('node:path');
+const assert=require('node:assert/strict');
+const dependency=name=>require(process.env.FIREBASE_TEST_MODULES?path.join(process.env.FIREBASE_TEST_MODULES,name):name);
+const {initializeTestEnvironment,assertSucceeds:ok,assertFails:no}=dependency('@firebase/rules-unit-testing');
+const {collection,doc,getDoc,getDocs,setDoc,deleteDoc,updateDoc,query,orderBy,limit,serverTimestamp,writeBatch}=dependency('firebase/firestore');
+
+(async()=>{
+  const [host,port]=(process.env.FIRESTORE_EMULATOR_HOST||'').split(':');
+  assert.ok(['localhost','127.0.0.1'].includes(host)&&port,'Local emulator required');
+  const base=fs.readFileSync(path.join(__dirname,'../firestore.rules'),'utf8');
+  const clock=Date.parse('2026-10-19T09:00:00+09:00');
+  const env=await initializeTestEnvironment({
+    projectId:'demo-cbtpass-access',
+    firestore:{host,port:Number(port),rules:base.replace('let local = request.time +',`let local = timestamp.value(${clock}) +`)}
+  });
+  try{
+    await env.clearFirestore();
+    const member=(uid,email='i.taigo921+school@gmail.com',verified=true)=>
+      env.authenticatedContext(uid,{email,email_verified:verified}).firestore();
+    const admin=member('admin','itaigo921@gmail.com');
+    const learner=member('learner');
+    const other=member('other');
+    const unverified=member('unverified','i.taigo921+school@gmail.com',false);
+    const unknown=member('unknown','outsider@example.com');
+    const blocked=member('blocked');
+    const anon=env.unauthenticatedContext().firestore();
+    const index=db=>doc(db,'questionCommentIndex','all');
+    const thread=(db,id='B3-001')=>collection(db,'questionComments',id,'comments');
+    const comment=(db,n=1,id)=>doc(thread(db,id),String(n).padStart(20,'0'));
+    const data=(patch={})=>({
+      uid:'learner',username:'学習者',kind:'question',text:'質問\nです',replyTo:'',createdAt:serverTimestamp(),...patch
+    });
+    const indexData=(counts,lastId='B3-001')=>({counts,lastId,updatedAt:serverTimestamp()});
+    const config=enabled=>env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),'schoolAccess','settings'),{enabled,exemptDates:[]}));
+    const read=(db,id)=>getDocs(query(thread(db,id),orderBy('createdAt','desc'),limit(200)));
+
+    await config(false);
+    await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),'accessControl','blocked'),{blocked:true}));
+    const post=writeBatch(learner);
+    post.set(comment(learner),data());
+    post.set(index(learner),indexData({'B3-001':1}));
+    await ok(post.commit());
+    await ok(getDoc(index(learner)));
+    await ok(read(learner));
+    for(const db of [anon,unknown,unverified,blocked]){
+      await no(read(db));
+      await no(getDoc(index(db)));
+    }
+    await no(getDocs(thread(learner)));
+    await no(getDocs(query(thread(learner),limit(201))));
+    await no(getDocs(collection(learner,'questionCommentIndex')));
+    await no(deleteDoc(index(admin)));
+    await no(read(learner,'unknown-123'));
+    await no(setDoc(comment(learner,2,'unknown-123'),data()));
+    for(const id of ['ANS1-A-1-1-001','DICT2-E2027','DENTAL-MATERIALS-003','AZA-1-1','AZB1-001']){
+      await no(read(learner,id));
+      await no(setDoc(comment(learner,2,id),data()));
+      await ok(read(admin,id));
+    }
+    await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),'materialAccess','learner'),{extra:true}));
+    await ok(read(learner,'AZA-1-1'));
+    await ok(setDoc(comment(learner,2,'AZA-1-1'),data()));
+    await ok(setDoc(index(learner),indexData({'B3-001':1,'AZA-1-1':1},'AZA-1-1')));
+    await config(true);
+    await no(read(learner));
+    await no(read(learner,'AZA-1-1'));
+    await no(getDoc(index(learner)));
+    await no(setDoc(comment(learner,3),data()));
+    await ok(read(admin,'AZA-1-1'));
+    await config(false);
+
+    for(const patch of [
+      {uid:'other'},{kind:'answer'},{text:'あ'.repeat(501)},{text:' 質問'},
+      {text:'質問　'},{text:''},{extra:true},{username:''},{username:'あ'.repeat(17)},
+      {replyTo:'../../other'},{createdAt:new Date(0)}
+    ])await no(setDoc(comment(learner,3),data(patch)));
+    await no(updateDoc(comment(learner),{text:'更新'}));
+    await no(updateDoc(comment(admin),{text:'更新'}));
+    await no(deleteDoc(comment(other)));
+    await no(deleteDoc(comment(blocked)));
+    for(const invalid of [
+      indexData({'B3-001':3,'AZA-1-1':1}),
+      indexData({'B3-001':1,'AZA-1-1':1}),
+      indexData({'B3-001':0,'AZA-1-1':2}),
+      indexData({'B3-001':2}),
+      {...indexData({'B3-001':2,'AZA-1-1':1}),extra:true},
+      {...indexData({'B3-001':2,'AZA-1-1':1}),updatedAt:new Date(0)}
+    ])await no(setDoc(index(learner),invalid));
+    const reply=writeBatch(learner);
+    reply.set(comment(learner,3),data({replyTo:comment(learner).id}));
+    reply.set(index(learner),indexData({'B3-001':2,'AZA-1-1':1}));
+    await ok(reply.commit());
+    const remove=writeBatch(admin);
+    remove.delete(comment(admin));
+    remove.set(index(admin),indexData({'B3-001':1,'AZA-1-1':1}));
+    await ok(remove.commit());
+    assert.equal((await ok(read(learner))).docs[0].data().replyTo,comment(learner).id);
+    const ownRemoval=writeBatch(learner);
+    ownRemoval.delete(comment(learner,3));
+    ownRemoval.set(index(learner),indexData({'B3-001':0,'AZA-1-1':1}));
+    await ok(ownRemoval.commit());
+    await no(setDoc(index(learner),indexData({'B3-001':-1,'AZA-1-1':1})));
+    console.log('PASS Firestore question comment permissions');
+  }finally{await env.cleanup();}
+})().catch(error=>{console.error(error);process.exitCode=1;});

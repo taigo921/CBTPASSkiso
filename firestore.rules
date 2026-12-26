@@ -269,6 +269,54 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
       allow delete: if request.auth != null && request.auth.uid == uid;
     }
+    function standardCommentId(id) {
+      return id.matches('^[A-E][0-9](-[0-9]+)+$');
+    }
+    function extraCommentId(id) {
+      return id.matches('^(ANS[1-4]-[A-E](-[0-9]+)+|ANS5-(XR|PA)-[0-9]{3}|DICT2-([A-D][0-9]{3}|E[0-9]{4})|DICT3-M[12]-[0-9]{3}(-[0-9]+)?|DENTAL-MATERIALS-[0-9]{3}|AZA-[1-6]-[0-9]{1,2}|AZB[1-6]-[0-9]{3})$');
+    }
+    // Reuse one access check per operation, including for the shared count index.
+    function canReadQuestionComments(id) {
+      return standardCommentId(id) ? (isAdmin() || approvedMember())
+        : extraCommentId(id) && canReadPrivateBank();
+    }
+    function validQuestionComment() {
+      let d = request.resource.data;
+      let nonSpace = '[^\\s\\x{000B}\\x{00A0}\\x{1680}\\x{2000}-\\x{200A}\\x{2028}\\x{2029}\\x{202F}\\x{205F}\\x{3000}\\x{FEFF}]';
+      return d.keys().hasOnly(['uid','username','kind','text','replyTo','createdAt'])
+        && d.uid == request.auth.uid
+        && d.username is string && d.username.size() >= 1 && d.username.size() <= 16
+        && d.kind in ['question','thought']
+        && d.text is string && d.text.size() >= 1 && d.text.size() <= 500
+        && d.text.matches('(?s)^' + nonSpace + '(.*' + nonSpace + ')?$')
+        && d.replyTo is string && (d.replyTo == '' || d.replyTo.matches('^[A-Za-z0-9]{20}$'))
+        && d.createdAt == request.time;
+    }
+    match /questionComments/{id}/comments/{commentId} {
+      allow get: if canReadQuestionComments(id);
+      allow list: if request.query.limit <= 200 && canReadQuestionComments(id);
+      allow create: if commentId.matches('^[A-Za-z0-9]{20}$') && validQuestionComment() && canReadQuestionComments(id);
+      allow update: if false;
+      allow delete: if isAdmin() && (standardCommentId(id) || extraCommentId(id))
+        || (request.auth != null && resource.data.uid == request.auth.uid && canReadQuestionComments(id));
+    }
+    function validQuestionCommentIndex() {
+      let d = request.resource.data;
+      let previous = resource == null ? {} : resource.data.counts;
+      let id = d.lastId;
+      let before = previous.get(id, 0);
+      let after = d.counts[id];
+      return d.keys().hasOnly(['counts','lastId','updatedAt'])
+        && d.updatedAt == request.time
+        && (standardCommentId(id) || extraCommentId(id))
+        && d.counts is map && d.counts.diff(previous).affectedKeys().hasOnly([id])
+        && after is int && after >= 0 && (after == before + 1 || after == before - 1);
+    }
+    match /questionCommentIndex/all {
+      allow get: if isAdmin() || approvedMember();
+      allow create, update: if validQuestionCommentIndex() && canReadQuestionComments(request.resource.data.lastId);
+      allow list, delete: if false;
+    }
     match /leaderboard/{uid} {
       allow get, list: if approvedMember();
       allow create, update: if ((approvedMember() && request.auth.uid==uid) || isAdmin())

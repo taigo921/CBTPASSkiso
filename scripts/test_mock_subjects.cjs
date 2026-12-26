@@ -55,7 +55,7 @@ class FakeElement{
  click(){if(!this.disabled){if(this.onclick)this.onclick();else if(this.onclick===null)return;if(this.onclick===undefined&&this.onclick!==this.onpointerup&&this['onclick'])this['onclick']();}}
 }
 const hiddenIds=new Set(['mockSubjectPhotoZoom','mockSubjectResult','mockSubjectReviewNav','mockSubjectReview','mockSubjectReviewEmpty']);
-const elementIds=['footer','timerChip','mockSubjectTitle','mockSubjectProgress','mockSubjectNumber','mockSubjectImage','mockSubjectZoom','mockSubjectPhotoZoom','mockSubjectChoices','mockSubjectSubmit','mockSubjectResult','mockSubjectExplanations','mockSubjectReviewNav','mockSubjectWrongOnly','mockSubjectReviewEmpty','mockSubjectReviewPrev','mockSubjectReviewNext','mockSubjectReview'];
+const elementIds=['mockSubjectComments','footer','timerChip','mockSubjectTitle','mockSubjectProgress','mockSubjectNumber','mockSubjectImage','mockSubjectZoom','mockSubjectPhotoZoom','mockSubjectChoices','mockSubjectSubmit','mockSubjectResult','mockSubjectExplanations','mockSubjectReviewNav','mockSubjectWrongOnly','mockSubjectReviewEmpty','mockSubjectReviewPrev','mockSubjectReviewNext','mockSubjectReview'];
 const elements=Object.fromEntries(elementIds.map(id=>[id,new FakeElement(hiddenIds.has(id)?'hidden':'')]));
 elements.mockSubjectReviewEmpty.textContent='不正解の問題はありません';
 ctx.el=id=>elements[id];
@@ -63,12 +63,21 @@ ctx.document={createElement:()=>new FakeElement(),querySelectorAll:()=>[]};
 ctx.window.startScreenTimer=ctx.window.stopScreenTimer=ctx.window.hideScreenTimer=()=>{};
 ctx.showOnly=()=>{};ctx.xmasSleighQuestionShown=()=>{};ctx.setProgress=()=>{};ctx.openImageZoom=()=>{};let savedPractice;ctx.safeSet=(key,value)=>{savedPractice={key,value:structuredClone(value)};};
 const scrollToCalls=[];ctx.window.cbtUser={uid:'tester'};ctx.window.scrollTo=options=>scrollToCalls.push(options);ctx.setTimeout=callback=>callback();
+ctx.window.questionComments={
+ mount:(container,id,options)=>{assert.equal(options.shuffled,false);container.commentId=id;},
+ unmount:container=>{delete container.commentId;}
+};
 function setSession(session){ctx.__session=session;vm.runInContext('mockSubjectSession=__session',ctx);}
 function render(){ctx.renderMockSubjectPractice();}
 function pick(index){elements.mockSubjectChoices.children[index].onclick();}
 
 setSession({subject:'テスト科目',qs:sampleQs,answers:{},mode:'instant',owner:'tester',reviewIndex:0,feedbackKey:null,wrongOnly:false});
-render();pick(0);elements.mockSubjectSubmit.onclick();
+render();
+assert.equal(elements.mockSubjectComments.commentId,undefined,'comments are hidden before selecting an answer');
+pick(0);
+assert.equal(elements.mockSubjectComments.commentId,undefined,'comments are hidden before confirming');
+elements.mockSubjectSubmit.onclick();
+assert.equal(elements.mockSubjectComments.commentId,'AZA-1-1');
 assert.equal(savedPractice.key,ctx.mockSubjectKey('テスト科目'));
 assert.ok(savedPractice.value.answers['1:1'].updatedAt>0,'confirmed answers keep an individual timestamp');
 assert.equal(elements.mockSubjectImage.src,'q1.jpg','instant feedback stays on confirmed question');
@@ -83,11 +92,13 @@ elements.mockSubjectSubmit.onclick();assert.equal(elements.mockSubjectImage.src,
 
 setSession({subject:'テスト科目',qs:sampleQs,answers:{'1:1':{picked:'A',answered:true}},mode:'instant',owner:'tester',reviewIndex:0,feedbackKey:null,wrongOnly:false});
 render();assert.equal(elements.mockSubjectImage.src,'q2.jpg','resume skips a question whose answer was confirmed before close');pick(1);elements.mockSubjectSubmit.onclick();
+assert.equal(elements.mockSubjectComments.commentId,'AZA-1-2');
 assert.equal(elements.mockSubjectSubmit.textContent,'結果を見る');assert.deepEqual(elements.mockSubjectExplanations.children.map(img=>img.src),['e2a.jpg','e2b.jpg']);
 
 setSession({subject:'テスト科目',qs:sampleQs,answers:{},mode:'exam',owner:'tester',reviewIndex:0,feedbackKey:null,wrongOnly:false});
 render();assert.equal(elements.mockSubjectSubmit.textContent,'回答を確定して次へ');pick(0);elements.mockSubjectSubmit.onclick();
 assert.equal(elements.mockSubjectImage.src,'q2.jpg');
+assert.equal(elements.mockSubjectComments.commentId,undefined,'exam mode hides comments until all questions finish');
 assert.equal(elements.mockSubjectResult.classList.contains('hidden'),true,'exam mode hides correctness until all questions finish');
 pick(0);elements.mockSubjectSubmit.onclick();
 assert.equal(elements.mockSubjectResult.classList.contains('hidden'),false,'exam mode shows correctness after finish');
@@ -102,7 +113,8 @@ assert.match(elements.mockSubjectReview.children[0].textContent,/^×/);
 assert.equal(elements.mockSubjectReviewPrev.disabled,true);assert.equal(elements.mockSubjectReviewNext.disabled,true);
 
 setSession({subject:'テスト科目',qs:sampleQs,answers:{'1:1':{picked:'A',answered:true},'1:2':{picked:'B',answered:true}},mode:'instant',owner:'tester',reviewIndex:0,feedbackKey:null,wrongOnly:true});
-render();assert.equal(elements.mockSubjectReviewEmpty.classList.contains('hidden'),false);assert.equal(elements.mockSubjectReviewEmpty.textContent,'不正解の問題はありません');
+render();assert.equal(elements.mockSubjectComments.commentId,undefined,'no comments for empty wrong-only review');
+assert.equal(elements.mockSubjectReviewEmpty.classList.contains('hidden'),false);assert.equal(elements.mockSubjectReviewEmpty.textContent,'不正解の問題はありません');
 for(const id of ['mockSubjectNumber','mockSubjectImage','mockSubjectZoom','mockSubjectPhotoZoom','mockSubjectChoices','mockSubjectResult','mockSubjectExplanations','mockSubjectReviewPrev','mockSubjectReviewNext','mockSubjectReview'])assert.equal(elements[id].classList.contains('hidden'),true,`${id} is hidden for an empty wrong-only review`);
 assert.equal(elements.mockSubjectWrongOnly.classList.contains('hidden'),false,'wrong-only toggle remains available');
 elements.mockSubjectWrongOnly.onclick();
@@ -111,5 +123,5 @@ assert.equal(elements.mockSubjectReviewEmpty.classList.contains('hidden'),true,'
 
 assert.match(source,/data-mock-subject-mode="instant"[^>]*>1問ずつ答え合わせ/);
 assert.match(source,/data-mock-subject-mode="exam"[^>]*>本番形式（最後にまとめて）/);
-assert.match(source,/20261225-own-devices/);
+assert.match(source,/20261226-question-comments/);
 console.log('PASS mock subjects: mappings, instant/exam modes, resume, explanations, completed review navigation and wrong-only filtering');

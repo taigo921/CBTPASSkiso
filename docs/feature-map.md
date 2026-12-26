@@ -164,3 +164,9 @@
 - DB: なし。
 - 関連ファイル: `sw.js`、`index.html` のservice worker登録、`.github/workflows/pages.yml`、`.github/workflows/tests.yml`。
 - 他Featureとの依存: Question CatalogとFirebase CDN SDK。新しい実行時必須ファイルはアプリシェルまたは取得戦略を決める。
+
+## 問題ごとのコメント
+
+- 回答後の解説で質問と考えを共有する。完了画面の見直しでは個別の項目を開いたときに入口を表示する。
+- `features/question-comments/` の `window.questionComments.mount/unmount` を通常演習・見直し・辞典／歯科理工・麻布2026／2027から呼ぶ。回答・成績の保存経路は独立している。
+- 権限と保存先は [database.md](database.md#問題ごとのコメント) を参照。回帰テストは `scripts/test_question_comments.cjs` と `scripts/test_question_comments_rules.cjs`。
