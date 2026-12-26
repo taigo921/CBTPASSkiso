@@ -2,6 +2,11 @@
 const fs=require('node:fs'),http=require('node:http'),path=require('node:path'),assert=require('node:assert/strict');
 const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
 const root=path.resolve(__dirname,'..');
+const noticesSource=fs.readFileSync(path.join(root,'features/whats-new/whats-new.js'),'utf8');
+const noticesArray=noticesSource.match(/const WHATS_NEW\s*=\s*(\[[\s\S]*?^\s*\]);/m)?.[1];
+const noticeIds=noticesArray?Array.from(require('node:vm').runInNewContext(noticesArray),notice=>notice.id):[];
+assert.ok(noticeIds.length>0,'WHATS_NEW must define at least one notice');
+assert.ok(noticeIds.every(id=>typeof id==='string'&&id.length>0),'Every WHATS_NEW notice must have an ID');
 const server=http.createServer((req,res)=>{
  const file=path.join(root,decodeURIComponent(req.url.split('?')[0])==='/'?'index.html':decodeURIComponent(req.url.split('?')[0]));
  if(!file.startsWith(root+path.sep)||!fs.existsSync(file)){res.writeHead(404);res.end();return;}
@@ -19,11 +24,11 @@ const server=http.createServer((req,res)=>{
   const pages=[],errors=[];
   for(const count of [1977,1692]){
    const context=await browser.newContext({viewport:{width:count===1977?390:1024,height:844},serviceWorkers:'block'});
-   await context.addInitScript(()=>{
-    for(const id of ['2026-12-26-open-questions','2026-12-26-question-comments','2026-12-20-offline-bulk','2026-12-20-azabu2027']){
+   await context.addInitScript(ids=>{
+    for(const id of ids){
       localStorage.setItem('togo_whats_new_read_v1_'+id,'1');
     }
-   });
+   },noticeIds);
    const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
    await page.goto(`http://127.0.0.1:${server.address().port}/`);await page.waitForFunction(()=>window.cbtAppReady);
    const initialRank=await page.evaluate(()=>{
