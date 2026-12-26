@@ -1,4 +1,4 @@
-const APP_BUILD='20261226-home-updates';
+const APP_BUILD='20261226-split-counts';
 const CACHE_NAME='cbtpass-offline-v1';
 const APP_SHELL=[
   './',

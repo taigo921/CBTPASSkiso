@@ -25,7 +25,9 @@ const {collection,doc,getDoc,getDocs,setDoc,deleteDoc,updateDoc,query,orderBy,li
     const unknown=member('unknown','outsider@example.com');
     const blocked=member('blocked');
     const anon=env.unauthenticatedContext().firestore();
-    const index=db=>doc(db,'questionCommentIndex','all');
+    const index=(db,id='all')=>doc(db,'questionCommentIndex',id);
+    const extra=db=>index(db,'extra');
+    const extraId='AZA-1-1';
     const thread=(db,id='B3-001')=>collection(db,'questionComments',id,'comments');
     const comment=(db,n=1,id)=>doc(thread(db,id),String(n).padStart(20,'0'));
     const data=(patch={})=>({
@@ -58,16 +60,63 @@ const {collection,doc,getDoc,getDocs,setDoc,deleteDoc,updateDoc,query,orderBy,li
       await no(setDoc(comment(learner,2,id),data()));
       await ok(read(admin,id));
     }
-    await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),'materialAccess','learner'),{extra:true}));
-    await ok(read(learner,'AZA-1-1'));
-    await ok(setDoc(comment(learner,2,'AZA-1-1'),data()));
-    await ok(setDoc(index(learner),indexData({'B3-001':1,'AZA-1-1':1},'AZA-1-1')));
+    const permit=(uid,allowed)=>env.withSecurityRulesDisabled(ctx=>
+      setDoc(doc(ctx.firestore(),'materialAccess',uid),{extra:allowed}));
+    const extraData=count=>indexData({[extraId]:count},extraId);
+    await no(getDoc(extra(learner)));
+    await no(setDoc(extra(learner),extraData(1)));
+    await no(getDoc(index(admin,'other')));
+    await no(setDoc(index(admin,'other'),extraData(1)));
+    for(const db of [learner,admin]){
+      await no(setDoc(index(db),indexData({'B3-001':1,[extraId]:1},extraId)));
+    }
+    await permit('learner',true);
+    await env.withSecurityRulesDisabled(async ctx=>{
+      const db=ctx.firestore();
+      await setDoc(doc(db,'accessControl','learner'),{blocked:false,updatedAt:new Date()});
+      await setDoc(doc(db,'activity','learner'),{lastSeenAt:new Date()});
+    });
+    await ok(read(learner,extraId));
+    await ok(getDoc(extra(learner)));
+    await ok(getDoc(extra(admin)));
+    const extraPost=writeBatch(learner);
+    extraPost.set(comment(learner,2,extraId),data());
+    extraPost.set(extra(learner),extraData(1));
+    await ok(extraPost.commit());
+    await ok(setDoc(extra(admin),extraData(2)));
+    await ok(setDoc(extra(learner),extraData(1)));
+    for(const db of [learner,admin]){
+      await no(setDoc(extra(db),indexData({[extraId]:1,'B3-001':1})));
+      await no(setDoc(index(db),indexData({'B3-001':1,[extraId]:1},extraId)));
+    }
+    for(const invalid of [
+      extraData(3),extraData(1),
+      indexData({[extraId]:2,'AZA-1-2':1},extraId),
+      {...extraData(2),updatedAt:new Date(0)}
+    ])await no(setDoc(extra(learner),invalid));
+    await no(deleteDoc(extra(admin)));
+    await no(getDocs(collection(admin,'questionCommentIndex')));
+    await permit('learner',false);
+    await no(getDoc(extra(learner)));
+    await no(setDoc(extra(learner),extraData(2)));
+    await ok(getDoc(index(learner)));
+    for(const [uid,db] of [['blocked',blocked],['unverified',unverified],['unknown',unknown]]){
+      await permit(uid,true);
+      await no(getDoc(extra(db)));
+      await no(setDoc(extra(db),extraData(2)));
+    }
+    await no(getDoc(extra(anon)));
+    await no(setDoc(extra(anon),extraData(2)));
+    await permit('learner',true);
     await config(true);
     await no(read(learner));
-    await no(read(learner,'AZA-1-1'));
+    await no(read(learner,extraId));
     await no(getDoc(index(learner)));
+    await no(getDoc(extra(learner)));
+    await no(setDoc(extra(learner),extraData(2)));
     await no(setDoc(comment(learner,3),data()));
-    await ok(read(admin,'AZA-1-1'));
+    await ok(read(admin,extraId));
+    await ok(getDoc(extra(admin)));
     await config(false);
 
     for(const patch of [
@@ -80,27 +129,27 @@ const {collection,doc,getDoc,getDocs,setDoc,deleteDoc,updateDoc,query,orderBy,li
     await no(deleteDoc(comment(other)));
     await no(deleteDoc(comment(blocked)));
     for(const invalid of [
-      indexData({'B3-001':3,'AZA-1-1':1}),
-      indexData({'B3-001':1,'AZA-1-1':1}),
-      indexData({'B3-001':0,'AZA-1-1':2}),
-      indexData({'B3-001':2}),
-      {...indexData({'B3-001':2,'AZA-1-1':1}),extra:true},
-      {...indexData({'B3-001':2,'AZA-1-1':1}),updatedAt:new Date(0)}
+      indexData({'B3-001':3}),
+      indexData({'B3-001':1}),
+      indexData({'B3-001':0,'B3-002':1}),
+      indexData({'B3-002':1},'B3-002'),
+      {...indexData({'B3-001':2}),extra:true},
+      {...indexData({'B3-001':2}),updatedAt:new Date(0)}
     ])await no(setDoc(index(learner),invalid));
     const reply=writeBatch(learner);
     reply.set(comment(learner,3),data({replyTo:comment(learner).id}));
-    reply.set(index(learner),indexData({'B3-001':2,'AZA-1-1':1}));
+    reply.set(index(learner),indexData({'B3-001':2}));
     await ok(reply.commit());
     const remove=writeBatch(admin);
     remove.delete(comment(admin));
-    remove.set(index(admin),indexData({'B3-001':1,'AZA-1-1':1}));
+    remove.set(index(admin),indexData({'B3-001':1}));
     await ok(remove.commit());
     assert.equal((await ok(read(learner))).docs[0].data().replyTo,comment(learner).id);
     const ownRemoval=writeBatch(learner);
     ownRemoval.delete(comment(learner,3));
-    ownRemoval.set(index(learner),indexData({'B3-001':0,'AZA-1-1':1}));
+    ownRemoval.set(index(learner),indexData({'B3-001':0}));
     await ok(ownRemoval.commit());
-    await no(setDoc(index(learner),indexData({'B3-001':-1,'AZA-1-1':1})));
+    await no(setDoc(index(learner),indexData({'B3-001':-1})));
     console.log('PASS Firestore question comment permissions');
   }finally{await env.cleanup();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

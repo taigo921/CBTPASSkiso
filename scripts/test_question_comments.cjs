@@ -83,7 +83,7 @@ async function verifyUI(){
     }
   };
   const sessionStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)};
-  vm.runInNewContext(read('features/question-comments/question-comments.js'),{window,document,navigator:{onLine:true},sessionStorage});
+  vm.runInNewContext(read('features/question-comments/question-comments.js'),{window,document,navigator:{onLine:true},sessionStorage,canUseExtraMaterials:()=>false});
   const {mount,unmount}=window.questionComments;
   const container=new Element('root'),other=new Element('root');
   const toggle=()=>container.querySelectorAll('button')[0];
@@ -202,14 +202,16 @@ async function verifyGateway(){
   const helpers=html.slice(html.indexOf('  const questionCommentIndex='),html.indexOf('  window.cbtCloud = {'));
   const methods=html.slice(html.indexOf('    fetchQuestionCommentCounts:'),html.indexOf('    fetchLeaderboard:'));
   const records=new Map(),reads=[],commits=[];
-  const indexPath='questionCommentIndex/all';
+  const indexPath='questionCommentIndex/all',extraPath='questionCommentIndex/extra';
+  const extraId='AZA-1-1',extraThread='questionComments/'+extraId+'/comments';
+  let extraReadError=false;
   const threadPath='questionComments/B3-001/comments';
   const snapshot=key=>({id:key.split('/').at(-1),exists:records.has(key),data:()=>records.get(key)});
   const ref=key=>({
     collection:name=>ref(key+'/'+name),
     doc:(id='newComment')=>ref(key+'/'+id),
     key,id:key.split('/').at(-1),
-    get:async options=>{reads.push([key,options.source]);return snapshot(key);},
+    get:async options=>{reads.push([key,options.source]);if(key===extraPath&&extraReadError)throw Error('network');return snapshot(key);},
     orderBy:(field,direction)=>{
       assert.equal(field,'createdAt');assert.equal(direction,'desc');
       return {limit:number=>{
@@ -241,7 +243,7 @@ async function verifyGateway(){
   };
   const navigator={onLine:true};
   const env={window,navigator,db,auth:{currentUser:user},accessEpoch:0,schoolLocked:false,
-    schoolRestriction:()=>false,canUseExtraMaterials:()=>false,canManageUsers:()=>false,
+    schoolRestriction:()=>false,canUseExtraMaterials:()=>window.cbtUser.extraMaterials===true,canManageUsers:()=>false,
     isAllowedEmail:async()=>true,firebase:{firestore:{FieldValue:{serverTimestamp:()=>123}}}};
   vm.runInNewContext(helpers+'window.cbtCloud={'+methods+'};',env);
   const api=window.cbtCloud;
@@ -251,7 +253,7 @@ async function verifyGateway(){
   assert.equal(records.get(threadPath+'/newComment').text,'質問');
   assert.equal(records.get(threadPath+'/newComment').createdAt,123);
   assert.deepEqual(commits[0],[threadPath+'/newComment',indexPath]);
-  assert.equal((await api.fetchQuestionCommentCounts())['B3-001'],1);
+  assert.equal((await api.fetchQuestionCommentCounts('all'))['B3-001'],1);
   assert.equal((await api.fetchQuestionComments('B3-001'))[0].id,comment.id);
   assert.deepEqual(reads,[[indexPath,'server'],[threadPath,'server']]);
   await assert.rejects(api.addQuestionComment('B3-001',{kind:'thought',text:'返信',replyTo:'missing'}),{code:'reply-unavailable'});
@@ -273,6 +275,28 @@ async function verifyGateway(){
   assert.equal(latest.length,200);
   assert.deepEqual(Array.from(latest,item=>item.createdAt),Array.from({length:200},(_,i)=>i+1));
   await assert.rejects(api.fetchQuestionComments('AZA-1-1'),{code:'access'});
+  records.set(indexPath,{counts:{'B3-001':3},lastId:'B3-001'});
+  for(const access of [false,null]){
+    window.cbtUser.extraMaterials=access;
+    reads.length=0;
+    assert.deepEqual({...await api.fetchQuestionCommentCounts('all')},{'B3-001':3});
+    assert.deepEqual(reads,[[indexPath,'server']]);
+    await assert.rejects(api.fetchQuestionCommentCounts('extra'),{code:'access'});
+    assert.deepEqual(reads,[[indexPath,'server']]);
+  }
+  window.cbtUser.extraMaterials=true;
+  const posted=await api.addQuestionComment(extraId,{kind:'question',text:'追加の質問',replyTo:''});
+  assert.deepEqual(commits.at(-1),[extraThread+'/newComment',extraPath]);
+  assert.equal(posted.count,1);
+  reads.length=0;
+  assert.deepEqual({...await api.fetchQuestionCommentCounts('all')},{'B3-001':3});
+  assert.deepEqual({...await api.fetchQuestionCommentCounts('extra')},{[extraId]:1});
+  assert.deepEqual(reads,[[indexPath,'server'],[extraPath,'server']]);
+  extraReadError=true;
+  await assert.rejects(api.fetchQuestionCommentCounts('extra'),/network/);
+  assert.deepEqual({...await api.fetchQuestionCommentCounts('all')},{'B3-001':3});
+  assert.equal(await api.deleteQuestionComment(extraId,posted.comment.id),0);
+  assert.deepEqual(commits.at(-1),[extraThread+'/newComment',extraPath]);
   user.emailVerified=false;
   await assert.rejects(api.fetchQuestionComments('B3-001'),{code:'email-unverified'});
   user.emailVerified=true;

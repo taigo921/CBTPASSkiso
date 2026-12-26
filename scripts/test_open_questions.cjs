@@ -32,7 +32,7 @@ class Element{
 }
 function fixture(){
   const host=new Element('root'),listeners=new Map(),storage=new Map(),drafts=new Map();
-  const requests=[],solved=[],indexReads=[];
+  const requests=[],solved=[],indexReads=[],indexScopes=[];
   const navigator={onLine:true};
   const document={createElement(tag){
     const element=new Element(tag);
@@ -50,10 +50,14 @@ function fixture(){
     },
     confirm:()=>true,
     cbtCloud:{
-      async fetchQuestionCommentCounts(){
-        indexReads.push(window.cbtUser.uid);
-        if(config.indexError)throw config.indexError;
-        return {...config.counts};
+      async fetchQuestionCommentCounts(scope){
+        indexScopes.push(scope);
+        if(scope==='all')indexReads.push(window.cbtUser.uid);
+        if(config.indexError||(scope==='extra'&&config.extraError))throw Error('index unavailable');
+        const pending=scope==='extra'?config.extraPending:config.allPending;
+        if(pending)await pending;
+        return Object.fromEntries(Object.entries(config.counts).filter(([id])=>
+          /^[A-E][0-9](?:-[0-9]+)+$/.test(id)===(scope==='all')));
       },
       async fetchQuestionComments(id){
         requests.push(id);
@@ -97,7 +101,7 @@ function fixture(){
     window.cbtUser=user;
     for(const listener of listeners.get('question-comments-auth-reset'))listener();
   };
-  return {window,home,host,document,requests,draw,cache,config,navigator,indexReads,find,toggle,switchUser,drafts,solved,storage,
+  return {window,home,host,document,requests,draw,cache,config,navigator,indexReads,indexScopes,find,toggle,switchUser,drafts,solved,storage,
     expire:()=>{now+=10*60*1000+1;},advance:ms=>{now+=ms;},peak:()=>peak};
 }
 
@@ -191,6 +195,107 @@ async function verifyCache(){
   draw();
   await settleBatch();
   assert.ok(requests.slice(27).includes(failed),'stale checks expire and failures can be retried');
+}
+
+async function verifySplitIndex(){
+  const app=fixture();
+  const {window,config,draw,home,host,indexScopes,requests}=app;
+  const standard='B3-001',extra='AZA-1-1';
+  const panel=new Element('root');
+  const countLabel=()=>panel.querySelectorAll('button')[0]?.children[0].textContent;
+  const heading=()=>app.toggle().children[0].textContent;
+  config.counts={[standard]:1,[extra]:1};
+  let finishAll;
+  config.allPending=new Promise(resolve=>{finishAll=resolve;});
+  window.cbtUser.extraMaterials=null;
+  draw();
+  window.questionComments.mount(panel,standard);
+  assert.deepEqual(indexScopes,['all']);
+  window.cbtUser.extraMaterials=false;
+  home.updateAccess();
+  finishAll();
+  await settleBatch();
+  assert.deepEqual(indexScopes,['all']);
+  assert.deepEqual(requests,[standard]);
+  assert.match(heading(),/1件/);
+  assert.match(countLabel(),/1件/);
+  app.toggle().onclick();
+  assert.ok(!host.querySelectorAll('strong').some(node=>node.textContent===extra));
+
+  function setAccess(allowed){
+    window.cbtUser.extraMaterials=allowed;
+    window.questionComments.updateAccess();
+    home.updateAccess();
+  }
+  config.extraError=true;
+  setAccess(true);
+  await settleBatch();
+  assert.deepEqual(indexScopes,['all','extra']);
+  assert.match(heading(),/1件/);
+  assert.match(countLabel(),/1件/);
+  assert.deepEqual(requests,[standard]);
+  setAccess(false);
+  config.extraError=false;
+  let finishExtra;
+  config.extraPending=new Promise(resolve=>{finishExtra=resolve;});
+  setAccess(true);
+  setAccess(false);
+  finishExtra();
+  await settleBatch();
+  assert.match(heading(),/1件/);
+  assert.deepEqual(requests,[standard]);
+
+  setAccess(true);
+  await settleBatch();
+  assert.deepEqual(indexScopes,['all','extra','extra','extra']);
+  assert.match(heading(),/2件/);
+  const extraPanel=new Element('root');
+  window.questionComments.mount(extraPanel,extra,{open:true});
+  await settleBatch();
+  assert.match(extraPanel.querySelectorAll('button')[0].children[0].textContent,/1件/);
+  assert.equal(extraPanel.querySelectorAll('article').length,1);
+  setAccess(false);
+  assert.equal(extraPanel.children.length,0);
+  assert.match(heading(),/1件/);
+  assert.deepEqual({...(await window.questionComments.fetchCounts()).counts},{[standard]:1});
+}
+
+async function verifyExtraIndexFailureKeepsQuestions(){
+  const app=fixture();
+  const {window,config,draw,home,cache}=app;
+  const standard='B3-001',extra='AZA-1-1';
+  const standardPanel=new Element('root'),extraPanel=new Element('root');
+  const label=panel=>panel.querySelectorAll('button')[0].children[0].textContent;
+  window.cbtUser.extraMaterials=true;
+  config.counts={[standard]:1,[extra]:1};
+  draw();
+  window.questionComments.mount(standardPanel,standard);
+  window.questionComments.mount(extraPanel,extra);
+  await settleBatch();
+  const saved=cache()[extra];
+  assert.equal(saved.count,1);
+  assert.match(label(extraPanel),/1件/);
+
+  home.leave();
+  app.expire();
+  config.extraError=true;
+  config.counts[standard]=2;
+  config.rows[standard]=[question('first'),question('second')];
+  draw();
+  await settleBatch();
+  assert.deepEqual(cache()[extra],saved);
+  assert.deepEqual(cache()[standard].open.map(item=>item.id),['first','second']);
+  assert.match(label(standardPanel),/2件/);
+  assert.doesNotMatch(label(extraPanel),/件/);
+
+  home.leave();
+  app.expire();
+  config.extraError=false;
+  delete config.counts[extra];
+  draw();
+  await settleBatch();
+  assert.equal(cache()[extra],undefined);
+  assert.match(label(extraPanel),/0件/);
 }
 
 async function verifyUnconfirmedExtraAccess(){
@@ -576,6 +681,8 @@ function verifyWiring(){
   verifyWiring();
   verifyRegularAnswerEvidence();
   await verifyCache();
+  await verifySplitIndex();
+  await verifyExtraIndexFailureKeepsQuestions();
   await verifyUnconfirmedExtraAccess();
   await verifyAccessAndDelayedResponse();
   await verifyCommentsAndSpoilers();

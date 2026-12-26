@@ -90,6 +90,8 @@
           changed=true;
         }
         if(changed)save(account);
+        if(visit)for(const id of visit.attempted)if(!standard(id))visit.attempted.delete(id);
+        if(view)for(const key of view.revealed)if(!standard(JSON.parse(key)[0]))view.revealed.delete(key);
       }
       if(extra!==true){
         if(view?.inline&&!standard(view.inline.id))closeInline();
@@ -259,11 +261,12 @@
     const current=()=>visit===page&&account===state&&state.uid===window.cbtUser?.uid&&state.revision===revision;
     state.running=page.running=true;
     try{
-      const counts=await window.questionComments.fetchCounts();
+      const result=await window.questionComments.fetchCounts();
       if(!current()||!available())return;
-      if(!counts){page.remaining=false;return;}
+      if(!result){page.remaining=false;return;}
+      const {counts,extraLoaded}=result;
       let removed=false;
-      for(const id of state.cache.keys())if(allows(id)&&!(counts[id]>0)){
+      for(const id of state.cache.keys())if(allows(id)&&(standard(id)||extraLoaded)&&!(counts[id]>0)){
         state.cache.delete(id);
         removed=true;
       }

@@ -275,7 +275,7 @@ service cloud.firestore {
     function extraCommentId(id) {
       return id.matches('^(ANS[1-4]-[A-E](-[0-9]+)+|ANS5-(XR|PA)-[0-9]{3}|DICT2-([A-D][0-9]{3}|E[0-9]{4})|DICT3-M[12]-[0-9]{3}(-[0-9]+)?|DENTAL-MATERIALS-[0-9]{3}|AZA-[1-6]-[0-9]{1,2}|AZB[1-6]-[0-9]{3})$');
     }
-    // Reuse one access check per operation, including for the shared count index.
+    // Check access to the comment thread for this question.
     function canReadQuestionComments(id) {
       return standardCommentId(id) ? (isAdmin() || approvedMember())
         : extraCommentId(id) && canReadPrivateBank();
@@ -308,13 +308,19 @@ service cloud.firestore {
       let after = d.counts[id];
       return d.keys().hasOnly(['counts','lastId','updatedAt'])
         && d.updatedAt == request.time
-        && (standardCommentId(id) || extraCommentId(id))
         && d.counts is map && d.counts.diff(previous).affectedKeys().hasOnly([id])
         && after is int && after >= 0 && (after == before + 1 || after == before - 1);
     }
     match /questionCommentIndex/all {
       allow get: if isAdmin() || approvedMember();
-      allow create, update: if validQuestionCommentIndex() && canReadQuestionComments(request.resource.data.lastId);
+      allow create, update: if standardCommentId(request.resource.data.lastId)
+        && validQuestionCommentIndex() && (isAdmin() || approvedMember());
+      allow list, delete: if false;
+    }
+    match /questionCommentIndex/extra {
+      allow get: if canReadPrivateBank();
+      allow create, update: if extraCommentId(request.resource.data.lastId)
+        && validQuestionCommentIndex() && canReadPrivateBank();
       allow list, delete: if false;
     }
     match /leaderboard/{uid} {

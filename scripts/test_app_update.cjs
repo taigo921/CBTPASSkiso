@@ -33,7 +33,7 @@ async function verifyOneTimeDataPurge(){
  const saved={downloaded:true};
  entries.set(dataUrl,saved);
  const firstInstallDeleteCount=deleted.length;
- await install(source.replace("APP_BUILD='20261226-home-updates'","APP_BUILD='next-build'"));
+ await install(source.replace("APP_BUILD='20261226-split-counts'","APP_BUILD='next-build'"));
  assert.equal(deleted.length,firstInstallDeleteCount,'a later build skips the completed purge');
  assert.equal(entries.get(dataUrl),saved,'a later install preserves downloaded question data');
 }
@@ -42,7 +42,7 @@ async function verifyOneTimeDataPurge(){
  await verifyOneTimeDataPurge();
  await vm.runInContext('warmCache([...APP_SHELL,...FIREBASE_SDKS])',ctx);
  const build=html.match(/const SERVICE_WORKER_BUILD='([^']+)'/)?.[1];
- assert.equal(build,'20261226-home-updates');
+ assert.equal(build,'20261226-split-counts');
  assert.equal(vm.runInContext('APP_BUILD',ctx),build);
  const pageUrl=new URL('https://app.test/toGO/index.html');
  const shellUrls=new Set(vm.runInContext('APP_SHELL',ctx).map(path=>new URL(path,pageUrl).href));

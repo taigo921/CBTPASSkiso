@@ -1,7 +1,9 @@
 (()=>{
   const mounted=new Map();
   const countTtl=10*60*1000;
-  let counts=null,countRequest=null,countExpires=0,owner;
+  const standard=id=>/^[A-E][0-9](?:-[0-9]+)+$/.test(id);
+  const countCache=()=>({counts:null,request:null,expires:0});
+  let all,extra,owner;
   let generation=0;
   let changedCounts=new Map(), mutations=new Set(), reads=new Map();
 
@@ -26,9 +28,8 @@
   function reset(){
     for(const container of mounted.keys())unmount(container);
     owner=window.cbtUser?.uid;
-    counts=null;
-    countRequest=null;
-    countExpires=0;
+    all=countCache();
+    extra=canUseExtraMaterials()?countCache():null;
     generation++;
     changedCounts=new Map();
     mutations=new Set();
@@ -36,40 +37,80 @@
   }
   window.addEventListener('question-comments-auth-reset',reset);
 
+  function syncAccess(){
+    if(!all||owner!==window.cbtUser?.uid)reset();
+    if(canUseExtraMaterials()){
+      extra??=countCache();
+    }else if(extra){
+      extra.counts=null;
+      extra=null;
+      for(const [container,state] of mounted)if(!standard(state.id)){
+        state.rows=[];
+        state.list.replaceChildren();
+        unmount(container);
+      }
+      for(const id of changedCounts.keys())if(!standard(id))changedCounts.delete(id);
+      for(const id of reads.keys())if(!standard(id))reads.delete(id);
+      for(const id of mutations)if(!standard(id))mutations.delete(id);
+    }
+  }
+  function updateAccess(){
+    const previous=extra;
+    syncAccess();
+    if(extra&&extra!==previous&&mounted.size)void fetchCounts();
+  }
   function active(state){
-    return mounted.get(state.container)===state&&state.container.isConnected&&state.uid===window.cbtUser?.uid;
+    return mounted.get(state.container)===state&&state.container.isConnected&&state.uid===window.cbtUser?.uid&&
+      (standard(state.id)||canUseExtraMaterials());
   }
   function paintCount(state){
     const change=changedCounts.get(state.id);
-    const count=change?.expires>Date.now()?change.count:(counts&&Date.now()<countExpires?(counts[state.id]??0):null);
+    const cache=standard(state.id)?all:extra;
+    const extraFailed=!standard(state.id)&&cache?.counts===null&&Date.now()<cache.expires;
+    const count=extraFailed?null:change?.expires>Date.now()?change.count:
+      (cache?.counts&&Date.now()<cache.expires?(cache.counts[state.id]??0):null);
     state.toggleLabel.textContent='💬 みんなのコメント'+(count===null?'':`（${count}件）`);
   }
+  function extraCountsAvailable(){
+    return !!extra?.counts&&Date.now()<extra.expires&&canUseExtraMaterials();
+  }
   function currentCounts(){
-    if(!counts||Date.now()>=countExpires)return null;
-    const result={...counts};
-    for(const [id,change] of changedCounts)if(change.expires>Date.now())result[id]=change.count;
+    if(!all.counts||Date.now()>=all.expires)return null;
+    const includeExtra=extraCountsAvailable();
+    const result={...all.counts,...(includeExtra?extra.counts:null)};
+    for(const [id,change] of changedCounts){
+      if(change.expires>Date.now()&&(standard(id)||includeExtra))result[id]=change.count;
+    }
     return result;
   }
-  function fetchCounts(){
-    const uid=window.cbtUser?.uid;
-    if(owner!==uid)reset();
-    if(!uid||!window.cbtCloud?.fetchQuestionCommentCounts)return Promise.resolve(null);
-    if(Date.now()<countExpires)return Promise.resolve(currentCounts());
-    if(countRequest)return countRequest;
-    const previousChanges=new Map(changedCounts);
-    const request=window.cbtCloud.fetchQuestionCommentCounts().then(result=>{
-      if(countRequest!==request||owner!==window.cbtUser?.uid)return null;
+  function fetchIndex(scope,cache){
+    if(Date.now()<cache.expires)return;
+    if(cache.request)return cache.request;
+    const isStandard=scope==='all';
+    const current=()=>cache===(isStandard?all:extra)&&(isStandard||canUseExtraMaterials())&&owner===window.cbtUser?.uid;
+    const previousChanges=[...changedCounts].filter(([id])=>standard(id)===isStandard);
+    cache.request=window.cbtCloud.fetchQuestionCommentCounts(scope).then(result=>{
+      if(!current())return;
       for(const [id,change] of previousChanges)if(changedCounts.get(id)===change)changedCounts.delete(id);
-      counts=result;
-      countExpires=Date.now()+countTtl;
-      for(const state of mounted.values())if(active(state))paintCount(state);
-      return currentCounts();
+      cache.counts=result;
     }).catch(()=>{
-      if(countRequest===request){counts=null;countExpires=Date.now()+countTtl;}
-      return null;
-    }).finally(()=>{if(countRequest===request)countRequest=null;});
-    countRequest=request;
-    return request;
+      if(current())cache.counts=null;
+    }).finally(()=>{
+      cache.request=null;
+      if(!current())return;
+      cache.expires=Date.now()+countTtl;
+      for(const state of mounted.values())if(active(state)&&standard(state.id)===isStandard)paintCount(state);
+    });
+    return cache.request;
+  }
+  async function fetchCounts(){
+    syncAccess();
+    if(!owner||!window.cbtCloud?.fetchQuestionCommentCounts)return null;
+    const standardCache=all;
+    await Promise.all([fetchIndex('all',all),extra&&fetchIndex('extra',extra)]);
+    if(standardCache!==all||owner!==window.cbtUser?.uid)return null;
+    const counts=currentCounts();
+    return counts?{counts,extraLoaded:extraCountsAvailable()}:null;
   }
   function openQuestions(rows){
     const replied=new Set(rows.map(row=>row.replyTo));
@@ -105,10 +146,15 @@
     return window.cbtCloud;
   }
   function fetchThread(id){
-    if(owner!==window.cbtUser?.uid)reset();
+    syncAccess();
+    const extraAccess=extra,isStandard=standard(id);
+    if(!isStandard&&!extraAccess)return Promise.reject({code:'access'});
     if(reads.has(id))return reads.get(id);
     const pending=reads;
-    const request=cloud().fetchQuestionComments(id).finally(()=>{
+    const request=cloud().fetchQuestionComments(id).then(rows=>{
+      if(pending!==reads||(!isStandard&&(extraAccess!==extra||!canUseExtraMaterials())))throw {code:'access'};
+      return rows;
+    }).finally(()=>{
       if(pending.get(id)===request)pending.delete(id);
     });
     pending.set(id,request);
@@ -217,14 +263,16 @@
   async function run(state,operation,apply,committed){
     if(!active(state)||state.busy||(committed&&mutations.has(state.id)))return;
     const revision=generation;
-    const pending=mutations;
+    const pending=mutations,extraAccess=extra;
+    const current=()=>revision===generation&&state.uid===window.cbtUser?.uid&&
+      (standard(state.id)||(extraAccess===extra&&canUseExtraMaterials()));
     if(committed)pending.add(state.id);
     state.busy=true;
     state.status.textContent='通信中…';
     paintForm(state);
     try{
       const result=await operation(cloud());
-      if(revision===generation&&state.uid===window.cbtUser?.uid)committed?.(result);
+      if(current())committed?.(result);
       if(!active(state))return;
       apply(result);
       state.status.textContent='';
@@ -239,12 +287,12 @@
         state.list.replaceChildren();
       }
     }finally{
-      if(committed)pending.delete(state.id);
+      if(committed&&current())pending.delete(state.id);
       if(active(state)){
         state.busy=false;
         paintForm(state);
       }
-      if(committed&&revision===generation)for(const view of mounted.values())if(view.id===state.id&&active(view))paintForm(view);
+      if(committed&&current())for(const view of mounted.values())if(view.id===state.id&&active(view))paintForm(view);
     }
   }
   function load(state){
@@ -264,7 +312,8 @@
   function mount(container,id,{shuffled=false,open=false,replyTo='',onClose}={}){
     if(!container)return;
     const uid=window.cbtUser?.uid;
-    if(owner!==uid)reset();
+    syncAccess();
+    if(!standard(id)&&!extra){unmount(container);return;}
     const existing=mounted.get(container);
     if(existing?.id===id)return;
     unmount(container);
@@ -348,5 +397,5 @@
     if(open)toggle.onclick();
   }
 
-  window.questionComments={mount,unmount,fetchCounts,fetchThread,openQuestions,commentTime};
+  window.questionComments={mount,unmount,fetchCounts,fetchThread,openQuestions,commentTime,updateAccess};
 })();

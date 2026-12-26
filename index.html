@@ -27,9 +27,9 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261226-home-updates">
-<link rel="stylesheet" href="features/text-question/text-question.css?v=20261226-home-updates">
-<link rel="stylesheet" href="features/question-comments/question-comments.css?v=20261226-home-updates">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261226-split-counts">
+<link rel="stylesheet" href="features/text-question/text-question.css?v=20261226-split-counts">
+<link rel="stylesheet" href="features/question-comments/question-comments.css?v=20261226-split-counts">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -2238,16 +2238,16 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20261226-home-updates"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20261226-home-updates"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20261226-home-updates"></script>
-<script src="mock-assets/azabu-2026/text.js?v=20261226-home-updates"></script>
-<script src="features/text-question/text-question.js?v=20261226-home-updates"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20261226-home-updates"></script>
-<script src="features/private-mock/private-mock.js?v=20261226-home-updates"></script>
-<script src="features/question-comments/question-comments.js?v=20261226-home-updates"></script>
-<script src="features/question-comments/open-questions.js?v=20261226-home-updates"></script>
-<script src="features/whats-new/whats-new.js?v=20261226-home-updates"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20261226-split-counts"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20261226-split-counts"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20261226-split-counts"></script>
+<script src="mock-assets/azabu-2026/text.js?v=20261226-split-counts"></script>
+<script src="features/text-question/text-question.js?v=20261226-split-counts"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20261226-split-counts"></script>
+<script src="features/private-mock/private-mock.js?v=20261226-split-counts"></script>
+<script src="features/question-comments/question-comments.js?v=20261226-split-counts"></script>
+<script src="features/question-comments/open-questions.js?v=20261226-split-counts"></script>
+<script src="features/whats-new/whats-new.js?v=20261226-split-counts"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2776,7 +2776,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261226-home-updates';
+const SERVICE_WORKER_BUILD='20261226-split-counts';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -2905,6 +2905,7 @@ function canUseExtraMaterials(user=window.cbtUser){
   return !!(isAccessOwner(user)||user?.extraMaterials===true);
 }
 function updateExtraMaterialsAccess(returnHome=true){
+  window.questionComments?.updateAccess();
   window.openQuestions?.updateAccess();
   window.whatsNew?.render();
   const allowed=canUseExtraMaterials();
@@ -7433,7 +7434,8 @@ initXmasThemeRuntime();
   function privateMockInteger(n){return {integerValue:String(n)};}
 
   // メインアプリから使うクラウドAPI
-  const questionCommentIndex=()=>db.collection('questionCommentIndex').doc('all');
+  const questionCommentIndex=scope=>db.collection('questionCommentIndex').doc(scope);
+  const standardQuestionCommentId=id=>/^[A-E][0-9](?:-[0-9]+)+$/.test(id);
   const questionCommentRef=id=>db.collection('questionComments').doc(id).collection('comments');
   function questionCommentError(code){return Object.assign(Error(code),{code});}
   function checkQuestionCommentUser(user,epoch,id){
@@ -7441,7 +7443,7 @@ initXmasThemeRuntime();
     if(!user||epoch!==accessEpoch||auth.currentUser?.uid!==user.uid||window.cbtUser?.uid!==user.uid||!window.cbtUser.allowed)throw questionCommentError('access');
     if(!user.emailVerified)throw questionCommentError('email-unverified');
     if(schoolRestriction(user))throw questionCommentError('school');
-    if(schoolLocked||(id&&!/^[A-E][0-9](?:-[0-9]+)+$/.test(id)&&!canUseExtraMaterials()))throw questionCommentError('access');
+    if(schoolLocked||(id&&!standardQuestionCommentId(id)&&!canUseExtraMaterials()))throw questionCommentError('access');
   }
   async function questionCommentAccess(id){
     const user=auth.currentUser,epoch=accessEpoch;
@@ -7458,7 +7460,7 @@ initXmasThemeRuntime();
     const updatedAt=firebase.firestore.FieldValue.serverTimestamp();
     return db.runTransaction(async transaction=>{
       check();
-      const index=questionCommentIndex();
+      const index=questionCommentIndex(standardQuestionCommentId(id)?'all':'extra');
       const snap=await transaction.get(index);
       const counts={...(snap.data()?.counts||{})};
       const delta=await change(transaction);
@@ -7703,10 +7705,13 @@ initXmasThemeRuntime();
       if(!canManageUsers(user)||typeof uid!=='string'||!uid||uid.includes('/')||typeof allowed!=='boolean'||uid===user.uid)throw Error('この操作はできません');
       await db.collection('materialAccess').doc(uid).set({extra:allowed,updatedBy:user.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
     },
-    fetchQuestionCommentCounts: async function(){
+    fetchQuestionCommentCounts: async function(scope){
       const {check}=await questionCommentAccess();
-      const snap=await questionCommentIndex().get({source:'server'});
+      const allowed=()=>scope==='all'||(scope==='extra'&&canUseExtraMaterials());
+      if(!allowed())throw questionCommentError('access');
+      const snap=await questionCommentIndex(scope).get({source:'server'});
       check();
+      if(!allowed())throw questionCommentError('access');
       return snap.data()?.counts||{};
     },
     fetchQuestionComments: async function(id){
