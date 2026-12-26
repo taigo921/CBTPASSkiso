@@ -5,6 +5,7 @@
   const countCache=()=>({counts:null,request:null,expires:0});
   let all,extra,owner;
   let generation=0;
+  let avatarFailures=new WeakMap();
   let changedCounts=new Map(), mutations=new Set(), reads=new Map(), threads=new Map();
 
   function node(tag,text,className){
@@ -31,6 +32,7 @@
     all=countCache();
     extra=canUseExtraMaterials()?countCache():null;
     generation++;
+    avatarFailures=new WeakMap();
     changedCounts=new Map();
     mutations=new Set();
     reads=new Map();
@@ -271,8 +273,28 @@
     return (year===new Date().getFullYear()?'':`${year}/`)+
       `${date.getMonth()+1}/${date.getDate()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
   }
-  function renderRows(list,rows,{kind='',actions}={}){
+  function setAvatar(avatar,initial,value){
+    const src=value?safeAvatar(value):'';
+    if(!src){
+      avatar.replaceChildren(initial);
+      return;
+    }
+    const image=node('img');
+    image.alt='';
+    image.onerror=()=>{if(image.parentNode===avatar)avatar.replaceChildren(initial);};
+    image.src=src;
+    avatar.replaceChildren(image);
+  }
+  function updateOwnAvatar(){
+    for(const avatar of document.querySelectorAll('.qc-avatar[data-own-initial]')){
+      setAvatar(avatar,node('span',avatar.getAttribute('data-own-initial')),window.cbtUser?.avatar);
+    }
+  }
+  function renderRows(list,rows,{kind='',actions,failedAvatars}={}){
     list.replaceChildren();
+    const owner=window.cbtUser,revision=generation;
+    let failed=failedAvatars??avatarFailures.get(list);
+    if(!failed)avatarFailures.set(list,failed=new Set());
     const unanswered=new Set(openQuestions(rows).map(row=>row.id));
     const parents=new Set(rows.filter(row=>!row.replyTo).map(row=>row.id));
     const replies=new Map();
@@ -284,7 +306,17 @@
     function render(row){
       const article=node('article',undefined,row.replyTo?'qc-reply':'');
       const meta=node('div',undefined,'qc-meta');
-      const avatar=node('span',Array.from(row.username)[0],'qc-avatar');
+      const initial=node('span',Array.from(row.username)[0]??'');
+      const avatar=node('span',undefined,'qc-avatar');
+      avatar.append(initial);
+      if(owner&&row.uid===owner.uid){
+        avatar.setAttribute('data-own-initial',initial.textContent);
+        if(owner.avatar)setAvatar(avatar,initial,owner.avatar);
+      }else if(owner){
+        window.cbtCloud?.fetchQuestionCommentAvatar?.(row.uid,{cachedOnly:failed.has(row.uid)}).then(value=>{
+          if(value&&revision===generation&&owner===window.cbtUser&&avatar.isConnected)setAvatar(avatar,initial,value);
+        },()=>failed.add(row.uid));
+      }
       avatar.setAttribute('aria-hidden','true');
       meta.append(avatar,node('strong',row.username),node('span',row.kind==='question'?'❓質問':'💡考え','qc-badge'));
       const date=row.createdAt?.toDate?.()??row.createdAt;
@@ -346,7 +378,7 @@
       if(!committed&&blocked)throw {code:blocked};
       apply(result);
       state.status.textContent='';
-      paintRows(state,state.rows);
+      if(!state.panel.hidden)paintRows(state,state.rows);
     }catch(error){
       if(!active(state))return;
       state.status.textContent=errorText(error);
@@ -400,6 +432,7 @@
       panel.hidden=!panel.hidden;
       toggle.setAttribute('aria-expanded',String(!panel.hidden));
       if(!panel.hidden){
+        avatarFailures.delete(state.list);
         paintCount(state);
         fetchCounts();
         void load(state);
@@ -472,5 +505,5 @@
     if(open)toggle.onclick();
   }
 
-  window.questionComments={mount,unmount,fetchCounts,fetchThread,cachedThread,renderRows,openQuestions,commentTime,updateAccess,unavailable,refreshAvailability};
+  window.questionComments={mount,unmount,fetchCounts,fetchThread,cachedThread,renderRows,updateOwnAvatar,openQuestions,commentTime,updateAccess,unavailable,refreshAvailability};
 })();

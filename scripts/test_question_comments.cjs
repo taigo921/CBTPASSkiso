@@ -55,14 +55,25 @@ class Element{
   setAttribute(key,value){this.attributes[key]=value;}
   addEventListener(type,listener){this.listeners[type]=listener;}
   querySelectorAll(tag){return this.children.flatMap(child=>[...(child.tag===tag?[child]:[]),...child.querySelectorAll(tag)]);}
+  get parentNode(){return this.parent;}
+  getAttribute(key){return this.attributes[key];}
   focus(){this.focused=true;}
 }
 
+const html=read('index.html');
+const safeAvatarSource=html.slice(html.indexOf('function safeAvatar('),html.indexOf('function fileAsDataUrl('));
+const photo='data:image/png;base64,AAAA';
+const newPhoto='data:image/webp;base64,BBBB';
+const invalidAvatars=['javascript:alert(1)','https://example.com/avatar.png','data:image/svg+xml;base64,AAAA',photo+'A'.repeat(120000)];
+
 async function verifyUI(){
-  const document={createElement:tag=>new Element(tag),getElementById:()=>null};
+  const roots=[];
+  const document={createElement:tag=>new Element(tag),getElementById:()=>null,
+    querySelectorAll:()=>roots.flatMap(root=>root.querySelectorAll('span')).filter(node=>node.getAttribute('data-own-initial'))};
   const listeners={},storage=new Map();
   const tick=()=>new Promise(resolve=>setImmediate(resolve));
   const deferred=()=>{let resolve;const promise=new Promise(done=>{resolve=done;});return {promise,resolve};};
+  let avatarReads=[],avatarResponses=new Map();
   let rows,requests=0,countRequests=0,writes=0,pendingPost,deleteArgs;
   const payload='<img src=x onerror=alert(1)>';
   const parent={id:'rootComment',uid:'one',username:payload,kind:'question',text:payload+'\n改行',replyTo:'',createdAt:new Date(new Date().getFullYear(),11,26,15,4,59)};
@@ -70,6 +81,11 @@ async function verifyUI(){
     cbtUser:{uid:'one',allowed:true,emailVerified:true},confirm:()=>true,
     addEventListener:(event,fn)=>{listeners[event]=fn;},
     cbtCloud:{
+      fetchQuestionCommentAvatar:async(uid,{cachedOnly})=>{
+        if(cachedOnly)return '';
+        avatarReads.push(uid);
+        return avatarResponses.get(uid);
+      },
       fetchQuestionCommentCounts:async()=>{countRequests++;return {'B3-001':1};},
       fetchQuestionComments:async()=>{requests++;return rows;},
       addQuestionComment:async(id,draft)=>{
@@ -83,9 +99,10 @@ async function verifyUI(){
     }
   };
   const sessionStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)};
-  vm.runInNewContext(read('features/question-comments/question-comments.js'),{window,document,navigator:{onLine:true},sessionStorage,canUseExtraMaterials:()=>false,schoolRestriction:()=>false});
+  vm.runInNewContext(safeAvatarSource+read('features/question-comments/question-comments.js'),{window,document,navigator:{onLine:true},sessionStorage,canUseExtraMaterials:()=>false,schoolRestriction:()=>false});
   const {mount,unmount}=window.questionComments;
   const container=new Element('root'),other=new Element('root');
+  roots.push(container,other);
   const toggle=()=>container.querySelectorAll('button')[0];
   const findButton=label=>container.querySelectorAll('button').find(button=>button.textContent===label);
   const input=()=>container.querySelectorAll('textarea')[0];
@@ -104,6 +121,8 @@ async function verifyUI(){
   await tick();
   assert.equal(container.querySelectorAll('article').length,0,'late response is discarded after navigation');
 
+  const avatarPending=deferred();
+  avatarResponses.set('author',avatarPending.promise);
   rows=[parent];
   mount(container,'B3-001',{shuffled:true});
   toggle().onclick();
@@ -123,6 +142,30 @@ async function verifyUI(){
   assert.ok(stopped);
   assert.equal(writes,0);
   const focused=input();
+  const listWithForm=container.querySelectorAll('article')[0].parent.parent;
+  window.questionComments.renderRows(listWithForm,[parent,{...parent,id:'other',uid:'author',username:'写真',replyTo:parent.id}]);
+  const articles=container.querySelectorAll('article');
+  assert.equal(articles[1].children[0].children[0].children[0].textContent,'写');
+  assert.deepEqual(avatarReads,['author']);
+  avatarPending.resolve(photo);
+  await tick();
+  const image=container.querySelectorAll('img')[0];
+  assert.equal(image.src,photo);
+  assert.equal(image.alt,'');
+  assert.equal(image.parent.attributes['aria-hidden'],'true');
+  assert.equal(container.querySelectorAll('article')[1],articles[1]);
+  assert.equal(input(),focused);
+  assert.equal(input().focused,true);
+  assert.equal(input().value,'  下書き  ');
+  image.onerror();
+  assert.equal(articles[1].children[0].children[0].children[0].textContent,'写');
+  window.cbtUser.avatar=newPhoto;
+  window.questionComments.updateOwnAvatar();
+  assert.equal(container.querySelectorAll('img')[0].src,newPhoto);
+  assert.equal(input(),focused);
+  window.cbtUser.avatar='';
+  window.questionComments.updateOwnAvatar();
+  assert.equal(articles[0].children[0].children[0].children[0].textContent,'<');
   mount(container,'B3-001',{shuffled:true});
   assert.equal(input(),focused);
   assert.equal(toggle().attributes['aria-expanded'],'true');
@@ -183,6 +226,42 @@ async function verifyUI(){
   mount(container,'B3-001');
   assert.equal(input().value,'');
   assert.equal(countRequests,4);
+  const list=new Element('root');
+  const renderRows=window.questionComments.renderRows;
+  const invalidRows=invalidAvatars.map((value,i)=>{
+    avatarResponses.set('invalid'+i,value);
+    return {...parent,id:'invalid'+i,uid:'invalid'+i,username:'頭文字'};
+  });
+  renderRows(list,invalidRows);
+  await tick();
+  assert.equal(list.querySelectorAll('img').length,0);
+  assert.equal(list.querySelectorAll('span').filter(node=>node.textContent==='頭').length,invalidRows.length);
+  const failed=deferred();
+  avatarResponses.set('fail',failed.promise);
+  const failures=new Set(), failRow={...parent,uid:'fail'};
+  renderRows(list,[failRow],{failedAvatars:failures});
+  avatarResponses.set('fail',photo);
+  // Use a rejected result without leaving an unhandled promise.
+  failed.resolve(Promise.reject(Error('network')));
+  await tick();
+  assert.equal(list.querySelectorAll('img').length,0);
+  renderRows(list,[failRow],{failedAvatars:failures});
+  await tick();
+  assert.equal(avatarReads.filter(uid=>uid==='fail').length,1);
+  renderRows(list,[failRow],{failedAvatars:new Set()});
+  await tick();
+  assert.equal(avatarReads.filter(uid=>uid==='fail').length,2);
+  assert.equal(list.querySelectorAll('img')[0].src,photo);
+
+  const lateAvatar=deferred();
+  avatarResponses.set('late',lateAvatar.promise);
+  renderRows(list,[{...parent,uid:'late'}]);
+  window.cbtUser={uid:'three',allowed:true,emailVerified:true};
+  listeners['question-comments-auth-reset']();
+  lateAvatar.resolve(photo);
+  await tick();
+  assert.equal(list.querySelectorAll('img').length,0);
+
 }
 
 function verifyVisibilityWiring(){
@@ -191,6 +270,7 @@ function verifyVisibilityWiring(){
   assert.match(render,/unmount\(el\('quizComments'\)\)/);
   const submit=html.slice(html.indexOf('function submit(skip)'),html.indexOf('function submit(skip)')+6800);
   assert.match(submit,/if\(noback&&!skip\)\{[\s\S]+?return;[\s\S]+?classList.remove\('hidden'\);\s+window.questionComments\?\.mount\(el\('quizComments'\)/);
+  assert.equal([...html.matchAll(/commentAvatars=new Map\(\);\s*if\(window.questionComments\)window.dispatchEvent/g)].length,2);
   assert.match(html,/if\(showResult&&!emptyWrongOnly\)window.questionComments\?\.mount\(el\('mockSubjectComments'\)/);
   assert.match(html,/if\(item.classList.toggle\('open'\)\)window.questionComments\?\.mount/);
   assert.match(read('features/dictionary-practice/dictionary-practice.js'),/unmount\(\$\('dictionaryComments'\)\)/);
@@ -200,20 +280,20 @@ function verifyVisibilityWiring(){
 async function verifyGateway(){
   const html=read('index.html');
   const helpers=html.slice(html.indexOf('  const questionCommentIndex='),html.indexOf('  window.cbtCloud = {'));
-  const methods=html.slice(html.indexOf('    fetchQuestionCommentCounts:'),html.indexOf('    fetchLeaderboard:'));
+  const methods=html.slice(html.indexOf('    fetchQuestionCommentAvatar:'),html.indexOf('    subscribe:'));
   const fetchThread=methods.slice(methods.indexOf('    fetchQuestionComments:'),methods.indexOf('    addQuestionComment:'));
   assert.match(fetchThread,/questionCommentRef\(id\)\.orderBy\('createdAt','desc'\)\.limit\(200\)\.get\(\{source:'server'\}\)/);
   const records=new Map(),reads=[],commits=[];
   const indexPath='questionCommentIndex/all',extraPath='questionCommentIndex/extra';
   const extraId='AZA-1-1',extraThread='questionComments/'+extraId+'/comments';
-  let extraReadError=false;
+  let extraReadError=false,avatarRead;
   const threadPath='questionComments/B3-001/comments';
   const snapshot=key=>({id:key.split('/').at(-1),exists:records.has(key),data:()=>records.get(key)});
   const ref=key=>({
     collection:name=>ref(key+'/'+name),
     doc:(id='newComment')=>ref(key+'/'+id),
     key,id:key.split('/').at(-1),
-    get:async options=>{reads.push([key,options.source]);if(key===extraPath&&extraReadError)throw Error('network');return snapshot(key);},
+    get:async options=>{reads.push([key,options.source]);if(key===extraPath&&extraReadError)throw Error('network');if(key.startsWith('leaderboard/')&&avatarRead)return avatarRead(key);return snapshot(key);},
     orderBy:(field,direction)=>{
       assert.equal(field,'createdAt');assert.equal(direction,'desc');
       return {limit:number=>{
@@ -230,7 +310,10 @@ async function verifyGateway(){
     getIdTokenResult:async()=>({claims:{email:'learner@example.com',email_verified:true}})};
   const window={cbtUser:{uid:user.uid,allowed:true,username:' 学習者 '}};
   const db={
-    collection:ref,
+    collection:name=>name==='leaderboard'?{...ref(name),get:async options=>{
+      reads.push([name,options.source]);
+      return {forEach:fn=>[...records.keys()].filter(key=>key.startsWith('leaderboard/')).forEach(key=>fn(snapshot(key)))};
+    }}:ref(name),
     runTransaction:async work=>{
       const writes=[];
       const result=await work({
@@ -244,10 +327,11 @@ async function verifyGateway(){
     }
   };
   const navigator={onLine:true};
-  const env={window,navigator,db,auth:{currentUser:user},accessEpoch:0,schoolLocked:false,
+  const env={window,navigator,db,auth:{currentUser:user},accessEpoch:0,schoolLocked:false,leaderboardUsersCache:null,
+    canViewLeaderboard:()=>true,leaderboardPublicSummary:data=>({avatar:env.safeAvatar(data.avatar)}),
     schoolRestriction:()=>false,canUseExtraMaterials:()=>window.cbtUser.extraMaterials===true,canManageUsers:()=>false,
     isAllowedEmail:async()=>true,firebase:{firestore:{FieldValue:{serverTimestamp:()=>123}}}};
-  vm.runInNewContext(helpers+'window.cbtCloud={'+methods+'};',env);
+  vm.runInNewContext(safeAvatarSource+helpers+'window.cbtCloud={'+methods+'};',env);
   const api=window.cbtCloud;
   const {comment,count}=await api.addQuestionComment('B3-001',{kind:'question',text:' 質問 ',replyTo:''});
   assert.equal(count,1);
@@ -299,11 +383,82 @@ async function verifyGateway(){
   assert.deepEqual({...await api.fetchQuestionCommentCounts('all')},{'B3-001':3});
   assert.equal(await api.deleteQuestionComment(extraId,posted.comment.id),0);
   assert.deepEqual(commits.at(-1),[extraThread+'/newComment',extraPath]);
+  reads.length=0;
+  window.cbtUser.avatar=photo;
+  assert.equal(await api.fetchQuestionCommentAvatar(user.uid),photo);
+  env.leaderboardUsersCache=[{uid:'ranked',avatar:photo}];
+  assert.equal(await api.fetchQuestionCommentAvatar('ranked'),photo);
+  env.leaderboardUsersCache=null;
+  assert.deepEqual(reads,[]);
+  records.set('leaderboard/author',{avatar:photo});
+  const first=api.fetchQuestionCommentAvatar('author');
+  const second=api.fetchQuestionCommentAvatar('author');
+  assert.deepEqual(await Promise.all([first,second]),[photo,photo]);
+  assert.equal(await api.fetchQuestionCommentAvatar('author'),photo);
+  assert.deepEqual(reads,[['leaderboard/author','server']]);
+  records.set('leaderboard/author',{avatar:newPhoto});
+  await api.fetchLeaderboard();
+  assert.equal(await api.fetchQuestionCommentAvatar('author'),newPhoto);
+  assert.deepEqual(reads,[['leaderboard/author','server'],['leaderboard','server']]);
+
+  records.set('leaderboard/no-photo',{});
+  records.set('leaderboard/invalid',{avatar:invalidAvatars[0]});
+  for(const uid of ['missing','no-photo','invalid']){
+    reads.length=0;
+    assert.equal(await api.fetchQuestionCommentAvatar(uid),'');
+    assert.equal(await api.fetchQuestionCommentAvatar(uid),'');
+    assert.deepEqual(reads,[['leaderboard/'+uid,'server']]);
+  }
+  avatarRead=async()=>{throw Error('network');};
+  reads.length=0;
+  await assert.rejects(api.fetchQuestionCommentAvatar('retry'),/network/);
+  assert.equal(await api.fetchQuestionCommentAvatar('retry',{cachedOnly:true}),'');
+  avatarRead=null;
+  records.set('leaderboard/retry',{avatar:photo});
+  assert.equal(await api.fetchQuestionCommentAvatar('retry'),photo);
+  assert.deepEqual(reads,[['leaderboard/retry','server'],['leaderboard/retry','server']]);
+
+  records.set('leaderboard/removed',{avatar:photo});
+  assert.equal(await api.fetchQuestionCommentAvatar('removed'),photo);
+  let finishOldGet, startedOldGet;
+  const oldStarted=new Promise(resolve=>{startedOldGet=resolve;});
+  avatarRead=()=>new Promise(resolve=>{finishOldGet=resolve;startedOldGet();});
+  const oldAvatar=api.fetchQuestionCommentAvatar('removed-during-get');
+  await oldStarted;
+  records.delete('leaderboard/removed');
+  await api.fetchLeaderboard();
+  finishOldGet({data:()=>({avatar:photo})});
+  assert.equal(await oldAvatar,'','a removed member’s in-flight result is discarded');
+  avatarRead=null;
+  assert.equal(await api.fetchQuestionCommentAvatar('removed'),'');
+  assert.equal(await api.fetchQuestionCommentAvatar('removed-during-get'),'');
+
+  let finishGet, startedGet;
+  const started=new Promise(resolve=>{startedGet=resolve;});
+  avatarRead=()=>new Promise(resolve=>{finishGet=resolve;startedGet();});
+  const late=api.fetchQuestionCommentAvatar('late');
+  await started;
+  env.accessEpoch++;
+  env.auth.currentUser={...user,uid:'different'};
+  window.cbtUser={uid:'different',allowed:true};
+  vm.runInContext('commentAvatars=new Map();',env);
+  records.set('leaderboard/late',{avatar:newPhoto});
+  finishGet();
+  await assert.rejects(late,{code:'access'});
+  avatarRead=null;
+  reads.length=0;
+  assert.equal(await api.fetchQuestionCommentAvatar('late'),newPhoto);
+  assert.equal(await api.fetchQuestionCommentAvatar('author'),newPhoto);
+  assert.deepEqual(reads,[['leaderboard/late','server'],['leaderboard/author','server']]);
+  env.auth.currentUser=user;
+  window.cbtUser={uid:user.uid,allowed:true};
   user.emailVerified=false;
   await assert.rejects(api.fetchQuestionComments('B3-001'),{code:'email-unverified'});
+  await assert.rejects(api.fetchQuestionCommentAvatar('author'),{code:'email-unverified'});
   user.emailVerified=true;
   env.schoolRestriction=()=>true;
   await assert.rejects(api.fetchQuestionComments('B3-001'),{code:'school'});
+  await assert.rejects(api.fetchQuestionCommentAvatar('author'),{code:'school'});
   navigator.onLine=false;
   await assert.rejects(api.fetchQuestionComments('B3-001'),{code:'offline'});
 }

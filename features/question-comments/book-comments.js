@@ -54,13 +54,17 @@
   }
   function init(host,key,title,extra,describe,solve,materialFor){
     const state={host,key,title,extra,describe,solve,materialFor,uid:window.cbtUser.uid,
-      expanded:false,kind:'',limit:pageSize,counts:null,rows:new Map(),failed:new Set(),
+      expanded:false,failedAvatars:new Set(),kind:'',limit:pageSize,counts:null,rows:new Map(),failed:new Set(),
       items:new Map(),requested:new Set(),refresh:new Set(),revision:0};
     const card=node('div',undefined,'open-questions-card');
     state.label=node('span');
     state.toggle=button('',()=>{
       state.expanded=!state.expanded;
       if(!state.expanded){invalidate();closeInline(state);}
+      else {
+        state.failedAvatars=new Set();
+        for(const item of state.items.values())item.rows=null;
+      }
       paint(state);
       if(state.expanded)void load('open');
     },'qc-toggle');
@@ -171,7 +175,7 @@
       item.solve.hidden=!(info.book||info.canSolve);
       item.limitNote.hidden=!(state.counts?.[id]>200);
       if(state.inline!==item&&(item.rows!==rows||item.kind!==state.kind)){
-        api().renderRows(item.list,rows,{kind:state.kind});
+        api().renderRows(item.list,rows,{kind:state.kind,failedAvatars:state.failedAvatars});
         Object.assign(item,{rows,kind:state.kind});
       }
     }

@@ -1,4 +1,4 @@
-const APP_BUILD='20261226-comment-jump';
+const APP_BUILD='20261226-comment-avatars';
 const CACHE_NAME='cbtpass-offline-v1';
 const APP_SHELL=[
   './',

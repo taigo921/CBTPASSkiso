@@ -27,9 +27,9 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261226-comment-jump">
-<link rel="stylesheet" href="features/text-question/text-question.css?v=20261226-comment-jump">
-<link rel="stylesheet" href="features/question-comments/question-comments.css?v=20261226-comment-jump">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261226-comment-avatars">
+<link rel="stylesheet" href="features/text-question/text-question.css?v=20261226-comment-avatars">
+<link rel="stylesheet" href="features/question-comments/question-comments.css?v=20261226-comment-avatars">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -2239,17 +2239,17 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20261226-comment-jump"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20261226-comment-jump"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20261226-comment-jump"></script>
-<script src="mock-assets/azabu-2026/text.js?v=20261226-comment-jump"></script>
-<script src="features/text-question/text-question.js?v=20261226-comment-jump"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20261226-comment-jump"></script>
-<script src="features/private-mock/private-mock.js?v=20261226-comment-jump"></script>
-<script src="features/question-comments/question-comments.js?v=20261226-comment-jump"></script>
-<script src="features/question-comments/open-questions.js?v=20261226-comment-jump"></script>
-<script src="features/question-comments/book-comments.js?v=20261226-comment-jump"></script>
-<script src="features/whats-new/whats-new.js?v=20261226-comment-jump"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20261226-comment-avatars"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20261226-comment-avatars"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20261226-comment-avatars"></script>
+<script src="mock-assets/azabu-2026/text.js?v=20261226-comment-avatars"></script>
+<script src="features/text-question/text-question.js?v=20261226-comment-avatars"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20261226-comment-avatars"></script>
+<script src="features/private-mock/private-mock.js?v=20261226-comment-avatars"></script>
+<script src="features/question-comments/question-comments.js?v=20261226-comment-avatars"></script>
+<script src="features/question-comments/open-questions.js?v=20261226-comment-avatars"></script>
+<script src="features/question-comments/book-comments.js?v=20261226-comment-avatars"></script>
+<script src="features/whats-new/whats-new.js?v=20261226-comment-avatars"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2778,7 +2778,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261226-comment-jump';
+const SERVICE_WORKER_BUILD='20261226-comment-avatars';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -7026,7 +7026,7 @@ function leaderboardPublicSummary(data){
 async function renderLeaderboard(){
   const body=el('lbBody');
   if(!canViewLeaderboard()){leaderboardUsersCache=null;body.textContent='メール確認済みの許可ユーザー専用です';el('lbMe').textContent='';return;}
-  const viewerUid=window.cbtUser.uid;
+  const viewer=window.cbtUser;
   if(!(window.cbtCloud&&window.cbtCloud.fetchLeaderboard)){ body.innerHTML='<div class="lb-empty">ログインすると表示されます</div>'; el('lbMe').textContent=''; return; }
   let users=leaderboardUsersCache;
   if(!users){
@@ -7034,11 +7034,16 @@ async function renderLeaderboard(){
     const started=performance.now();
     try{
       users=await window.cbtCloud.fetchLeaderboard();
-      if(!canViewLeaderboard()||window.cbtUser.uid!==viewerUid)return;
+      if(!canViewLeaderboard()||window.cbtUser!==viewer)return;
       leaderboardUsersCache=users;
       console.info(`[ランキング] Firestore取得 ${(performance.now()-started).toFixed(0)}ms / ${users.length}人`);
     }
-    catch(e){ body.textContent=navigator.onLine?'読み込みに失敗しました。メール確認・ログイン・Firebaseのランキング用ルールを確認してください。':'オフライン中はランキングを表示できません';el('lbMe').textContent='';return; }
+    catch(e){
+      if(!canViewLeaderboard()||window.cbtUser!==viewer)return;
+      body.textContent=navigator.onLine?'読み込みに失敗しました。メール確認・ログイン・Firebaseのランキング用ルールを確認してください。':'オフライン中はランキングを表示できません';
+      el('lbMe').textContent='';
+      return;
+    }
   }
   users=users.map(combinedLeaderboardStats);
   const meUid=window.cbtUser&&window.cbtUser.uid;
@@ -7417,10 +7422,13 @@ initXmasThemeRuntime();
     if(typeof renderLeaderboard==='function') renderLeaderboard();
   };
   window.cbtSetAvatar = async function(avatar){
-    if(!window.cbtUser)throw new Error('ログイン後に設定してください');
+    const owner=window.cbtUser;
+    if(!owner)throw new Error('ログイン後に設定してください');
     if(!safeAvatar(avatar))throw new Error('写真を設定できませんでした');
-    await db.collection('users').doc(window.cbtUser.uid).set({avatar:avatar}, {merge:true});
-    window.cbtUser.avatar=avatar;
+    await db.collection('users').doc(owner.uid).set({avatar:avatar}, {merge:true});
+    if(window.cbtUser!==owner)return;
+    owner.avatar=avatar;
+    window.questionComments?.updateOwnAvatar();
     if(canViewLeaderboard()&&window.cbtCloud?.publishLeaderboard){try{await window.cbtCloud.publishLeaderboard();}catch(error){console.warn('leaderboard avatar publish error',error?.code||'unavailable');}}
     leaderboardUsersCache=null;
   };
@@ -7487,6 +7495,7 @@ initXmasThemeRuntime();
 
   // メインアプリから使うクラウドAPI
   const questionCommentIndex=scope=>db.collection('questionCommentIndex').doc(scope);
+  let commentAvatars=new Map();
   const standardQuestionCommentId=id=>/^[A-E][0-9](?:-[0-9]+)+$/.test(id);
   const questionCommentRef=id=>db.collection('questionComments').doc(id).collection('comments');
   function questionCommentError(code){return Object.assign(Error(code),{code});}
@@ -7757,6 +7766,35 @@ initXmasThemeRuntime();
       if(!canManageUsers(user)||typeof uid!=='string'||!uid||uid.includes('/')||typeof allowed!=='boolean'||uid===user.uid)throw Error('この操作はできません');
       await db.collection('materialAccess').doc(uid).set({extra:allowed,updatedBy:user.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
     },
+    fetchQuestionCommentAvatar: async function(uid,{cachedOnly=false}={}){
+      if(typeof uid!=='string'||!uid||uid.includes('/'))throw questionCommentError('access');
+      const user=auth.currentUser,epoch=accessEpoch,cache=commentAvatars;
+      checkQuestionCommentUser(user,epoch);
+      if(uid===user.uid)return safeAvatar(window.cbtUser.avatar);
+      const ranked=leaderboardUsersCache?.find(row=>row.uid===uid);
+      if(ranked)return safeAvatar(ranked.avatar);
+      if(cache.has(uid))return cache.get(uid);
+      if(cachedOnly)return '';
+      const request=(async()=>{
+        const {check}=await questionCommentAccess();
+        check();
+        if(cache!==commentAvatars)throw questionCommentError('access');
+        if(cache.get(uid)!==request)return cache.get(uid)??'';
+        const snap=await db.collection('leaderboard').doc(uid).get({source:'server'});
+        check();
+        if(cache!==commentAvatars)throw questionCommentError('access');
+        if(cache.get(uid)!==request)return cache.get(uid)??'';
+        const avatar=safeAvatar(snap.data()?.avatar);
+        cache.set(uid,avatar);
+        return avatar;
+      })();
+      cache.set(uid,request);
+      try{return await request;}
+      catch(error){
+        if(cache.get(uid)===request)cache.delete(uid);
+        throw error;
+      }
+    },
     fetchQuestionCommentCounts: async function(scope){
       const {check}=await questionCommentAccess();
       const allowed=()=>scope==='all'||(scope==='extra'&&canUseExtraMaterials());
@@ -7802,13 +7840,16 @@ initXmasThemeRuntime();
       });
     },
     fetchLeaderboard: async function(){
-      const user=auth.currentUser;
+      const user=auth.currentUser,epoch=accessEpoch,cache=commentAvatars;
       if(!canViewLeaderboard(user)||!await isAllowedEmail(user.email))throw Error('許可ユーザー専用です');
       const token=await user.getIdTokenResult();
       if(token.claims.email_verified!==true||!await isAllowedEmail(token.claims.email))throw Error('メール確認が必要です');
       const snap=await db.collection('leaderboard').get({source:'server'});
-      if(auth.currentUser?.uid!==user.uid)throw Error('ログインが変更されました');
-      const arr=[];snap.forEach(d=>arr.push({...leaderboardPublicSummary(d.data()),uid:d.id}));return arr;
+      if(epoch!==accessEpoch||cache!==commentAvatars||auth.currentUser?.uid!==user.uid||!canViewLeaderboard(user))throw Error('ログインが変更されました');
+      const arr=[];snap.forEach(d=>arr.push({...leaderboardPublicSummary(d.data()),uid:d.id}));
+      cache.clear();
+      for(const row of arr)cache.set(row.uid,row.avatar);
+      return arr;
     },
     subscribe: function(onData,onError){
       if(!window.cbtUser)return function(){};
@@ -7949,6 +7990,7 @@ initXmasThemeRuntime();
     document.getElementById('logoutBtn')?.classList.remove('show');
     document.getElementById('unameModal')?.classList.remove('show');
     window.cbtUser=null;
+    commentAvatars=new Map();
     if(window.questionComments)window.dispatchEvent(new Event('question-comments-auth-reset'));
     clearTimeout(_syncT);stopActivityTimer();clearMaterialAccessSubscription();updateLeaderboardAccess();updateExtraMaterialsAccess();
     if(stopCloudSubscription){stopCloudSubscription();stopCloudSubscription=null;}
@@ -8103,6 +8145,7 @@ initXmasThemeRuntime();
       maintenanceEditorUid=user?.uid??null;maintenanceDraft=null;maintenanceUsers=[];el('maintenanceTargetList').textContent='';
     }
     gate.classList.remove('ok');window.cbtUser=null;
+    commentAvatars=new Map();
     if(window.questionComments)window.dispatchEvent(new Event('question-comments-auth-reset'));
     maintenancePolicyReady=false;renderMaintenanceSettings();updateLeaderboardAccess();
     window.whatsNew?.render();

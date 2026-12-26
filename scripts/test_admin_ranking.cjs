@@ -23,7 +23,7 @@ const allMaterials=ctx.leaderboardPublicSummary({username:'All',books:{book1:{pe
 assert.equal(allMaterials.answered,8);assert.equal(allMaterials.correct,6);assert.equal(allMaterials.accuracy,60);assert.equal(allMaterials.bestStreak,2);
 let reads=[],writes=[],deletes=[];const profiles={member:data,blocked:{...data,email:'blocked@test'},outsider:{...data,email:'no@test'}};
 const admin={uid:'owner',email:'itaigo921@gmail.com',emailVerified:true,allowed:true};const member={uid:'member',email:'approved@test',emailVerified:true,allowed:true,getIdTokenResult:async()=>({claims:{email:'approved@test',email_verified:true}})};
-ctx.auth={currentUser:member};ctx.window.cbtUser=member;ctx.isAllowedEmail=async e=>['approved@test','blocked@test'].includes(e);ctx.transactionCloudProgress=async(_transaction,_ref,snapshot)=>snapshot.data();ctx.firebase={firestore:{FieldValue:{serverTimestamp:()=>42}}};
+ctx.accessEpoch=0;ctx.commentAvatars=new Map();ctx.auth={currentUser:member};ctx.window.cbtUser=member;ctx.isAllowedEmail=async e=>['approved@test','blocked@test'].includes(e);ctx.transactionCloudProgress=async(_transaction,_ref,snapshot)=>snapshot.data();ctx.firebase={firestore:{FieldValue:{serverTimestamp:()=>42}}};
 ctx.db={collection(name){return {doc(uid){return {name,uid};},async get(o){assert.equal(o.source,'server');reads.push(name);const rows=name==='users'?profiles:name==='accessControl'?{blocked:{blocked:true}}:{blocked:{},old:{}};return {forEach(fn){for(const [id,v] of Object.entries(rows))fn({id,data:()=>v});}};} };},async runTransaction(fn){await fn({get:async()=>({exists:true,data:()=>data}),set(ref,v){writes.push([ref.uid,v]);}});},batch(){return {set(ref,v){writes.push([ref.uid,v]);},delete(ref){deletes.push(ref.uid);},async commit(){}};}};
 const api=vm.runInContext('({'+slice('    publishLeaderboard:','    fetchAccessUsers:')+'})',ctx);
 (async()=>{
@@ -32,5 +32,23 @@ const api=vm.runInContext('({'+slice('    publishLeaderboard:','    fetchAccessU
  ctx.auth.currentUser=admin;ctx.window.cbtUser=admin;writes=[];await api.refreshLeaderboardMembers();assert.deepEqual(writes.map(x=>x[0]),['member']);assert.deepEqual(deletes.sort(),['blocked','old']);assert.equal(writes[0][1].email,undefined);
  const fetcher=vm.runInContext('({'+slice('    fetchLeaderboard:','    subscribe:')+'})',ctx);
  ctx.auth.currentUser=member;ctx.window.cbtUser=member;reads=[];await fetcher.fetchLeaderboard();assert.deepEqual(reads,['leaderboard']);
+ vm.runInContext(slice('async function renderLeaderboard(){','const rankButton='),ctx);
+ ctx.performance={now:()=>0};
+ ctx.navigator={onLine:true};
+ let rejectRanking;
+ ctx.window.cbtCloud={fetchLeaderboard:()=>new Promise((_,reject)=>{rejectRanking=reject;})};
+ const staleRender=ctx.renderLeaderboard();
+ ctx.window.cbtUser={...member};
+ nodes.lbBody.textContent='次のログインのランキング';
+ nodes.lbMe.textContent='次のログインの順位';
+ rejectRanking(Error('network'));
+ await staleRender;
+ assert.equal(nodes.lbBody.textContent,'次のログインのランキング');
+ assert.equal(nodes.lbMe.textContent,'次のログインの順位');
+ const currentRender=ctx.renderLeaderboard();
+ rejectRanking(Error('network'));
+ await currentRender;
+ assert.match(nodes.lbBody.textContent,/読み込みに失敗しました/);
+ assert.equal(nodes.lbMe.textContent,'');
  console.log('PASS all-member ranking: no opt-out UI, member reads only public summaries, automatic publication ignores old preferences, admin backfill excludes blocked/unapproved, access management owner-only');
 })().catch(e=>{console.error(e);process.exitCode=1;});
