@@ -1,4 +1,4 @@
-const APP_BUILD='20261226-comment-delete-owner';
+const APP_BUILD='20261227-home-comment-delete';
 const CACHE_NAME='cbtpass-offline-v1';
 const APP_SHELL=[
   './',

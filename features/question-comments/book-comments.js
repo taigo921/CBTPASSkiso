@@ -1,7 +1,7 @@
 (()=>{
   const batchSize=50;
   const pageSize=10;
-  let view=null,visit=false,running=null,queued=false;
+  let view=null,visit=null,running=null,queued=false;
 
   const api=()=>window.questionComments;
   const allowed=state=>state.uid===window.cbtUser?.uid&&(!state.extra||canUseExtraMaterials());
@@ -48,9 +48,12 @@
     }
   }
   function leave(){
-    visit=false;
+    visit=null;
     invalidate();
-    if(view)closeInline(view);
+    if(view){
+      view.deleteStatus.textContent='';
+      closeInline(view);
+    }
   }
   function init(host,key,title,extra,describe,solve,materialFor){
     const state={host,key,title,extra,describe,solve,materialFor,uid:window.cbtUser.uid,
@@ -85,14 +88,20 @@
     }
     state.status=node('p',undefined,'qc-note');
     state.status.setAttribute('role','status');
+    state.deleteStatus=node('p',undefined,'qc-note qc-delete-status');
+    state.deleteStatus.setAttribute('role','status');
     state.list=node('div');
     state.more=button('もっと見る',()=>{state.limit+=pageSize;paint(state);});
     state.next=button('さらに読み込む',()=>load('next'));
     state.reload=button('再読み込み',()=>load('reload'));
-    state.panel.append(filters,state.status,state.list,state.more,state.next,state.reload);
+    state.panel.append(filters,state.status,state.deleteStatus,state.list,state.more,state.next,state.reload);
     card.append(state.toggle,state.panel);
     host.replaceChildren(card);
     return state;
+  }
+  function deleteScope(state){
+    const page=visit;
+    return ()=>!!page&&visit===page&&view===state&&allowed(state);
   }
   function createItem(state,id){
     const article=node('article',undefined,'qc-thread');
@@ -111,7 +120,10 @@
         body.hidden=true;
         reply.textContent='閉じる';
         reply.setAttribute('aria-expanded','true');
-        api().mount(slot,id,{open:true,shuffled:!!item.book,onClose:()=>{
+        api().mount(slot,id,{open:true,shuffled:!!item.book,deleteScope:()=>deleteScope(state),onReplyDeleted:()=>{
+          closeInline(state);
+          paint(state);
+        },onClose:()=>{
           closeInline(state,true);
           paint(state);
         }});
@@ -131,8 +143,9 @@
     state.toggle.setAttribute('aria-expanded',String(state.expanded));
     state.panel.hidden=!state.expanded;
     if(!state.expanded)return;
-    if(blocked)closeInline(state);
-    state.list.hidden=!!blocked;
+    const keepOfflineRows=navigator.onLine===false&&state.rows.size>0;
+    if(blocked&&!keepOfflineRows)closeInline(state);
+    state.list.hidden=!!blocked&&!keepOfflineRows;
     for(const [kind,control] of state.filters)control.setAttribute('aria-pressed',String(kind===state.kind));
     const sorted=[...state.rows].filter(([,rows])=>rows.length&&(!state.kind||rows.some(row=>row.kind===state.kind)))
       .map(([id,rows])=>({id,rows,latest:rows.reduce((max,row)=>Math.max(max,date(row)),0)}))
@@ -174,9 +187,12 @@
       item.book=info.book;
       item.solve.hidden=!(info.book||info.canSolve);
       item.limitNote.hidden=!(state.counts?.[id]>200);
-      if(state.inline!==item&&(item.rows!==rows||item.kind!==state.kind)){
-        api().renderRows(item.list,rows,{kind:state.kind,failedAvatars:state.failedAvatars});
-        Object.assign(item,{rows,kind:state.kind});
+      if(state.inline!==item&&(item.rows!==rows||item.kind!==state.kind||item.manager!==canManageUsers())){
+        api().renderRows(item.list,rows,{kind:state.kind,failedAvatars:state.failedAvatars,actions(article,row){
+          const remove=api().deleteButton(id,row,state.deleteStatus,()=>deleteScope(state));
+          if(remove)article.append(remove);
+        }});
+        Object.assign(item,{rows,kind:state.kind,manager:canManageUsers()});
       }
     }
     if(!state.inline){
@@ -266,23 +282,27 @@
       if(queued){queued=false;void load('open');}
     }
   }
-  function changed(id,rows,count){
+  function changed(id,rows,count,deletedId){
     if(!view||!allowed(view)||view.materialFor(id)!==view.key)return;
     if(view.counts){
       if(count>0)view.counts[id]=count;
       else delete view.counts[id];
     }
     if(view.expanded){
-      view.requested.add(id);
-      if(rows.length)view.rows.set(id,rows);
-      else view.rows.delete(id);
+      if(deletedId&&count===0&&rows?.length===0&&view.inline===view.items.get(id))closeInline(view);
+      rows??=view.rows.get(id)?.filter(row=>row.id!==deletedId);
+      if(rows){
+        view.requested.add(id);
+        if(rows.length)view.rows.set(id,rows);
+        else view.rows.delete(id);
+      }
       view.failed.delete(id);
     }
     if(visit)paint(view);
   }
   function render(host,key,title,extra,describe,solve,materialFor){
     if(!host)return;
-    visit=true;
+    visit??={};
     updateAccess();
     if(!window.cbtUser?.uid||(extra&&!canUseExtraMaterials())){invalidate();reset();return;}
     if(!view||view.key!==key){

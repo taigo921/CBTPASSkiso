@@ -6,7 +6,7 @@
   let all,extra,owner;
   let generation=0;
   let avatarFailures=new WeakMap();
-  let changedCounts=new Map(), mutations=new Set(), reads=new Map(), threads=new Map();
+  let changedCounts=new Map(), mutations=new Map(), reads=new Map(), threads=new Map();
 
   function node(tag,text,className){
     const element=document.createElement(tag);
@@ -34,7 +34,7 @@
     generation++;
     avatarFailures=new WeakMap();
     changedCounts=new Map();
-    mutations=new Set();
+    mutations=new Map();
     reads=new Map();
     threads=new Map();
   }
@@ -55,7 +55,7 @@
       for(const id of changedCounts.keys())if(!standard(id))changedCounts.delete(id);
       for(const id of threads.keys())if(!standard(id))threads.delete(id);
       for(const id of reads.keys())if(!standard(id))reads.delete(id);
-      for(const id of mutations)if(!standard(id))mutations.delete(id);
+      for(const id of mutations.keys())if(!standard(id))mutations.delete(id);
     }
   }
   function updateAccess(){
@@ -128,19 +128,18 @@
   function canPublish(state){
     return state.uid===window.cbtUser?.uid&&window.openQuestions?.allows(state.id);
   }
-  function publish(state,rows,count,needsCheck=false){
-    if(canPublish(state))window.openQuestions.record(state.id,rows,count,{needsCheck});
+  function publish(state,rows,count,needsCheck=false,deletedId){
+    if(canPublish(state))window.openQuestions.record(state.id,rows,count,{needsCheck,deletedId});
   }
-  function publishMutation(state,rows,count,delta){
-    // A deletion from a capped window may expose an older row.
-    const needsCheck=state.total==null||state.total+delta!==count||rows.length<Math.min(200,count);
+  function publishMutation(state,rows,count,delta,{deletedId,
+    needsCheck=state.total==null||state.total+delta!==count||!rows||rows.length<Math.min(200,count)}={}){
     state.total=needsCheck?null:count;
     applyCount(state,count);
     reads.delete(state.id);
     if(needsCheck)threads.delete(state.id);
     else rememberThread(state.id,rows,count);
-    publish(state,rows,count,needsCheck);
-    window.bookComments?.changed(state.id,rows,count);
+    publish(state,rows,count,needsCheck,deletedId);
+    window.bookComments?.changed(state.id,rows,count,deletedId);
   }
   function errorText(error){
     if(navigator.onLine===false||['offline','unavailable'].includes(error?.code))return 'オフラインではコメントを利用できません。';
@@ -210,7 +209,8 @@
     if(pending.has(id))return pending.get(id);
     const expected=count??indexedCount(id);
     const request=cloud(id).fetchQuestionComments(id).then(rows=>{
-      if(pending!==reads||owner!==window.cbtUser?.uid||pending.get(id)!==request||
+      if(pending.get(id)!==request&&pending===reads&&owner===window.cbtUser?.uid)throw {code:'superseded'};
+      if(pending!==reads||owner!==window.cbtUser?.uid||
         (!isStandard&&(extraAccess!==extra||!canUseExtraMaterials())))throw {code:'access'};
       const blocked=accessError(id);
       if(blocked)throw {code:blocked};
@@ -241,6 +241,9 @@
       }
     }catch(_){}
   }
+  function paintSend(state){
+    state.send.disabled=state.form.disabled||mutations.has(state.id)||!state.input.value.trim();
+  }
   function paintForm(state){
     state.counter.textContent=`${state.input.value.length} / 500`;
     const parent=state.rows.find(row=>row.id===state.replyTo);
@@ -248,12 +251,14 @@
     state.replyLabel.hidden=!state.replyTo;
     const preview=parent&&state.showReplyPreview?`「${Array.from(parent.text).slice(0,24).join('')}」`:'';
     state.replyLabel.textContent=parent?`${parent.username}さんへ返信${preview}`:'コメントへ返信';
-    const writing=mutations.has(state.id);
+    const writing=mutations.get(state.id)==='post';
     const disabled=state.busy||writing||!state.ready||!!accessError(state.id);
     state.form.disabled=disabled;
-    state.send.disabled=disabled||!state.input.value.trim();
+    paintSend(state);
     state.reload.disabled=state.busy;
-    for(const control of state.list.querySelectorAll('button'))control.disabled=disabled;
+    for(const control of state.list.querySelectorAll('button')){
+      control.disabled=disabled||!!mutations.get(state.id)?.controls?.has(control);
+    }
   }
   function setReply(state,id,focus=true){
     if(!state.input.value){
@@ -344,17 +349,116 @@
     }
     renderRows(state.list,rows,{actions(article,row){
       if(!row.replyTo)article.append(button('返信',()=>setReply(state,row.id),'qc-text-button'));
-      if(canManageUsers()){
-        article.append(button('削除',()=>{
-          if(!state.busy&&window.confirm('このコメントを削除しますか？')){
-            void run(state,api=>api.deleteQuestionComment(state.id,row.id),()=>{
-              state.rows=state.rows.filter(item=>item.id!==row.id);
-              if(state.replyTo===row.id)setReply(state,'');
-            },count=>publishMutation(state,state.rows.filter(item=>item.id!==row.id),count,-1));
-          }
-        },'qc-text-button qc-delete'));
-      }
+      const remove=deleteButton(state.id,row,state.status,state.deleteScope??(()=>()=>active(state)));
+      if(remove)article.append(remove);
     }});
+  }
+  function deleteButton(id,row,status,scope){
+    if(!canManageUsers())return;
+    const control=button('削除',()=>removeComment(id,row,status,control,scope()),'qc-text-button qc-delete');
+    // Keep a focused reply input focused when the administrator taps another row.
+    control.onpointerdown=event=>{
+      if(document.activeElement?.tagName==='TEXTAREA')event.preventDefault();
+    };
+    const pending=mutations.get(id);
+    if(pending?.commentId===row.id&&pending.current()){
+      pending.controls.add(control);
+      control.disabled=true;
+    }
+    return control;
+  }
+  async function removeComment(id,row,status,control,inScope){
+    syncAccess();
+    if(!inScope()||!control.isConnected||control.disabled||mutations.has(id)||!canManageUsers())return;
+    const chars=Array.from(row.text.trim().replace(/\s+/g,' '));
+    const preview=chars.slice(0,30).join('')+(chars.length>30?'…':'');
+    if(!window.confirm(`このコメントを削除しますか？\n\n${row.username}さん\n「${preview}」`))return;
+
+    const uid=owner,revision=generation,pending=mutations,extraAccess=extra;
+    const sameAccount=()=>revision===generation&&uid===window.cbtUser?.uid&&
+      (standard(id)||(extraAccess===extra&&canUseExtraMaterials()));
+    const current=()=>sameAccount()&&inScope();
+    const total=indexedCount(id)??threads.get(id)?.expected;
+    const prior=cachedThread(id,total);
+    let rows=prior?.filter(item=>item.id!==row.id);
+    let count,missing=false;
+    const deletion={commentId:row.id,current,controls:new Set([control])};
+    pending.set(id,deletion);
+    control.disabled=true;
+    status.textContent='';
+    function updateSendButtons(){
+      for(const view of mounted.values())if(view.id===id&&active(view))paintSend(view);
+    }
+    updateSendButtons();
+    function commit(needsCheck){
+      const focused=document.activeElement;
+      const top=focused?.tagName==='TEXTAREA'?focused.getBoundingClientRect().top:undefined;
+      try{
+        const key=draftKey({id,uid});
+        const draft=JSON.parse(sessionStorage.getItem(key));
+        if(draft?.replyTo===row.id)sessionStorage.setItem(key,JSON.stringify({...draft,replyTo:''}));
+      }catch(_){}
+      for(const view of mounted.values())if(view.id===id&&active(view)){
+        view.rows=rows??view.rows.filter(item=>item.id!==row.id);
+        view.total=needsCheck?null:count;
+        if(view.replyTo===row.id){
+          view.replyTo='';
+          view.onReplyDeleted?.();
+          if(!active(view))continue;
+        }
+        if(!view.panel.hidden&&(view.ready||rows)){
+          view.ready=true;
+          paintRows(view,view.rows);
+        }
+        paintForm(view);
+      }
+      publishMutation({id,uid,total},rows,count,-1,{deletedId:row.id,needsCheck});
+      if(top>=0&&top<window.innerHeight&&document.activeElement===focused&&focused.isConnected){
+        const offset=focused.getBoundingClientRect().top-top;
+        if(offset)window.scrollBy({top:offset,behavior:'instant'});
+      }
+    }
+    try{
+      const api=cloud(id);
+      try{
+        count=await api.deleteQuestionComment(id,row.id);
+      }catch(error){
+        if(error?.code!=='reply-unavailable')throw error;
+        missing=true;
+      }
+      if(!sameAccount())return;
+      reads.delete(id);
+      threads.delete(id);
+      if(!current()){
+        (standard(id)?all:extra).expires=0;
+        changedCounts.delete(id);
+        return;
+      }
+      const needsRead=missing||!prior?.some(item=>item.id===row.id)||
+        total!==count+1||rows.length<Math.min(count,200);
+      if(!missing)commit(needsRead);
+      if(needsRead&&current()){
+        const fresh=await fetchThread(id,{count,force:true});
+        if(!current())return;
+        rows=fresh.filter(item=>item.id!==row.id);
+        if(missing||rows.length<200)count=rows.length;
+        else count=Math.max(count,rows.length);
+        if(missing&&rows.length===200){
+          const counts=await api.fetchQuestionCommentCounts(standard(id)?'all':'extra');
+          if(!current())return;
+          count=Math.max(count,counts[id]??0);
+        }
+        commit(false);
+      }
+    }catch(error){
+      if(current())status.textContent=errorText(error);
+    }finally{
+      if(pending.get(id)===deletion){
+        pending.delete(id);
+        if(sameAccount())updateSendButtons();
+      }
+      if(sameAccount())for(const item of deletion.controls)item.disabled=false;
+    }
   }
   function applyCount(state,count){
     changedCounts.set(state.id,{count,expires:Date.now()+countTtl});
@@ -366,7 +470,7 @@
     const pending=mutations,extraAccess=extra;
     const current=()=>revision===generation&&state.uid===window.cbtUser?.uid&&
       (standard(state.id)||(extraAccess===extra&&canUseExtraMaterials()));
-    if(committed)pending.add(state.id);
+    if(committed)pending.set(state.id,'post');
     state.busy=true;
     state.status.textContent='通信中…';
     paintForm(state);
@@ -381,7 +485,7 @@
       if(!state.panel.hidden)paintRows(state,state.rows);
     }catch(error){
       if(!active(state))return;
-      state.status.textContent=errorText(error);
+      state.status.textContent=error?.code==='superseded'?'':errorText(error);
       if(['offline','access','email-unverified','school','permission-denied'].includes(error?.code)){
         state.rows=[];
         state.total=null;
@@ -416,7 +520,7 @@
     });
   }
 
-  function mount(container,id,{shuffled=false,open=false,replyTo='',onClose}={}){
+  function mount(container,id,{shuffled=false,open=false,replyTo='',onClose,onReplyDeleted,deleteScope}={}){
     if(!container)return;
     const uid=window.cbtUser?.uid;
     syncAccess();
@@ -427,7 +531,7 @@
     const root=node('div',undefined,'question-comments');
     const panel=node('div');
     panel.hidden=true;
-    const state={container,id,uid,root,panel,rows:[],busy:false,ready:false,total:null,replyTo:'',showReplyPreview:!!replyTo};
+    const state={container,id,uid,root,panel,rows:[],busy:false,ready:false,total:null,replyTo:'',showReplyPreview:!!replyTo,onReplyDeleted,deleteScope};
     const toggle=state.toggle=button('',()=>{
       panel.hidden=!panel.hidden;
       toggle.setAttribute('aria-expanded',String(!panel.hidden));
@@ -505,5 +609,5 @@
     if(open)toggle.onclick();
   }
 
-  window.questionComments={mount,unmount,fetchCounts,fetchThread,cachedThread,renderRows,updateOwnAvatar,openQuestions,commentTime,updateAccess,unavailable,refreshAvailability};
+  window.questionComments={mount,unmount,fetchCounts,fetchThread,cachedThread,renderRows,deleteButton,updateOwnAvatar,openQuestions,commentTime,updateAccess,unavailable,refreshAvailability};
 })();

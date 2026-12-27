@@ -75,11 +75,11 @@ async function verifyUI(){
   const deferred=()=>{let resolve;const promise=new Promise(done=>{resolve=done;});return {promise,resolve};};
   let avatarReads=[],avatarResponses=new Map();
   let owner=false;
-  let rows,requests=0,countRequests=0,writes=0,pendingPost,deleteArgs;
+  let rows,requests=0,countRequests=0,writes=0,pendingPost,deleteArgs,confirmation;
   const payload='<img src=x onerror=alert(1)>';
   const parent={id:'rootComment',uid:'one',username:payload,kind:'question',text:payload+'\n改行',replyTo:'',createdAt:new Date(new Date().getFullYear(),11,26,15,4,59)};
   const window={
-    cbtUser:{uid:'one',allowed:true,emailVerified:true},confirm:()=>true,
+    cbtUser:{uid:'one',allowed:true,emailVerified:true},confirm:message=>{confirmation=message;return true;},
     addEventListener:(event,fn)=>{listeners[event]=fn;},
     cbtCloud:{
       fetchQuestionCommentAvatar:async(uid,{cachedOnly})=>{
@@ -199,6 +199,7 @@ async function verifyUI(){
   findButton('削除').onclick();
   await tick();
   assert.deepEqual(deleteArgs,['B3-001',parent.id]);
+  assert.equal(confirmation,`このコメントを削除しますか？\n\n${parent.username}さん\n「<img src=x onerror=alert(1)> 改…」`);
   assert.ok(container.querySelectorAll('p').some(node=>node.textContent==='削除されたコメントへの返信'));
   assert.match(toggle().children[0].textContent,/1件/);
 

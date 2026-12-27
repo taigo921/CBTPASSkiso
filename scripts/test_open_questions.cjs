@@ -541,7 +541,7 @@ async function verifyMutationRechecks(){
   find('削除',panel).onclick();
   await settleBatch();
   assert.equal(cache()[id].count,3);
-  assert.equal(cache()[id].checkedAt,null);
+  assert.equal(typeof cache()[id].checkedAt,'number','an unexpected deletion count triggers a fresh read');
 
   config.rows[id]=Array.from({length:200},(_,index)=>thought(index));
   config.counts[id]=200;
@@ -559,7 +559,7 @@ async function verifyMutationRechecks(){
   find('削除',panel).onclick();
   await settleBatch();
   assert.equal(cache()[id].count,200);
-  assert.equal(cache()[id].checkedAt,null,'deleting from a capped window can expose an older unseen row');
+  assert.equal(typeof cache()[id].checkedAt,'number','deletion refreshes the capped window');
 }
 
 async function verifyPreviewStorage(){

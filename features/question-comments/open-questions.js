@@ -113,28 +113,33 @@
     return navigator.onLine!==false&&user?.allowed&&user.emailVerified&&
       !schoolRestriction(user)&&document.getElementById('schoolGate')?.hidden!==false;
   }
-  function record(id,rows,count,{repaint=true,needsCheck=false}={}){
+  function record(id,rows,count,{repaint=true,needsCheck=false,deletedId}={}){
     const state=syncAccess();
     if(!state||!allows(id))return;
     state.observed.set(id,{});
     if(needsCheck)visit?.attempted.add(id);
-    if(view?.inline?.id===id){
+    if(view?.inline?.id===id&&view.inline.questionId===deletedId)closeInline();
+    if(view?.inline?.id===id&&rows){
       const inline=view.inline;
       inline.replied=rows.some(row=>row.replyTo===inline.questionId);
       inline.badge.hidden=!inline.replied;
       inline.trigger.textContent='閉じる';
     }
-    if(count<=0)state.cache.delete(id);
+    const provisionalDelete=deletedId&&needsCheck;
+    if(count<=0&&!provisionalDelete)state.cache.delete(id);
     else{
-      const open=window.questionComments.openQuestions(rows).map(row=>{
+      const open=rows&&!provisionalDelete?window.questionComments.openQuestions(rows).map(row=>{
         const date=row.createdAt?.toDate?.()??row.createdAt;
         return {id:row.id,uid:row.uid,username:row.username,
           text:Array.from(row.text).slice(0,80).join(''),at:Number(date)||0};
-      });
+      }):(state.cache.get(id)?.open||[]).filter(question=>question.id!==deletedId);
       state.cache.set(id,{count,checkedAt:needsCheck?null:Date.now(),open});
     }
     save(state);
-    if(visit&&repaint)paint();
+    if(visit&&repaint){
+      if(deletedId)view.showEmpty=true;
+      paint(!!deletedId,!!deletedId);
+    }
   }
 
   function initView(host){
@@ -152,7 +157,10 @@
       if(view.inline?.slot.contains(document.activeElement))event.preventDefault();
     };
     const panel=node('div');
-    panel.append(list,more);
+    const status=node('p',undefined,'qc-note qc-delete-status');
+    status.setAttribute('role','status');
+    const empty=node('p','回答募集中の質問はありません。','qc-note');
+    panel.append(status,list,empty,more);
     card.append(toggle,panel);
     const check=button('さらに確認する',()=>{
       if(!visit||visit.running)return;
@@ -160,7 +168,7 @@
       void refresh(visit);
     });
     host.replaceChildren(card,check);
-    view={host,card,label,toggle,list,panel,more,check,expanded:false,limit:10,rows:[]};
+    view={host,card,label,toggle,list,panel,more,check,status,empty,expanded:false,limit:10,rows:[]};
   }
   function renderRow(id,question){
     const info=view.describe(id);
@@ -180,6 +188,11 @@
     const actions=node('div',undefined,'oq-buttons');
     const slot=node('div');
     const key=JSON.stringify([id,question.id]);
+    const rendered=view;
+    const deleteScope=()=>{
+      const page=visit,revision=account?.revision;
+      return ()=>!!page&&visit===page&&view===rendered&&account?.revision===revision&&allows(id);
+    };
     const answer=button('答える',()=>{
       if(!visit||!allows(id)||window.cbtUser?.uid!==account?.uid)return;
       const wasOpen=view.inline?.slot===slot;
@@ -188,7 +201,7 @@
       view.inline={id,key,slot,trigger:answer,questionId:question.id,badge:replied,replied:false};
       answer.textContent='閉じる';
       answer.setAttribute('aria-expanded','true');
-      window.questionComments.mount(slot,id,{open:true,replyTo:question.id,shuffled:!!info.book,onClose:()=>{
+      window.questionComments.mount(slot,id,{open:true,replyTo:question.id,shuffled:!!info.book,deleteScope,onClose:()=>{
         closeInline();
         paint();
       }});
@@ -196,6 +209,8 @@
     answer.setAttribute('aria-expanded','false');
     actions.append(answer);
     if(info.book||info.canSolve)actions.append(button('問題を解く',()=>view.solve(id,info.book)));
+    const remove=window.questionComments.deleteButton(id,question,view.status,deleteScope);
+    if(remove)actions.append(remove);
     summary.append(meta,body,actions);
     row.append(summary,slot);
     return {id,key,row,summary};
@@ -205,8 +220,10 @@
     const rows=[...account.cache].flatMap(([id,entry])=>allows(id)&&Array.isArray(entry?.open)
       ?entry.open.map(question=>({id,question})):[]).sort((a,b)=>b.question.at-a.question.at);
     const continuation=!!visit?.remaining&&available();
-    view.host.hidden=!rows.length&&!continuation&&!view.inline;
-    view.card.hidden=!rows.length&&!view.inline;
+    const showEmpty=view.showEmpty&&!rows.length;
+    view.host.hidden=!rows.length&&!continuation&&!view.inline&&!showEmpty;
+    view.card.hidden=!rows.length&&!view.inline&&!showEmpty;
+    view.empty.hidden=!showEmpty;
     view.label.textContent=`❓ 回答募集中の質問（${rows.length}件）`;
     view.toggle.setAttribute('aria-expanded',String(view.expanded));
     view.panel.hidden=!view.expanded;
@@ -215,15 +232,6 @@
     view.more.hidden=rows.length<=view.limit;
     // Remove resolved summaries on re-render without detaching the active reply form.
     if(view.inline){
-      if(appendMore){
-        const shown=new Set(view.rows.map(item=>item.key));
-        for(const {id,question} of rows.slice(0,view.limit)){
-          if(shown.has(JSON.stringify([id,question.id])))continue;
-          const item=renderRow(id,question);
-          view.rows.push(item);
-          view.list.append(item.row);
-        }
-      }
       if(reconcile){
         const remaining=new Set(rows.map(({id,question})=>JSON.stringify([id,question.id])));
         view.rows=view.rows.filter(item=>{
@@ -235,6 +243,15 @@
           item.row.remove();
           return false;
         });
+      }
+      if(appendMore){
+        const shown=new Set(view.rows.map(item=>item.key));
+        for(const {id,question} of rows.slice(0,view.limit)){
+          if(shown.has(JSON.stringify([id,question.id])))continue;
+          const item=renderRow(id,question);
+          view.rows.push(item);
+          view.list.append(item.row);
+        }
       }
       return;
     }
@@ -252,7 +269,8 @@
       if(!result){page.remaining=false;return;}
       const {counts,extraLoaded}=result;
       let removed=false;
-      for(const id of state.cache.keys())if(allows(id)&&(standard(id)||extraLoaded)&&!(counts[id]>0)){
+      for(const [id,entry] of state.cache)if(allows(id)&&(standard(id)||extraLoaded)&&!(counts[id]>0)){
+        if(entry?.checkedAt===null&&page.attempted.has(id))continue;
         state.cache.delete(id);
         removed=true;
       }
@@ -302,6 +320,10 @@
     cancelSolve();
     if(!visit)return;
     visit=null;
+    if(view){
+      view.status.textContent='';
+      view.showEmpty=false;
+    }
     closeInline();
   }
   function updateAccess(){

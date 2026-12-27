@@ -36,3 +36,6 @@
 .open-questions > button,.open-questions-card > div > button{margin-top:6px}
 
 #bookComments [aria-pressed="true"]{border-color:currentColor;font-weight:700}
+
+.open-questions .qc-delete{min-width:44px}
+.open-questions .qc-delete-status:empty{margin:0}
