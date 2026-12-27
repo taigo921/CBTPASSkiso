@@ -27,9 +27,9 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261227-home-comment-delete">
-<link rel="stylesheet" href="features/text-question/text-question.css?v=20261227-home-comment-delete">
-<link rel="stylesheet" href="features/question-comments/question-comments.css?v=20261227-home-comment-delete">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261227-comment-profile-sync">
+<link rel="stylesheet" href="features/text-question/text-question.css?v=20261227-comment-profile-sync">
+<link rel="stylesheet" href="features/question-comments/question-comments.css?v=20261227-comment-profile-sync">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -2239,17 +2239,17 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20261227-home-comment-delete"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20261227-home-comment-delete"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20261227-home-comment-delete"></script>
-<script src="mock-assets/azabu-2026/text.js?v=20261227-home-comment-delete"></script>
-<script src="features/text-question/text-question.js?v=20261227-home-comment-delete"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20261227-home-comment-delete"></script>
-<script src="features/private-mock/private-mock.js?v=20261227-home-comment-delete"></script>
-<script src="features/question-comments/question-comments.js?v=20261227-home-comment-delete"></script>
-<script src="features/question-comments/open-questions.js?v=20261227-home-comment-delete"></script>
-<script src="features/question-comments/book-comments.js?v=20261227-home-comment-delete"></script>
-<script src="features/whats-new/whats-new.js?v=20261227-home-comment-delete"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20261227-comment-profile-sync"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20261227-comment-profile-sync"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20261227-comment-profile-sync"></script>
+<script src="mock-assets/azabu-2026/text.js?v=20261227-comment-profile-sync"></script>
+<script src="features/text-question/text-question.js?v=20261227-comment-profile-sync"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20261227-comment-profile-sync"></script>
+<script src="features/private-mock/private-mock.js?v=20261227-comment-profile-sync"></script>
+<script src="features/question-comments/question-comments.js?v=20261227-comment-profile-sync"></script>
+<script src="features/question-comments/open-questions.js?v=20261227-comment-profile-sync"></script>
+<script src="features/question-comments/book-comments.js?v=20261227-comment-profile-sync"></script>
+<script src="features/whats-new/whats-new.js?v=20261227-comment-profile-sync"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2778,7 +2778,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261227-home-comment-delete';
+const SERVICE_WORKER_BUILD='20261227-comment-profile-sync';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -7015,10 +7015,13 @@ function combinedLeaderboardStats(user){
   return {...user,answered,correct,accuracy:accuracyAnswered?Math.round(accuracyCorrect/accuracyAnswered*1000)/10:0,
     bestStreak:Math.max(extra.bestStreak,0,...books.map(book=>book.bestStreak||0)),lastDay:lastDay||null,dayStreak:latestDayStreak};
 }
+function leaderboardProfile(data){
+  return {username:String(data.username||'名無し').slice(0,16),avatar:safeAvatar(data.avatar)};
+}
 function leaderboardPublicSummary(data){
   const stats=combinedLeaderboardStats(data),count=value=>Number.isFinite(+value)?Math.max(0,Math.floor(+value)):0;
   const answered=count(stats.answered),correct=Math.min(answered,count(stats.correct));
-  return {username:String(data.username||'名無し').slice(0,16),avatar:safeAvatar(data.avatar),
+  return {...leaderboardProfile(data),
     answered,correct,accuracy:Number.isFinite(+stats.accuracy)?Math.max(0,Math.min(100,+stats.accuracy)):(answered?Math.round(correct/answered*1000)/10:0),
     bestStreak:count(stats.bestStreak),dayStreak:count(stats.dayStreak),lastDay:leaderboardDateKey(stats.lastDay),
     game:{xp:count(data.game?.xp)}};
@@ -7413,11 +7416,30 @@ initXmasThemeRuntime();
     });
   }
   window.cbtRename = async function(){
-    if(!window.cbtUser) return;
-    const v = await askUsername(window.cbtUser.username);
-    window.cbtUser.username = v;
-    try{ await db.collection('users').doc(window.cbtUser.uid).set({username:v}, {merge:true});if(canViewLeaderboard()&&window.cbtCloud?.publishLeaderboard)await window.cbtCloud.publishLeaderboard(); }catch(e){}
-    if(typeof toast==='function') toast('名前を変更しました');
+    const owner=window.cbtUser;
+    if(!owner)return;
+    const v=await askUsername(owner.username);
+    if(window.cbtUser!==owner)return;
+    const previousName=owner.username;
+    owner.username=v;
+    window.questionComments?.updateProfiles(owner.uid);
+    let saved=false;
+    try{
+      await db.collection('users').doc(owner.uid).set({username:v}, {merge:true});
+      saved=true;
+    }catch{
+      if(owner.username===v){
+        owner.username=previousName;
+        if(window.cbtUser===owner)window.questionComments?.updateProfiles(owner.uid);
+      }
+    }
+    if(window.cbtUser!==owner)return;
+    if(saved&&canViewLeaderboard()&&window.cbtCloud?.publishLeaderboard){
+      try{await window.cbtCloud.publishLeaderboard();}
+      catch(error){console.warn('leaderboard username publish error',error?.code||'unavailable');}
+    }
+    if(window.cbtUser!==owner)return;
+    if(typeof toast==='function')toast(saved?'名前を変更しました':'名前を変更できませんでした…');
     leaderboardUsersCache=null;
     if(typeof renderLeaderboard==='function') renderLeaderboard();
   };
@@ -7428,7 +7450,7 @@ initXmasThemeRuntime();
     await db.collection('users').doc(owner.uid).set({avatar:avatar}, {merge:true});
     if(window.cbtUser!==owner)return;
     owner.avatar=avatar;
-    window.questionComments?.updateOwnAvatar();
+    window.questionComments?.updateProfiles(owner.uid);
     if(canViewLeaderboard()&&window.cbtCloud?.publishLeaderboard){try{await window.cbtCloud.publishLeaderboard();}catch(error){console.warn('leaderboard avatar publish error',error?.code||'unavailable');}}
     leaderboardUsersCache=null;
   };
@@ -7495,12 +7517,13 @@ initXmasThemeRuntime();
 
   // メインアプリから使うクラウドAPI
   const questionCommentIndex=scope=>db.collection('questionCommentIndex').doc(scope);
-  let commentAvatars=new Map();
+  const commentProfileTtl=10*60*1000;
+  let commentProfiles=new Map();
   const standardQuestionCommentId=id=>/^[A-E][0-9](?:-[0-9]+)+$/.test(id);
   const questionCommentRef=id=>db.collection('questionComments').doc(id).collection('comments');
   function questionCommentError(code){return Object.assign(Error(code),{code});}
-  function checkQuestionCommentUser(user,epoch,id){
-    if(navigator.onLine===false)throw questionCommentError('offline');
+  function checkQuestionCommentUser(user,epoch,id,{cachedOnly=false}={}){
+    if(!cachedOnly&&navigator.onLine===false)throw questionCommentError('offline');
     if(!user||epoch!==accessEpoch||auth.currentUser?.uid!==user.uid||window.cbtUser?.uid!==user.uid||!window.cbtUser.allowed)throw questionCommentError('access');
     if(!user.emailVerified)throw questionCommentError('email-unverified');
     if(schoolRestriction(user))throw questionCommentError('school');
@@ -7637,7 +7660,13 @@ initXmasThemeRuntime();
         const merged=window.cbtMergePayloads(remote||{},clean);
         committed=merged;
         const encoded=encodeCloudProgressV2(merged);
-        const body=Object.assign({username:user.username||'',email:user.email||'',avatar:safeAvatar(user.avatar),updatedAt:firebase.firestore.FieldValue.serverTimestamp()},encoded.root);
+        const body=Object.assign({email:user.email||'',updatedAt:firebase.firestore.FieldValue.serverTimestamp()},encoded.root);
+        // Profile edits use their own writes. Fill blank names and missing profile fields.
+        const blankName=typeof previous.username==='string'&&!previous.username.trim();
+        if(Object.hasOwn(previous,'username')&&!blankName)delete body.username;
+        else body.username=user.username||'';
+        if(Object.hasOwn(previous,'avatar'))delete body.avatar;
+        else body.avatar=safeAvatar(user.avatar);
         // Retired visibility preferences are ignored and never copied into new progress writes.
         delete body.leaderboardVisible;
         // Atomically replace legacy detailed fields only after all their data is in progressDataV2 chunks.
@@ -7766,34 +7795,40 @@ initXmasThemeRuntime();
       if(!canManageUsers(user)||typeof uid!=='string'||!uid||uid.includes('/')||typeof allowed!=='boolean'||uid===user.uid)throw Error('この操作はできません');
       await db.collection('materialAccess').doc(uid).set({extra:allowed,updatedBy:user.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
     },
-    fetchQuestionCommentAvatar: async function(uid,{cachedOnly=false}={}){
-      if(typeof uid!=='string'||!uid||uid.includes('/'))throw questionCommentError('access');
-      const user=auth.currentUser,epoch=accessEpoch,cache=commentAvatars;
-      checkQuestionCommentUser(user,epoch);
-      if(uid===user.uid)return safeAvatar(window.cbtUser.avatar);
-      const ranked=leaderboardUsersCache?.find(row=>row.uid===uid);
-      if(ranked)return safeAvatar(ranked.avatar);
-      if(cache.has(uid))return cache.get(uid);
-      if(cachedOnly)return '';
-      const request=(async()=>{
-        const {check}=await questionCommentAccess();
-        check();
-        if(cache!==commentAvatars)throw questionCommentError('access');
-        if(cache.get(uid)!==request)return cache.get(uid)??'';
-        const snap=await db.collection('leaderboard').doc(uid).get({source:'server'});
-        check();
-        if(cache!==commentAvatars)throw questionCommentError('access');
-        if(cache.get(uid)!==request)return cache.get(uid)??'';
-        const avatar=safeAvatar(snap.data()?.avatar);
-        cache.set(uid,avatar);
-        return avatar;
-      })();
-      cache.set(uid,request);
-      try{return await request;}
-      catch(error){
-        if(cache.get(uid)===request)cache.delete(uid);
-        throw error;
+    fetchCommentProfile: function(uid,{cachedOnly=false,force=false}={}){
+      const user=auth.currentUser,epoch=accessEpoch,cache=commentProfiles;
+      try{
+        if(typeof uid!=='string'||!uid||uid.includes('/'))throw questionCommentError('access');
+        checkQuestionCommentUser(user,epoch,undefined,{cachedOnly});
+      }catch(error){
+        if(cachedOnly)return null;
+        return Promise.reject(error);
       }
+      if(uid===user.uid)return {username:window.cbtUser.username,avatar:safeAvatar(window.cbtUser.avatar)};
+      const entry=cache.get(uid)??{value:null,at:null,request:null};
+      if(cachedOnly)return entry.value;
+      if(entry.request)return entry.request;
+      if(!force&&entry.at!==null&&Date.now()-entry.at<commentProfileTtl)return entry.value;
+      cache.set(uid,entry);
+      entry.request=(async()=>{
+        const {check}=await questionCommentAccess();
+        const current=()=>{
+          check();
+          if(cache!==commentProfiles)throw questionCommentError('access');
+          return cache.get(uid)===entry;
+        };
+        if(!current())return cache.get(uid)?.value??null;
+        const snap=await db.collection('leaderboard').doc(uid).get({source:'server'});
+        if(!current())return cache.get(uid)?.value??null;
+        entry.value=snap.exists?leaderboardProfile(snap.data()):null;
+        entry.at=Date.now();
+        window.questionComments?.updateProfiles(uid);
+        return entry.value;
+      })().finally(()=>{
+        const latest=cache.get(uid);
+        if(latest?.request===entry.request)latest.request=null;
+      });
+      return entry.request;
     },
     fetchQuestionCommentCounts: async function(scope){
       const {check}=await questionCommentAccess();
@@ -7840,29 +7875,41 @@ initXmasThemeRuntime();
       });
     },
     fetchLeaderboard: async function(){
-      const user=auth.currentUser,epoch=accessEpoch,cache=commentAvatars;
+      const user=auth.currentUser,epoch=accessEpoch,cache=commentProfiles;
       if(!canViewLeaderboard(user)||!await isAllowedEmail(user.email))throw Error('許可ユーザー専用です');
       const token=await user.getIdTokenResult();
       if(token.claims.email_verified!==true||!await isAllowedEmail(token.claims.email))throw Error('メール確認が必要です');
       const snap=await db.collection('leaderboard').get({source:'server'});
-      if(epoch!==accessEpoch||cache!==commentAvatars||auth.currentUser?.uid!==user.uid||!canViewLeaderboard(user))throw Error('ログインが変更されました');
+      if(epoch!==accessEpoch||cache!==commentProfiles||auth.currentUser?.uid!==user.uid||!canViewLeaderboard(user))throw Error('ログインが変更されました');
       const arr=[];snap.forEach(d=>arr.push({...leaderboardPublicSummary(d.data()),uid:d.id}));
-      cache.clear();
-      for(const row of arr)cache.set(row.uid,row.avatar);
+      const at=Date.now();
+      for(const [uid,entry] of cache)cache.set(uid,{value:null,at,request:entry.request});
+      for(const {uid,username,avatar} of arr)cache.set(uid,{value:{username,avatar},at,request:cache.get(uid)?.request??null});
+      window.questionComments?.updateProfiles();
       return arr;
     },
-    subscribe: function(onData,onError){
+    subscribe: function(onData,onError,onProfile){
       if(!window.cbtUser)return function(){};
-      const uid=window.cbtUser.uid,ref=db.collection('users').doc(uid);let sequence=0;
-      return ref.onSnapshot(async function(snapshot){
-        const current=++sequence;
-        if(window.cbtUser?.uid!==uid)return;
+      const owner=window.cbtUser,uid=owner.uid,ref=db.collection('users').doc(uid);
+      let sequence=0,active=true;
+      const currentUser=()=>active&&window.cbtUser===owner&&auth.currentUser?.uid===uid;
+      const unsubscribe=ref.onSnapshot(async function(snapshot){
+        if(!currentUser())return;
         if(snapshot.metadata.fromCache||snapshot.metadata.hasPendingWrites)return;
-        if(snapshot.exists&&typeof onData==='function'){
-          try{const data=await readCloudProgress(ref,snapshot);if(current===sequence&&window.cbtUser?.uid===uid)onData(data,snapshot.metadata);}
-          catch(error){if(current===sequence&&typeof onError==='function')onError(error);}
+        const current=++sequence;
+        if(snapshot.exists){
+          try{
+            // The legacy progress merge can omit root fields.
+            const {username,avatar}=snapshot.data();
+            onProfile?.({username,avatar});
+            const data=await readCloudProgress(ref,snapshot);
+            if(current===sequence&&currentUser())onData?.(data,snapshot.metadata);
+          }catch(error){
+            if(current===sequence&&currentUser())onError?.(error);
+          }
         }
-      },function(error){if(typeof onError==='function')onError(error);});
+      },function(error){if(currentUser()&&typeof onError==='function')onError(error);});
+      return ()=>{active=false;unsubscribe();};
     }
   };
 
@@ -7870,10 +7917,12 @@ initXmasThemeRuntime();
   function startCloudSubscription(){
     if(stopCloudSubscription){try{stopCloudSubscription();}catch(_){ }stopCloudSubscription=null;}
     if(!(window.cbtCloud&&window.cbtCloud.subscribe&&window.cbtUser))return;
+    const owner=window.cbtUser;
     stopCloudSubscription=window.cbtCloud.subscribe(function(data,metadata){
       if(metadata?.fromCache||metadata?.hasPendingWrites)return;
       // A server notification confirms a read, not that this device's pending writes succeeded.
       afterAppReady(function(){
+        if(window.cbtUser!==owner)return;
         try{
           if(window.cbtMergeCloud)window.cbtMergeCloud(data);
         }catch(error){
@@ -7885,6 +7934,15 @@ initXmasThemeRuntime();
       console.warn('cloud subscription error',error);
       setCloudSyncState('unavailable',{error:'更新の受信：'+cloudErrorDetail(error)});
       if(String(error?.code||'').includes('permission-denied'))recheckAccess();
+    },function({username,avatar}){
+      if(window.cbtUser!==owner)return;
+      const name=typeof username==='string'&&username.trim()?username:owner.username;
+      const photo=safeAvatar(avatar);
+      if(owner.username===name&&owner.avatar===photo)return;
+      owner.username=name;
+      owner.avatar=photo;
+      leaderboardUsersCache=null;
+      window.questionComments?.updateProfiles(owner.uid);
     });
   }
 
@@ -7990,7 +8048,7 @@ initXmasThemeRuntime();
     document.getElementById('logoutBtn')?.classList.remove('show');
     document.getElementById('unameModal')?.classList.remove('show');
     window.cbtUser=null;
-    commentAvatars=new Map();
+    commentProfiles=new Map();
     if(window.questionComments)window.dispatchEvent(new Event('question-comments-auth-reset'));
     clearTimeout(_syncT);stopActivityTimer();clearMaterialAccessSubscription();updateLeaderboardAccess();updateExtraMaterialsAccess();
     if(stopCloudSubscription){stopCloudSubscription();stopCloudSubscription=null;}
@@ -8145,7 +8203,7 @@ initXmasThemeRuntime();
       maintenanceEditorUid=user?.uid??null;maintenanceDraft=null;maintenanceUsers=[];el('maintenanceTargetList').textContent='';
     }
     gate.classList.remove('ok');window.cbtUser=null;
-    commentAvatars=new Map();
+    commentProfiles=new Map();
     if(window.questionComments)window.dispatchEvent(new Event('question-comments-auth-reset'));
     maintenancePolicyReady=false;renderMaintenanceSettings();updateLeaderboardAccess();
     window.whatsNew?.render();

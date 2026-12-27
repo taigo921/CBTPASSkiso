@@ -57,17 +57,14 @@
   }
   function init(host,key,title,extra,describe,solve,materialFor){
     const state={host,key,title,extra,describe,solve,materialFor,uid:window.cbtUser.uid,
-      expanded:false,failedAvatars:new Set(),kind:'',limit:pageSize,counts:null,rows:new Map(),failed:new Set(),
+      expanded:false,failedProfiles:new Set(),kind:'',limit:pageSize,counts:null,rows:new Map(),failed:new Set(),
       items:new Map(),requested:new Set(),refresh:new Set(),revision:0};
     const card=node('div',undefined,'open-questions-card');
     state.label=node('span');
     state.toggle=button('',()=>{
       state.expanded=!state.expanded;
       if(!state.expanded){invalidate();closeInline(state);}
-      else {
-        state.failedAvatars=new Set();
-        for(const item of state.items.values())item.rows=null;
-      }
+      else state.failedProfiles=new Set();
       paint(state);
       if(state.expanded)void load('open');
     },'qc-toggle');
@@ -188,7 +185,7 @@
       item.solve.hidden=!(info.book||info.canSolve);
       item.limitNote.hidden=!(state.counts?.[id]>200);
       if(state.inline!==item&&(item.rows!==rows||item.kind!==state.kind||item.manager!==canManageUsers())){
-        api().renderRows(item.list,rows,{kind:state.kind,failedAvatars:state.failedAvatars,actions(article,row){
+        api().renderRows(item.list,rows,{kind:state.kind,failedProfiles:state.failedProfiles,forcedProfiles:state.forcedProfiles,actions(article,row){
           const remove=api().deleteButton(id,row,state.deleteStatus,()=>deleteScope(state));
           if(remove)article.append(remove);
         }});
@@ -214,7 +211,9 @@
     const revision=state.revision;
     const current=()=>visit&&view===state&&state.revision===revision&&allowed(state)&&!api().unavailable();
     running={state,revision};
+    state.forcedProfiles=mode==='reload'&&state.expanded?new Set():undefined;
     paint(state);
+    if(state.expanded)api().refreshProfiles(state.list,{failed:state.failedProfiles,forced:state.forcedProfiles});
     try{
       const result=await api().fetchCounts({force:mode==='reload'});
       if(!current())return;
@@ -279,6 +278,7 @@
     }finally{
       running=null;
       if(view===state&&visit)paint(state);
+      state.forcedProfiles=undefined;
       if(queued){queued=false;void load('open');}
     }
   }
@@ -302,6 +302,7 @@
   }
   function render(host,key,title,extra,describe,solve,materialFor){
     if(!host)return;
+    if(!visit&&view)view.failedProfiles=new Set();
     visit??={};
     updateAccess();
     if(!window.cbtUser?.uid||(extra&&!canUseExtraMaterials())){invalidate();reset();return;}

@@ -148,6 +148,7 @@
     const toggle=button('',()=>{
       view.expanded=!view.expanded;
       if(!view.expanded)closeInline();
+      else view.failedProfiles=new Set();
       paint();
     },'qc-toggle');
     toggle.append(label,node('span',undefined,'qc-chevron'));
@@ -168,7 +169,7 @@
       void refresh(visit);
     });
     host.replaceChildren(card,check);
-    view={host,card,label,toggle,list,panel,more,check,status,empty,expanded:false,limit:10,rows:[]};
+    view={host,card,label,toggle,list,panel,more,check,status,empty,expanded:false,failedProfiles:new Set(),limit:10,rows:[]};
   }
   function renderRow(id,question){
     const info=view.describe(id);
@@ -177,7 +178,7 @@
     summary.append(node('strong',info.label));
     if(info.prompt)summary.append(node('p',info.prompt,'oq-preview'));
     const meta=node('div',undefined,'qc-meta');
-    meta.append(node('span',question.username));
+    window.questionComments.appendAuthor(meta,question);
     if(question.at)meta.append(node('time',window.questionComments.commentTime(new Date(question.at))));
     const own=question.uid===account.uid;
     if(own)meta.append(node('span','自分の質問','qc-badge'));
@@ -253,10 +254,12 @@
           view.list.append(item.row);
         }
       }
+      if(visit&&view.expanded)window.questionComments.refreshProfiles(view.list,{failed:view.failedProfiles});
       return;
     }
     view.rows=view.expanded?rows.slice(0,view.limit).map(({id,question})=>renderRow(id,question)):[];
     view.list.replaceChildren(...view.rows.map(item=>item.row));
+    if(visit&&view.expanded)window.questionComments.refreshProfiles(view.list,{failed:view.failedProfiles});
   }
   async function refresh(page){
     if(!account||account.running||!available())return;
@@ -312,7 +315,10 @@
     if(!host||!syncAccess())return;
     if(!view)initView(host);
     Object.assign(view,{describe,solve});
-    if(!visit)visit={allowance:batchSize,attempted:new Set(),remaining:false,running:false};
+    if(!visit){
+      visit={allowance:batchSize,attempted:new Set(),remaining:false,running:false};
+      view.failedProfiles=new Set();
+    }
     paint(true);
     void refresh(visit);
   }

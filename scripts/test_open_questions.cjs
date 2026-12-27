@@ -32,7 +32,7 @@ class Element{
   get isConnected(){return this.tag==='root'||!!this.parent?.isConnected;}
   setAttribute(key,value){this.attributes[key]=value;}
   addEventListener(){}
-  querySelectorAll(tag){return this.children.flatMap(child=>[...(child.tag===tag?[child]:[]),...child.querySelectorAll(tag)]);}
+  querySelectorAll(tag){return this.children.flatMap(child=>[...((tag.startsWith('.')?child.className===tag.slice(1):child.tag===tag)?[child]:[]),...child.querySelectorAll(tag)]);}
   focus(){this.focused=true;this.document&&(this.document.activeElement=this);}
   contains(node){return node===this||this.children.some(child=>child.contains(node));}
 }
@@ -44,7 +44,7 @@ function fixture({bookComments=false}={}){
     const element=new Element(tag);
     element.document=document;
     return element;
-  },getElementById:()=>gate};
+  },getElementById:()=>gate,querySelectorAll:selector=>host.querySelectorAll(selector)};
   const gate={hidden:true};
   const config={counts:{},rows:{},school:false};
   let now=Date.now(),inFlight=0,peak=0,nextId=0;
@@ -92,7 +92,7 @@ function fixture({bookComments=false}={}){
       getItem:key=>map.get(key)??null,setItem:(key,value)=>map.set(key,value),removeItem:key=>map.delete(key)};
   }
   const context={
-    window,navigator,document,
+    window,navigator,document,safeAvatar:value=>value||'',
     localStorage:webStorage(storage),sessionStorage:webStorage(drafts),
     Date:class extends Date{static now(){return now;}},
     canUseExtraMaterials:()=>window.cbtUser?.extraMaterials===true,
@@ -405,6 +405,12 @@ async function verifyCommentsAndReplies(){
   const id='B3-1',other='B3-2';
   const parent=question('parent',{uid:'classmate'});
   const olderQuestion=question('older',{createdAt:new Date(2026,11,25)});
+  let profile=null,profileReads=0;
+  window.cbtCloud.fetchCommentProfile=(uid,{cachedOnly})=>{
+    assert.equal(uid,parent.uid);
+    if(!cachedOnly)profileReads++;
+    return profile;
+  };
   config.rows[id]=[parent];
   config.rows[other]=[olderQuestion];
   config.counts={[id]:1,[other]:1};
@@ -414,11 +420,13 @@ async function verifyCommentsAndReplies(){
   assert.deepEqual(Array.from(topLevel([parent,thought,reply,olderQuestion]),row=>row.id),['older']);
   draw();
   await settleBatch();
+  assert.equal(profileReads,0);
   app.toggle().onclick();
+  assert.equal(profileReads,1);
   const [row,older]=host.querySelectorAll('article');
   assert.ok(row.querySelectorAll('p').some(node=>node.textContent.startsWith(payload)));
   assert.ok(older.querySelectorAll('p').some(node=>node.textContent.startsWith(payload)));
-  assert.ok(row.querySelectorAll('span').some(node=>node.textContent===payload));
+  assert.ok(row.querySelectorAll('strong').some(node=>node.textContent===payload));
   assert.ok(older.querySelectorAll('span').some(node=>node.textContent==='自分の質問'));
   find('問題を解く',row).onclick();
   assert.deepEqual(app.solved,[[id,'book1']]);
@@ -432,6 +440,13 @@ async function verifyCommentsAndReplies(){
   input.value='返信の下書き';
   input.oninput();
   input.focus();
+  const name=row.querySelectorAll('.qc-author')[0];
+  profile={username:'<b>改名後</b>',avatar:'data:image/png;base64,AAAA'};
+  window.questionComments.updateProfiles(parent.uid);
+  assert.equal(name.textContent,profile.username);
+  assert.equal(row.querySelectorAll('img')[0].src,profile.avatar);
+  assert.ok(row.querySelectorAll('p').some(node=>node.textContent?.startsWith(profile.username+'さんへ返信')));
+  assert.equal(host.querySelectorAll('article')[0],row);
   draw();
   await settleBatch();
   assert.equal(row.querySelectorAll('textarea')[0],input);
@@ -494,7 +509,7 @@ async function verifyCommentsAndReplies(){
   assert.equal(preview.querySelectorAll('select')[0].value,'thought');
   assert.equal(JSON.parse(app.drafts.get(draftKey)).replyTo,parent.id);
   await settleBatch();
-  assert.ok(preview.querySelectorAll('p').some(node=>node.textContent?.startsWith(payload+'さんへ返信「')&&!node.hidden));
+  assert.ok(preview.querySelectorAll('p').some(node=>node.textContent?.startsWith(profile.username+'さんへ返信「')&&!node.hidden));
 }
 
 async function verifyMutationRechecks(){

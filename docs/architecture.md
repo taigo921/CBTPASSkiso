@@ -88,7 +88,7 @@ URLルーターはない。`showOnly(id)` が `index.html` 内のsectionを切�
 
 - 学校設定: `fetchSchoolPolicy`、`releaseSchoolClass`、`setSchoolPolicy`
 - 個人進捗: `save`、`readLatest`、`subscribe`
-- ランキング: `publishLeaderboard`、`refreshLeaderboardMembers`、`fetchLeaderboard`
+- ランキングとコメントの公開プロフィール: `publishLeaderboard`、`refreshLeaderboardMembers`、`fetchLeaderboard`、`fetchCommentProfile`
 - 管理: `fetchAccessUsers`、`setUserBlocked`
 - 利用記録: `requireAccess`、`recordActivity`、`activity/{uid}`
 - メール確認: `refreshAdminVerification`、`refreshLeaderboardVerification`、`sendLeaderboardVerification`

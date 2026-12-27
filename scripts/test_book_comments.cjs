@@ -761,11 +761,51 @@ async function verifyDeleteButtonAfterReturningHome(){
   assert.deepEqual(texts(host),before,'the old visit cannot change the rows or status text');
 }
 
+async function verifyProfileRefresh(){
+  const app=setup();
+  const {window,config,home,host,draw,open,toggle,button,navigator}=app;
+  const id='A1-001',calls=[];
+  config.rows[id]=[question('old',{uid:'author',username:'投稿時'})];
+  config.counts[id]=1;
+  window.cbtCloud.fetchCommentProfile=(uid,{cachedOnly,force})=>{
+    if(!cachedOnly)calls.push([uid,force]);
+    return {username:'現在の名前',avatar:'data:image/png;base64,AAAA'};
+  };
+  draw();
+  await settleBatch();
+  assert.deepEqual(calls,[]);
+  await open();
+  assert.deepEqual(calls,[['author',false]]);
+  const name=host.querySelectorAll('.qc-author')[0];
+  assert.equal(name.textContent,'現在の名前');
+  assert.equal(host.querySelectorAll('img')[0].src,'data:image/png;base64,AAAA');
+
+  calls.length=0;
+  home.leave();
+  draw();
+  await settleBatch();
+  assert.deepEqual(calls,[['author',false]]);
+  assert.equal(host.querySelectorAll('.qc-author')[0],name,'returning refreshes existing author nodes');
+
+  calls.length=0;
+  await button('再読み込み').onclick();
+  assert.equal(calls.filter(([,force])=>force).length,1);
+  calls.length=0;
+  toggle().onclick();
+  draw();
+  await settleBatch();
+  assert.deepEqual(calls,[]);
+  navigator.onLine=false;
+  await open();
+  assert.deepEqual(calls,[]);
+}
+
 (async()=>{
   verifyIds();
   assert.match(html,/<section id="bookComments" class="question-comments open-questions" hidden><\/section>\s*<div id="homeSettings">/);
   assert.match(read('sw.js'),/features\/question-comments\/book-comments.js/);
   await verifyDisplay();
+  await verifyProfileRefresh();
   await verifyTabs();
   await verifyBatch();
   await verifyDelayedResponses();

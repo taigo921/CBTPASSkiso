@@ -5,7 +5,7 @@
   const countCache=()=>({counts:null,request:null,expires:0});
   let all,extra,owner;
   let generation=0;
-  let avatarFailures=new WeakMap();
+  let profileFailures=new WeakMap(), authors=new WeakMap();
   let changedCounts=new Map(), mutations=new Map(), reads=new Map(), threads=new Map();
 
   function node(tag,text,className){
@@ -32,7 +32,8 @@
     all=countCache();
     extra=canUseExtraMaterials()?countCache():null;
     generation++;
-    avatarFailures=new WeakMap();
+    profileFailures=new WeakMap();
+    authors=new WeakMap();
     changedCounts=new Map();
     mutations=new Map();
     reads=new Map();
@@ -244,13 +245,16 @@
   function paintSend(state){
     state.send.disabled=state.form.disabled||mutations.has(state.id)||!state.input.value.trim();
   }
-  function paintForm(state){
-    state.counter.textContent=`${state.input.value.length} / 500`;
+  function paintReplyLabel(state){
     const parent=state.rows.find(row=>row.id===state.replyTo);
     state.cancelReply.hidden=!state.replyTo;
     state.replyLabel.hidden=!state.replyTo;
     const preview=parent&&state.showReplyPreview?`「${Array.from(parent.text).slice(0,24).join('')}」`:'';
-    state.replyLabel.textContent=parent?`${parent.username}さんへ返信${preview}`:'コメントへ返信';
+    state.replyLabel.textContent=parent?`${commentProfile(parent).username}さんへ返信${preview}`:'コメントへ返信';
+  }
+  function paintForm(state){
+    state.counter.textContent=`${state.input.value.length} / 500`;
+    paintReplyLabel(state);
     const writing=mutations.get(state.id)==='post';
     const disabled=state.busy||writing||!state.ready||!!accessError(state.id);
     state.form.disabled=disabled;
@@ -290,16 +294,59 @@
     image.src=src;
     avatar.replaceChildren(image);
   }
-  function updateOwnAvatar(){
-    for(const avatar of document.querySelectorAll('.qc-avatar[data-own-initial]')){
-      setAvatar(avatar,node('span',avatar.getAttribute('data-own-initial')),window.cbtUser?.avatar);
+  function commentProfile(row){
+    const user=window.cbtUser;
+    if(row.uid===user?.uid)return {username:user.username||row.username,avatar:user.avatar};
+    return window.cbtCloud?.fetchCommentProfile?.(row.uid,{cachedOnly:true})??{username:row.username,avatar:''};
+  }
+  function paintAuthor(name,binding){
+    const {username,avatar}=commentProfile(binding.row);
+    if(binding.username===username&&binding.photo===avatar)return;
+    name.textContent=username;
+    setAvatar(binding.icon,node('span',Array.from(username)[0]??''),avatar);
+    Object.assign(binding,{username,photo:avatar});
+  }
+  function appendAuthor(meta,row){
+    const name=node('strong',undefined,'qc-author');
+    const icon=node('span',undefined,'qc-avatar');
+    icon.setAttribute('aria-hidden','true');
+    const binding={row,icon};
+    authors.set(name,binding);
+    paintAuthor(name,binding);
+    meta.append(icon,name);
+  }
+  function updateProfiles(uid){
+    for(const name of document.querySelectorAll('.qc-author')){
+      const binding=authors.get(name);
+      if(binding&&(!uid||binding.row.uid===uid))paintAuthor(name,binding);
+    }
+    for(const state of mounted.values())if(active(state)&&state.replyTo){
+      const parent=state.rows.find(row=>row.id===state.replyTo);
+      if(parent&&(!uid||parent.uid===uid))paintReplyLabel(state);
     }
   }
-  function renderRows(list,rows,{kind='',actions,failedAvatars}={}){
+  function refreshProfiles(list,{failed,forced}={}){
+    if(!list.isConnected||accessError())return;
+    const fetchProfile=window.cbtCloud?.fetchCommentProfile;
+    if(!fetchProfile)return;
+    failed??=profileFailures.get(list);
+    if(!failed)profileFailures.set(list,failed=new Set());
+    const uids=new Set();
+    for(const name of list.querySelectorAll('.qc-author')){
+      const binding=authors.get(name);
+      if(!binding||name.closest?.('[hidden], .hidden'))continue;
+      paintAuthor(name,binding);
+      uids.add(binding.row.uid);
+    }
+    for(const uid of uids){
+      const force=!!forced&&!forced.has(uid);
+      if(uid===window.cbtUser.uid||(!force&&failed.has(uid)))continue;
+      if(force)forced.add(uid);
+      Promise.resolve(fetchProfile(uid,{force})).catch(()=>failed.add(uid));
+    }
+  }
+  function renderRows(list,rows,{kind='',actions,failedProfiles,forcedProfiles}={}){
     list.replaceChildren();
-    const owner=window.cbtUser,revision=generation;
-    let failed=failedAvatars??avatarFailures.get(list);
-    if(!failed)avatarFailures.set(list,failed=new Set());
     const unanswered=new Set(openQuestions(rows).map(row=>row.id));
     const parents=new Set(rows.filter(row=>!row.replyTo).map(row=>row.id));
     const replies=new Map();
@@ -311,19 +358,8 @@
     function render(row){
       const article=node('article',undefined,row.replyTo?'qc-reply':'');
       const meta=node('div',undefined,'qc-meta');
-      const initial=node('span',Array.from(row.username)[0]??'');
-      const avatar=node('span',undefined,'qc-avatar');
-      avatar.append(initial);
-      if(owner&&row.uid===owner.uid){
-        avatar.setAttribute('data-own-initial',initial.textContent);
-        if(owner.avatar)setAvatar(avatar,initial,owner.avatar);
-      }else if(owner){
-        window.cbtCloud?.fetchQuestionCommentAvatar?.(row.uid,{cachedOnly:failed.has(row.uid)}).then(value=>{
-          if(value&&revision===generation&&owner===window.cbtUser&&avatar.isConnected)setAvatar(avatar,initial,value);
-        },()=>failed.add(row.uid));
-      }
-      avatar.setAttribute('aria-hidden','true');
-      meta.append(avatar,node('strong',row.username),node('span',row.kind==='question'?'❓質問':'💡考え','qc-badge'));
+      appendAuthor(meta,row);
+      meta.append(node('span',row.kind==='question'?'❓質問':'💡考え','qc-badge'));
       const date=row.createdAt?.toDate?.()??row.createdAt;
       if(date)meta.append(node('time',commentTime(date)));
       if(unanswered.has(row.id))meta.append(node('span','回答募集中','qc-badge qc-unanswered'));
@@ -341,13 +377,14 @@
       for(const reply of children)thread.append(render(reply));
       list.append(thread);
     }
+    refreshProfiles(list,{failed:failedProfiles,forced:forcedProfiles});
   }
   function paintRows(state,rows){
     if(!rows.length){
       state.list.replaceChildren(node('p','まだコメントはありません。最初の質問や考えを書いてみよう','qc-note'));
       return;
     }
-    renderRows(state.list,rows,{actions(article,row){
+    renderRows(state.list,rows,{forcedProfiles:state.forcedProfiles,actions(article,row){
       if(!row.replyTo)article.append(button('返信',()=>setReply(state,row.id),'qc-text-button'));
       const remove=deleteButton(state.id,row,state.status,state.deleteScope??(()=>()=>active(state)));
       if(remove)article.append(remove);
@@ -372,7 +409,7 @@
     if(!inScope()||!control.isConnected||control.disabled||mutations.has(id)||!canManageUsers())return;
     const chars=Array.from(row.text.trim().replace(/\s+/g,' '));
     const preview=chars.slice(0,30).join('')+(chars.length>30?'…':'');
-    if(!window.confirm(`このコメントを削除しますか？\n\n${row.username}さん\n「${preview}」`))return;
+    if(!window.confirm(`このコメントを削除しますか？\n\n${commentProfile(row).username}さん\n「${preview}」`))return;
 
     const uid=owner,revision=generation,pending=mutations,extraAccess=extra;
     const sameAccount=()=>revision===generation&&uid===window.cbtUser?.uid&&
@@ -501,8 +538,11 @@
       if(committed&&current())for(const view of mounted.values())if(view.id===state.id&&active(view))paintForm(view);
     }
   }
-  function load(state,force=false){
-    return run(state,async ()=>{
+  async function load(state,force=false){
+    if(!active(state)||state.busy||state.panel.hidden)return;
+    state.forcedProfiles=force?new Set():undefined;
+    if(!accessError(state.id))refreshProfiles(state.list,{forced:state.forcedProfiles});
+    await run(state,async ()=>{
       if(force)await fetchCounts({force:true});
       if(!active(state))throw {code:'access'};
       return fetchThread(state.id,{force});
@@ -518,6 +558,7 @@
         publish(state,rows,count,state.total===null);
       }
     });
+    state.forcedProfiles=undefined;
   }
 
   function mount(container,id,{shuffled=false,open=false,replyTo='',onClose,onReplyDeleted,deleteScope}={}){
@@ -536,7 +577,7 @@
       panel.hidden=!panel.hidden;
       toggle.setAttribute('aria-expanded',String(!panel.hidden));
       if(!panel.hidden){
-        avatarFailures.delete(state.list);
+        profileFailures.delete(state.list);
         paintCount(state);
         fetchCounts();
         void load(state);
@@ -609,5 +650,5 @@
     if(open)toggle.onclick();
   }
 
-  window.questionComments={mount,unmount,fetchCounts,fetchThread,cachedThread,renderRows,deleteButton,updateOwnAvatar,openQuestions,commentTime,updateAccess,unavailable,refreshAvailability};
+  window.questionComments={mount,unmount,fetchCounts,fetchThread,cachedThread,renderRows,deleteButton,appendAuthor,refreshProfiles,updateProfiles,openQuestions,commentTime,updateAccess,unavailable,refreshAvailability};
 })();

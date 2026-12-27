@@ -25,6 +25,7 @@
 - 使用Feature: Progress & Sync、プロフィール、通常演習、学習ルート、模試、分析、ランキング集計元。
 - DBアクセス: `window.cbtCloud.save/readLatest/subscribe`、`cbtMergeCloud()`、`cbtRename()`、`cbtSetAvatar()`。
 - 権限: 本人は非停止かつ利用可能時間のみget/write。管理者はget/list。一般ユーザーは他人の文書を読めない。
+- 進捗の保存transactionは欠けている名前・写真を端末の値で初期化する。空文字や空白のみの名前も初期化する。既存の写真は空でも保持する。改名の書き込みに失敗した場合、表示がその変更のままなら元の名前に戻す。ランキングへの公開に失敗した場合は警告を記録する。本人のプロフィールはサーバー確定済みの文書変更イベントで反映し、空の名前は現在の名前を保持する。
 
 `perQ`、`rankAttempts`、`studyPlans`、`mockExams`、`sessions`、`progressDataV1` は旧形式として読込・統合できるが、新形式の保存transactionでは削除する。
 
@@ -47,7 +48,7 @@
 - 主なフィールド: `username`、`avatar`、`answered`、`correct`、`accuracy`、`bestStreak`、`dayStreak`、`lastDay`、`game: {xp}`、`updatedAt`。問題集1・2、CBT ANSWER、麻布模試、CBT辞典、歯科理工について、`answered`／`correct` は全回答の累計、`accuracy` は各問題の最新回答だけから派生する。個別問題や教材別詳細は公開しない。
 - リレーション: `users/{uid}` と同じUID。コピー元はprivate user documentだが、詳細進捗・メール・学習計画は含めない。
 - 使用Feature: Leaderboard & Profile、問題ごとのコメント。
-- DBアクセス: `leaderboardPublicSummary()`、`publishLeaderboard()`、`refreshLeaderboardMembers()`、`fetchLeaderboard()`、`window.cbtCloud.fetchQuestionCommentAvatar()`。
+- DBアクセス: `leaderboardPublicSummary()`、`publishLeaderboard()`、`refreshLeaderboardMembers()`、`fetchLeaderboard()`、`window.cbtCloud.fetchCommentProfile()`。
 - 権限: メール確認済み・許可済み・非停止・利用可能時間のmemberがlist/get。本人または管理者が厳密なfield schemaで書込。管理者が削除。
 
 ### `accessControl/{uid}`
@@ -155,7 +156,7 @@ CBT ANSWER（`answer5` は独立タブ「画像演習」）は `answer1`〜`answ
 - すべてのコメント取得は問題ごとに作成日時の降順で最新200件に制限し、表示用に昇順へ戻す。教材別コメント一覧は索引件数が200件を超える問題に「最新200件を表示しています」と案内する。件数索引は `questionCommentIndex/all` が問題集1・2専用、`questionCommentIndex/extra` が追加教材専用。いずれも `counts`、`lastId`、`updatedAt` を持つ。各文書で対応する問題IDだけを更新できる。追加教材索引の読み書きは `canReadPrivateBank()` を満たす利用者に限る。索引の一覧と削除は禁止。
 - 件数は索引ごとにメモリに10分キャッシュする。追加教材の許可を確認してから `extra` を読み、`all` と合わせる。`extra` だけ取得に失敗したときは問題集1・2の件数を更新し、追加教材の件数表示を省いて確認済みの質問プレビューを保持する。`extra` の取得に成功し、索引から消えた問題のプレビューは除く。許可を取り消すと追加教材の件数と表示中のコメントを破棄し、取り消し前に始まった取得結果も反映しない。
 - 投稿・削除のAPIはコメントと件数の±1を同じtransactionで更新する。+1は従来の教材別アクセス権限で許可し、-1は管理者のみに許可する。削除APIは管理者以外をFirestoreの読み書き前に拒否する。削除時に件数が未登録または0以下の場合はコメントだけを削除し、APIは件数0を返す。ルールは各書き込みの認可と形状、件数の単一キーの増減を検証する。現行のインデックス形状にはコメントIDがないため、ルール単体では件数と個々のコメント操作の対応を検証しない。
-- 表示した投稿者の写真は、既存のコメント権限チェックを通して `leaderboard/{uid}` を個別getする。自分の写真は `window.cbtUser.avatar`、取得済みの写真はランキングのキャッシュを使う。写真・写真なしの結果をセッション中のメモリで再利用し、同時取得をまとめる。通信失敗は次回開いたときに再試行し、ログアウト・ユーザー切替時にキャッシュと遅延応答を破棄する。コメント文書や端末ストレージに写真は保存しない。
+- コメントの表示名と写真は `leaderboard/{uid}` の現在値をランキングと同じ正規化で表示する。本人は `window.cbtUser` を使う。公開文書が取得できない場合は投稿時に保存した名前と頭文字を使う。公開プロフィールは10分の共用メモリキャッシュに保持し、期限切れの表示を保ったまま同じUIDの取得をまとめる。失敗時は前回の値を保持し、開き直しなど次回の表示機会に再確認する。ランキングの全件取得はキャッシュと表示済みの投稿者情報を更新し、ログアウト・アカウント変更はキャッシュと遅延応答を破棄する。公開プロフィールはコメント文書や端末ストレージに保存しない。
 - 下書きは `sessionStorage` の `togo_question_comment_draft_v1_<uid>_<questionId>` に保存し、投稿成功時に削除する。
 - ホームも同じ10分の件数キャッシュを使う。件数が正で、未確認・前回から件数が変化・確認から24時間経過のいずれかに該当する問題だけ、1回のホーム表示につき最大20問、4問並列でスレッドを読む。「さらに確認する」で次の最大20問を読む。既存の各スレッド取得は最大200コメント文書を読む。
 - ホームの確認結果は `localStorage` の `togo_open_questions_v1_<uid>` に問題ID別で保存する。件数、確認時刻と、返信のない質問のID・投稿者・時刻・本文先頭80字を持つ。取得失敗時は保存済みの結果を使う。件数が0、索引から消失、または追加教材の権限を失った問題は除く。コメント欄での取得・投稿・返信・削除の結果も使う。投稿後の件数に差が出た場合は次のホーム表示で再確認する。削除時にスレッドが未取得、件数に差がある、または取得上限の外から繰り上がる可能性がある場合はその場で取得し直す。既に削除済みの場合も取り直して表示を更新する。取得に失敗した場合は削除が確定した行だけを外し、残りを次回確認する。
