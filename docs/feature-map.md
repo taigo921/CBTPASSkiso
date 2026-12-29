@@ -16,15 +16,16 @@
 ## ホーム・問題集選択・教材読込
 
 - アップデートのお知らせ: `features/whats-new/whats-new.js` の `WHATS_NEW` に固有の `id`、`date`（YYYY-MM-DD）、`emoji`、`title`、`body` を追加する。操作可能なホームで、当日から30日前までの未読を新着順に最大3件、ビルドごとに1回まとめて自動表示する。ホームの「📣 お知らせ」から既読分も読み返せる。`audience: 'extra'` は追加教材許可が必要。OK・Esc・記事のアクションで表示分を既読にし、`togo_whats_new_read_v1_<id>` に保存する。記事の `action: {label, book}` は `switchBook(book)` を呼ぶ。
-- 分析・設定: `#homeSettings` に全教材共通の学習分析、アクセス管理、通知、ランキング、オフライン保存、同期、バックアップ、表示版、基準時間を置く。問題一覧、JSON読込、成績リセット、中断データ削除は通常問題集・ANSWER・画像演習だけに表示する。
+- 分析・設定: `#homeSettings` に全教材共通の学習分析、アクセス管理、通知、ランキング、オフライン保存、同期、バックアップ、表示版、基準時間を置く。問題一覧、JSON読込、成績リセット、中断データ削除は通常問題集・ANSWER・画像演習・公開問題だけに表示する。
 
-- 機能: 問題集1/2/CBT ANSWER 4巻/模試/CBT辞典/歯科理工Formsの切替、概要、再開、オフライン準備状況。
-- Route / 画面: `#home` 内の `#regularHome`、`#mockHome`、`#dictionaryHome`。URLは `?book=book1|book2` のみ保持。
+- 機能: 問題集1/2/CBT ANSWER 4巻/画像演習/公開問題/模試/CBT辞典/歯科理工Formsの切替、概要、再開、オフライン準備状況。
+- Route / 画面: `#home` 内の `#regularHome`、`#mockHome`、`#dictionaryHome`。URLは `?book=book1|book2|answer1|answer2|answer3|answer4|answer5|answer6` を保持。
 - 主なUI: `.book-tab`、`#answerVolumeSelector`、`#resumeCard`、`#offlineStatus`、`#cloudStatus`。
 - state / hooks相当: `BOOKS`、`activeBook`、`QUESTIONS`、`mockHomeSelected`、`dictionaryHomeSelected`、`dentalMaterialsHomeSelected`、`renderHome()`、`switchBook()`、`loadBookQuestions()`。
 - API / service: `fetch()`、Cache Storage、Service Worker。
-- DB: 問題本文はDB不使用。選択中の本と最後に選んだANSWER巻はLocalStorage `cbt_settings_v2`。CBT ANSWER・麻布模試・CBT辞典・歯科理工の表示許可は `materialAccess/{uid}`。
+- DB: 問題本文はDB不使用。選択中の本と最後に選んだANSWER巻はLocalStorage `cbt_settings_v2`。CBT ANSWER・画像演習・公開問題・麻布模試・CBT辞典・歯科理工の表示許可は `materialAccess/{uid}`。
 - 関連ファイル: `index.html` の `BOOKS`/question loading/home、`data/*.json`、`sw.js`。
+- 公開問題（`answer6`）はCATOの2007・2009・2010年度188問を扱う独立タブ。権利上の理由で原本の問題文・選択肢本文・図は持たず、許可した公式PDFへのリンクを通常演習の出題中・解答後と完了画面の見直しに表示する。
 - 他Featureとの依存: Question CatalogとしてPractice、Study Route、Browse & Analysisへ問題を供給する。CBT ANSWERは通常Practice・分析へ供給するがStudy Routeへは供給しない。追加教材は管理者または `extra=true` の本人だけ表示・遷移でき、権限喪失時は問題集1ホームへ戻す。
 
 ## 通常問題演習
@@ -47,7 +48,7 @@
 - API / service: `saveStudyPlans()`、共通Practice session、`cloudSyncSoon()`。
 - DB: LocalStorage `cbt_study_plan_v1` とshared-plan/route-review session。ルート項目の `streakDay` は連続正解を最後に更新したローカル日付、日次割当の `retry` は問題UIDごとの最終誤答時刻と解消時刻を保持する。Firestoreの圧縮進捗内 `studyPlans`、`sessions`。
 - 関連ファイル: `index.html` のstudy plan/paper progress、`scripts/test_paper_progress.cjs`、`scripts/test_route_review.cjs`、`scripts/test_study_plan_load.cjs`、`scripts/test_plan_wrong_retry.cjs`、`scripts/test_question_progress.cjs`。
-- 他Featureとの依存: 問題集1・2のQuestion Catalog、Practice、Progress。CBT ANSWER（`ANS1-`〜`ANS5-`）は計画作成、今日の課題、総復習、間違い直し、本の進捗登録へ含めない。学習ルートが有効な間は対象2冊の共通Practiceで各問題のその日最初の回答だけが連続正解数を更新し、3連続に達した問題を既存割当からも完了扱いにする。回答数、正解数、XP、ランキング、学習時間、履歴は同日再回答でも従来どおり記録する。割当自体は `studyPlans.shared` が所有する。
+- 他Featureとの依存: 問題集1・2のQuestion Catalog、Practice、Progress。CBT ANSWER（`ANS1-`〜`ANS6-`）は計画作成、今日の課題、総復習、間違い直し、本の進捗登録へ含めない。学習ルートが有効な間は対象2冊の共通Practiceで各問題のその日最初の回答だけが連続正解数を更新し、3連続に達した問題を既存割当からも完了扱いにする。回答数、正解数、XP、ランキング、学習時間、履歴は同日再回答でも従来どおり記録する。割当自体は `studyPlans.shared` が所有する。
 
 ## 問題一覧・セクション演習
 
@@ -132,7 +133,7 @@
 - API / service: `window.cbtCloud.save/readLatest/subscribe`。
 - DB: `users/{uid}`。詳細は `database.md`。
 - 関連ファイル: `index.html` のstorage/sync/Firebase gateway、`scripts/README-sync.md`、sync/progress browser tests。
-- 他Featureとの依存: 学習Featureの保存先となる横断基盤。`books.answer1`〜`answer5` は回答・お気に入り・rank attemptsがある巻だけ送信し、存在しない旧payloadも有効として統合する。模試は `mockExams`、辞典・歯科理工は `practiceSets` の専用merge規則で統合する。保存Promiseが120秒で終わらない試行は世代を無効化して再試行し、古い完了結果で現在の同期状態を巻き戻さない。
+- 他Featureとの依存: 学習Featureの保存先となる横断基盤。`books.answer1`〜`answer6` は回答・お気に入り・rank attemptsがある巻だけ送信し、存在しない旧payloadも有効として統合する。模試は `mockExams`、辞典・歯科理工は `practiceSets` の専用merge規則で統合する。保存Promiseが120秒で終わらない試行は世代を無効化して再試行し、古い完了結果で現在の同期状態を巻き戻さない。
 
 ## プロフィール・ランキング
 
@@ -176,4 +177,4 @@
 ホームの「回答募集中の質問」は全教材タブ共通。 `open-questions.js` は既存コメント欄と件数・スレッド取得・回答募集中の判定を共用する。追加教材の許可が確認できるまでは、問題集1・2の質問だけを集計・表示する。ホームでは回答状況にかかわらず質問本文を表示する。「問題を解く」は教材別コメントと共通の遷移処理を使う。返信中の行は投稿後に「返信済み」と表示し、閉じると一覧から消える。投稿後に件数が合わない場合は次回のホーム表示で再確認する。管理者の削除操作は両カードと解説下で共用し、件数、スレッド、開いているコメント欄へ反映する。回帰テストは `scripts/test_open_questions.cjs`。
 
 
-ホームの「教材名のコメント」は出題モードまたは各教材の内容の下にある。 `book-comments.js` が選択中の教材のコメントを新着問題順に10問ずつ表示し、質問・考えの絞り込みと行内返信を提供する。麻布模試2027の問題文は読込済みブロックから表示する。ホームでは回答状況にかかわらず各問題の最新200件を表示する。「再読み込み」で件数索引も取り直す。演習中のコメント欄は回答後に表示する。両カードの「問題を解く」は通常問題集・ANSWER・画像演習、CBT辞典②・③、歯科理工の単問演習と、麻布模試2026・2027のブロック内遷移に対応する。読込後に開始できるかは `openQuestions.beginSolve` と共通の権限確認で判定する。回帰テストは `scripts/test_book_comments.cjs`。
+ホームの「教材名のコメント」は出題モードまたは各教材の内容の下にある。 `book-comments.js` が選択中の教材のコメントを新着問題順に10問ずつ表示し、質問・考えの絞り込みと行内返信を提供する。麻布模試2027の問題文は読込済みブロックから表示する。ホームでは回答状況にかかわらず各問題の最新200件を表示する。「再読み込み」で件数索引も取り直す。演習中のコメント欄は回答後に表示する。両カードの「問題を解く」は通常問題集・ANSWER・画像演習・公開問題、CBT辞典②・③、歯科理工の単問演習と、麻布模試2026・2027のブロック内遷移に対応する。読込後に開始できるかは `openQuestions.beginSolve` と共通の権限確認で判定する。回帰テストは `scripts/test_book_comments.cjs`。

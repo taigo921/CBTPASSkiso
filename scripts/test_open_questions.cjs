@@ -610,7 +610,7 @@ async function verifyPreviewStorage(){
 
 async function verifySolveButtons(){
   const {home,host,window,config,solved,toggle,find}=fixture();
-  const ids=['A1-1','E1-1','ANS1-A1-001','ANS2-C2-001','ANS3-E1-001','ANS4-E3-001','ANS5-XR-001',
+  const ids=['A1-1','E1-1','ANS1-A1-001','ANS2-C2-001','ANS3-E1-001','ANS4-E3-001','ANS5-XR-001','ANS6-2010-47-1',
     'DICT2-A001','DICT3-M1-001','DICT3-M2-001','DENTAL-MATERIALS-001','AZA-1-1','AZB1-001'];
   window.cbtUser.extraMaterials=true;
   config.counts=Object.fromEntries(ids.map(id=>[id,1]));
@@ -763,7 +763,7 @@ function verifyWiring(){
   const html=read('index.html');
   assert.match(html,/<div class="book-switch"[\s\S]*?<\/div>\s*<section id="openQuestions"/);
   assert.match(html,/await switchBook\(book,true\);[\s\S]*?startSingle\(uid,'home'\)/);
-  assert.match(html,/mount\(el\('quizComments'\),q.uid,\{shuffled:true,open:session.single&&session.returnTo==='home'\}/);
+  assert.match(html,/mount\(el\('quizComments'\),q.uid,\{shuffled:!q\.has_image,open:session.single&&session.returnTo==='home'\}/);
   assert.match(html,/else \{ if\(session.single&&session.returnTo==='home'\)\{session=null;renderHome\(\);\}/);
   assert.match(html,/const saveSession=\(\)=>\{if\(session&&!session.single\)/);
   assert.match(read('sw.js'),/features\/question-comments\/open-questions.js/);

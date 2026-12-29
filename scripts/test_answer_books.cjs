@@ -1,14 +1,14 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 const slice=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b));
-const tabs=['answer','mock','dictionary','dentalMaterials'].map(book=>({dataset:{book},hidden:false}));
+const tabs=['answer','answer5','answer6','mock','dictionary','dentalMaterials'].map(book=>({dataset:{book},hidden:false}));
 const screens=Object.fromEntries(['mockExam','mockSubjectPractice','dictionaryPractice','dictionaryList'].map(id=>[id,{classList:{contains:()=>true}}]));
 let homes=0,toasts=[];
 const context={
   console:{warn(){},log(){}},Date,JSON,Math,Map,Set,Object,Number,String,URL,
   location:{href:'https://app.test/index.html'},history:{replaceState(){}},
   window:{cbtUser:{uid:'learner',email:'learner@example.test',extraMaterials:false}},
-  document:{querySelector:()=>null,querySelectorAll:selector=>selector.includes('.book-tab')?tabs:[]},
+  document:{querySelector:()=>null,querySelectorAll:selector=>tabs.filter(tab=>selector.includes(`.book-tab[data-book="${tab.dataset.book}"]`))},
   el:id=>screens[id],toast:message=>toasts.push(message),renderHome:()=>{homes++;},
   mockHomeSelected:false,dictionaryHomeSelected:false,dentalMaterialsHomeSelected:false,
   settings:{activeBook:'book1'},activeBook:'book1',session:null,QUESTIONS:[],
@@ -21,7 +21,7 @@ const emptyStats=()=>({perQ:{},rankAttempts:[],answered:0,correct:0,curStreak:0,
 let statsByBook=Object.fromEntries(QUESTION_BOOK_KEYS.map(book=>[book,emptyStats()]));
 let stats=statsByBook.book1;
 function questionsLoaded(book){return DEFAULT_QUESTIONS_BY_BOOK[book].length>0;}
-async function loadDefaultQuestions(){}
+async function loadDefaultQuestions(book){await window.onLoadQuestions?.(book);}
 function resolveQuestions(){return DEFAULT_QUESTIONS_BY_BOOK[activeBook]||[];}
 ${slice('function isAccessOwner(', 'function isLeaderboardMember(')}
 ${slice('async function switchBook(', '/* ============ セッション ============ */')}
@@ -40,6 +40,8 @@ ${slice('function mergeCloudPayloads(', '// Detailed progress is loaded by UID')
   await vm.runInContext("switchBook('answer')",context);
   assert.equal(context.activeBook,'book1','rejected ANSWER switch keeps book1 active');
   assert.deepEqual(toasts,['この教材は管理者の許可が必要です']);
+  await vm.runInContext("switchBook('answer6')",context);
+  assert.equal(context.activeBook,'book1');
 
   context.window.cbtUser.extraMaterials=true;
   vm.runInContext('updateExtraMaterialsAccess(false)',context);
@@ -56,6 +58,13 @@ ${slice('function mergeCloudPayloads(', '// Detailed progress is loaded by UID')
   assert.equal(vm.runInContext("answerVolumeReady('answer5')",context),true,'画像演習 (answer5) is registered');
   assert.equal(vm.runInContext("questionBookForUid('ANS5-XR-001')",context),'answer5','ANS5- UIDs resolve to the image practice book');
   assert.equal(vm.runInContext("isAnswerVolume('answer5')",context),false,'画像演習 is its own tab, not an ANSWER volume');
+  assert.equal(vm.runInContext("answerVolumeReady('answer6')",context),true);
+  assert.equal(vm.runInContext("questionBookForUid('ANS6-2010-47-1')",context),'answer6');
+  assert.equal(vm.runInContext("isAnswerVolume('answer6')",context),false);
+  await vm.runInContext("switchBook('answer6')",context);
+  assert.equal(context.activeBook,'answer6');
+  await vm.runInContext("switchBook('answer')",context);
+  assert.equal(context.activeBook,'answer1','standalone tabs do not change the remembered volume');
   assert.equal(vm.runInContext("isAnswerVolume('answer4')",context),true);
   assert.equal(vm.runInContext("(()=>{const saved=BOOKS.answer4.files;BOOKS.answer4.files=[];const ready=answerVolumeReady('answer4');BOOKS.answer4.files=saved;return ready;})()",context),false,'empty volumes remain unavailable');
 
@@ -80,6 +89,32 @@ ${slice('function mergeCloudPayloads(', '// Detailed progress is loaded by UID')
   assert.match(source,/function updateStudyPlan\(uid,correct\)\{\s*if\(!planBookForUid\(uid\)\)return;/,'route updates reject non-route UIDs');
   assert.match(source,/if\(planBookForUid\(qkey\(q\)\)&&planFor\(\)\.active\)updateStudyPlan/,'normal ANSWER submissions cannot enter the route');
   assert.match(source,/if\(isAnswerBook\(activeBook\)&&!canUseExtraMaterials\(\)\)\{settings\.answerBook=activeBook;activeBook=settings\.activeBook='book1';\}/,'restored ANSWER selection remembers its volume and falls back before startup loading');
+
+  const resumed=[];
+  const saved={mode:'order',uids:['ANS1-001']};
+  Object.assign(context,{
+    el:()=>({addEventListener(event,handler){assert.equal(event,'click');context.clickResume=handler;}}),
+    resumeSession:(...args)=>resumed.push(args),
+    sessionStoreKey:()=>'book-session',
+    safeGet:key=>{assert.equal(key,'book-session');return saved;}
+  });
+  vm.runInContext(source.match(/^el\('resumeCard'\)\.addEventListener\('click',\(\)=>\{[\s\S]*?^\}\);/m)[0],context);
+  context.clickResume();
+  assert.deepEqual(resumed,[[saved]],'ANSWER resume uses its own session');
+  context.activeBook='book1';
+  context.clickResume();
+  assert.deepEqual(resumed,[[saved],[]],'regular resume uses the existing priority');
+  context.activeBook='answer1';
+  context.el=id=>screens[id];
+
+  context.window.onLoadQuestions=book=>{
+    assert.equal(book,'answer6');
+    context.window.cbtUser.extraMaterials=false;
+  };
+  await vm.runInContext("switchBook('answer6')",context);
+  assert.equal(context.activeBook,'answer1','permission loss during load prevents the switch');
+
+  assert.match(source,/@media\(min-width:680px\)\{\.book-switch\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\);\}\.book-switch:not\(\.extra-materials-enabled\)\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\);/);
 
   const beforeRevocation=homes;
   context.window.cbtUser.extraMaterials=false;

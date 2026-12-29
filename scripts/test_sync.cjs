@@ -7,7 +7,7 @@ const context={console:{warn(){}},Date,JSON,Math,Map,Set,Object,Number,String,wi
 vm.createContext(context);
 context.Blob=Blob;
 vm.runInContext(`const ROUTE_BOOK_KEYS=['book1','book2'];
-const ANSWER_BOOK_KEYS=['answer1','answer2','answer3','answer4'];
+const ANSWER_BOOK_KEYS=['answer1','answer2','answer3','answer4','answer5','answer6'];
 const QUESTION_BOOK_KEYS=[...ROUTE_BOOK_KEYS,...ANSWER_BOOK_KEYS];
 const emptyStats=()=>({perQ:{},rankAttempts:[]});
 function dateKey(value){const date=value||new Date();return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');}
@@ -20,10 +20,12 @@ ${slice('function mergeCloudPayloads(', "el('syncNowBtn').addEventListener")}
 vm.runInContext(`
 function payload(n,xp){return {activeBook:'book1',books:{book1:{perQ:{q:{c:n,w:0}}},book2:{perQ:{b:{c:3,w:2}}}},game:{xp},studyTime:{days:{'2026-09-23':{seconds:n,questions:5,book1:n,book2:0}}},studyPlans:{shared:{updatedAt:n,items:{q:{updatedAt:n,round:n}},assignments:{day:{uids:['q'],completedUids:{q:true},updatedAt:n}}}},practiceSets:{dictionary2:{index:1,updatedAt:n,answers:{A001:{attempts:[{picked:'B',correct:true,at:n}],lastCorrect:true,lastPicked:'B'}}}}};}
 const phone=payload(1977,13179),ipad=payload(1692,11294);
+phone.books.answer6={perQ:{'ANS6-2010-47-1':{c:0,w:1,h:{picked:'J',answer:'I',correct:false,at:1977}}}};
 for(const [a,b] of [[phone,ipad],[ipad,phone]]){
  const merged=mergeCloudPayloads(a,b);
  const encoded=encodeCloudProgress(merged),decoded=decodeCloudProgress(encoded);
  for(const key of ['books','studyPlans','mockExams','practiceSets','sessions'])assert(JSON.stringify(merged[key])===JSON.stringify(decoded[key]),'packed roundtrip '+key);
+ assert(decoded.books.answer6.perQ['ANS6-2010-47-1'].h?.picked==='J','CATO extended choice survives sync');
  assert(merged.books.book1.answered===1977&&merged.books.book1.correct===1977,'cumulative book1 totals survive both directions');
  assert(merged.books.book2.answered===5&&merged.books.book2.correct===3,'cumulative book2 totals remain separate');
  assert(merged.game.xp===13179,'XP never rolled back');

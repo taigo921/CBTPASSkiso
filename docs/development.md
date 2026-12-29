@@ -56,6 +56,7 @@ node scripts/test_text_questions.cjs
 node scripts/test_dictionary_review_modes.cjs
 node scripts/test_rank_progression.cjs
 node scripts/test_atlas_questions.cjs
+node scripts/test_cato_questions.cjs
 git diff --check
 ```
 
@@ -76,6 +77,7 @@ Firestore権限を変えた場合は、実プロジェクトではなくロー�
 |変更|重点テスト|
 |---|---|
 |問題JSON・問題数|JSON parse、UID重複・answer・画像、該当画面。登録は `BOOKS` と `sw.js` も確認|
+|CATO公開問題|`test_cato_questions.cjs` で年度別件数・連問番号・選択肢・解説・公式PDFのURLを検査。原本の問題文・選択肢本文・画像・PDFは配信しない|
 |通常演習・進捗|sync、progress preservation、browser two-device|
 |学習ルート|paper progress、route review、study plan load、question progress、sync|
 |学習分析|current accuracy、daily question counts|

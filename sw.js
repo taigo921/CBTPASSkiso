@@ -1,4 +1,4 @@
-const APP_BUILD='20261227-comment-profile-sync';
+const APP_BUILD='20261229-cato-public';
 const CACHE_NAME='cbtpass-offline-v1';
 const APP_SHELL=[
   './',

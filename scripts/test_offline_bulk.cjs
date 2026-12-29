@@ -82,29 +82,33 @@ function start({online=true,supported=true,controlled=true}={}){
   assert.match(html,/<button[^>]*id="offlineBulkSave"[^>]*hidden>まとめて保存<\/button>/);
   const app=start();
   const {files,saved,requests,pending,button,status,toasts,run}=app;
-  assert.equal(files.length,49);
+  assert.equal(files.length,50);
+  const bytes=files.reduce((total,file)=>total+fs.statSync(path.join(__dirname,'..',file)).size,0);
+  const label=`全${files.length}ファイルで約${Math.round(bytes/1_000_000)}MB`;
+  assert.ok(html.match(/<button[^>]*id="offlineBulkSave"[^>]*>/)[0].includes(`title="${label}。`));
+  console.log(`Offline bulk size: ${files.length} files, ${bytes} bytes`);
   const missing=files.slice(-4);
   for(const file of files.slice(0,-5))saved.set(key(file),new Response('[]'));
   await run(`cacheQuestionResponse(${JSON.stringify(files.at(-5))},new Response('[]'));finishOfflineQuestionCache()`);
   await run('renderOfflineStatus()');
   assert.equal(button.hidden,false);
-  assert.match(status.textContent,/45\/49/);
+  assert.match(status.textContent,/46\/50/);
 
   const firstRun=run('saveOfflineQuestions()');
   await run('saveOfflineQuestions()');
   await tick();
   assert.equal(button.disabled,true);
-  assert.match(status.textContent,/保存中 45\/49/);
+  assert.match(status.textContent,/保存中 46\/50/);
   assert.deepEqual(requests,missing.slice(0,3));
   pending.get(missing[0])(true);
   await tick();
-  assert.match(status.textContent,/保存中 46\/49/);
+  assert.match(status.textContent,/保存中 47\/50/);
   assert.deepEqual(requests,missing);
   for(const [file,finish] of pending)finish(file!==missing[1]);
   await firstRun;
   assert.equal(button.hidden,false);
   assert.equal(button.disabled,false);
-  assert.match(status.textContent,/48\/49/);
+  assert.match(status.textContent,/49\/50/);
   assert.equal(toasts.at(-1),'一部保存できませんでした。もう一度押してください');
 
   const retry=run('saveOfflineQuestions()');
@@ -151,7 +155,7 @@ function start({online=true,supported=true,controlled=true}={}){
   await uncontrolled.changeController(null);
   for(const file of uncontrolled.files)uncontrolled.saved.set(key(file),new Response('[]'));
   await uncontrolled.run('renderOfflineStatus()');
-  assert.match(uncontrolled.status.textContent,/49\/49/);
+  assert.match(uncontrolled.status.textContent,/50\/50/);
   assert.doesNotMatch(uncontrolled.status.textContent,/完了/,'cached files alone do not make the page offline-ready');
   await uncontrolled.changeController({});
   assert.match(uncontrolled.status.textContent,/完了/,'claiming the page rechecks readiness');

@@ -27,9 +27,9 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261227-comment-profile-sync">
-<link rel="stylesheet" href="features/text-question/text-question.css?v=20261227-comment-profile-sync">
-<link rel="stylesheet" href="features/question-comments/question-comments.css?v=20261227-comment-profile-sync">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261229-cato-public">
+<link rel="stylesheet" href="features/text-question/text-question.css?v=20261229-cato-public">
+<link rel="stylesheet" href="features/question-comments/question-comments.css?v=20261229-cato-public">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -213,7 +213,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
   .hero p{margin:0;color:var(--muted);font-size:14px;}
 
   .book-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 4px;padding:5px;background:#eaf0fa;border-radius:18px;}
-  @media(min-width:680px){.book-switch{grid-template-columns:repeat(7,minmax(0,1fr));}.book-switch:not(.extra-materials-enabled){grid-template-columns:repeat(2,minmax(0,1fr));}}
+  @media(min-width:680px){.book-switch{grid-template-columns:repeat(4,minmax(0,1fr));}.book-switch:not(.extra-materials-enabled){grid-template-columns:repeat(2,minmax(0,1fr));}}
   .book-tab{border:0;background:transparent;color:var(--muted);border-radius:14px;padding:12px 8px;cursor:pointer;text-align:center;}
   .book-tab b{display:block;font-size:15px;font-weight:800;}
   .book-tab span{display:block;font-size:11px;margin-top:1px;}
@@ -1608,6 +1608,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
       <button class="book-tab" data-book="book2" role="tab" aria-selected="false"><b>問題集2</b><span>臨床系</span></button>
       <button class="book-tab" data-book="answer" role="tab" aria-selected="false"><b>ANSWER</b><span>CBT対策4冊</span></button>
       <button class="book-tab" data-book="answer5" role="tab" aria-selected="false"><b>画像演習</b><span>病理・放射線</span></button>
+      <button class="book-tab" data-book="answer6" role="tab" aria-selected="false"><b>公開問題</b><span>CATO公式</span></button>
       <button class="book-tab" data-book="mock" role="tab" aria-selected="false"><b>麻布模試</b><span>CBT模試</span></button>
       <button class="book-tab" data-book="dictionary" role="tab" aria-selected="false"><b>CBT辞典</b><span>辞典②・③</span></button>
       <button class="book-tab" data-book="dentalMaterials" role="tab" aria-selected="false"><b>歯科理工</b><span>学校Forms</span></button>
@@ -1757,7 +1758,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
     </div>
     <div class="offline-status-row">
       <span class="offline-status pending" id="offlineStatus" aria-live="polite">📥 オフライン準備を確認中…</span>
-      <button type="button" id="offlineBulkSave" title="全49ファイルで約115MB。未保存のファイルだけを取得します。" onclick="saveOfflineQuestions()" hidden>まとめて保存</button>
+      <button type="button" id="offlineBulkSave" title="全50ファイルで約115MB。未保存のファイルだけを取得します。" onclick="saveOfflineQuestions()" hidden>まとめて保存</button>
     </div>
     <div class="cloud-status pending" id="cloudStatus" aria-live="polite">☁️ 学習記録の同期を確認中…</div>
     <div class="row-btns"><button class="ghost-btn" id="syncNowBtn">今すぐ同期</button><button class="ghost-btn" id="exportProgressBtn">進捗をバックアップ</button></div>
@@ -2239,17 +2240,17 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20261227-comment-profile-sync"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20261227-comment-profile-sync"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20261227-comment-profile-sync"></script>
-<script src="mock-assets/azabu-2026/text.js?v=20261227-comment-profile-sync"></script>
-<script src="features/text-question/text-question.js?v=20261227-comment-profile-sync"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20261227-comment-profile-sync"></script>
-<script src="features/private-mock/private-mock.js?v=20261227-comment-profile-sync"></script>
-<script src="features/question-comments/question-comments.js?v=20261227-comment-profile-sync"></script>
-<script src="features/question-comments/open-questions.js?v=20261227-comment-profile-sync"></script>
-<script src="features/question-comments/book-comments.js?v=20261227-comment-profile-sync"></script>
-<script src="features/whats-new/whats-new.js?v=20261227-comment-profile-sync"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20261229-cato-public"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20261229-cato-public"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20261229-cato-public"></script>
+<script src="mock-assets/azabu-2026/text.js?v=20261229-cato-public"></script>
+<script src="features/text-question/text-question.js?v=20261229-cato-public"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20261229-cato-public"></script>
+<script src="features/private-mock/private-mock.js?v=20261229-cato-public"></script>
+<script src="features/question-comments/question-comments.js?v=20261229-cato-public"></script>
+<script src="features/question-comments/open-questions.js?v=20261229-cato-public"></script>
+<script src="features/question-comments/book-comments.js?v=20261229-cato-public"></script>
+<script src="features/whats-new/whats-new.js?v=20261229-cato-public"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2271,15 +2272,15 @@ const BOOKS = {
   answer3:{title:'ANSWER③',subtitle:'臨床編',questionCount:773,files:["data/answer3-E1.json", "data/answer3-E2-1-E2-3.json", "data/answer3-E2-4-1-2.json", "data/answer3-E2-4-3-4.json", "data/answer3-E2-4-5.json", "data/answer3-E2-4-6.json", "data/answer3-E2-4-7-8.json", "data/answer3-E2-4-9-11.json"],extra:true},
   answer4:{title:'ANSWER④',subtitle:'臨床編',questionCount:800,files:["data/answer4-E3-1-2.json", "data/answer4-E3-3-1.json", "data/answer4-E3-3-2.json", "data/answer4-E3-3-3.json", "data/answer4-E3-4-1.json", "data/answer4-E3-4-2a.json", "data/answer4-E3-4-2b.json", "data/answer4-E3-4-3.json", "data/answer4-E4-1a.json", "data/answer4-E4-1b.json", "data/answer4-E4-2.json", "data/answer4-E5-E6.json"],extra:true},
   // 画像は日本臨床口腔病理学会「口腔病理基本画像アトラス」へのリンクのみ（アプリ内に画像を持たない）
-  answer5:{title:'画像演習',subtitle:'病理・放射線（口腔病理基本画像アトラス）',questionCount:60,files:["data/atlas-patho-radio.json"],extra:true}
+  answer5:{title:'画像演習',subtitle:'病理・放射線（口腔病理基本画像アトラス）',questionCount:60,files:["data/atlas-patho-radio.json"],extra:true},
+  answer6:{title:'公開問題',subtitle:'CATO公開問題（2007・2009・2010年度）',questionCount:188,files:["data/cato-public.json"],extra:true}
 };
 const ROUTE_BOOK_KEYS=['book1','book2'];
-const ANSWER_BOOK_KEYS=['answer1','answer2','answer3','answer4','answer5'];
+const ANSWER_BOOK_KEYS=['answer1','answer2','answer3','answer4','answer5','answer6'];
 const QUESTION_BOOK_KEYS=[...ROUTE_BOOK_KEYS,...ANSWER_BOOK_KEYS];
 const isAnswerBook=book=>ANSWER_BOOK_KEYS.includes(book);
-// 画像演習は保存・権限をANSWERと共有するが、ホームでは独立したタブとして扱う
-const ATLAS_BOOK='answer5';
-const isAnswerVolume=book=>isAnswerBook(book)&&book!==ATLAS_BOOK;
+const STANDALONE_ANSWER_BOOK_KEYS=['answer5','answer6'];
+const isAnswerVolume=book=>isAnswerBook(book)&&!STANDALONE_ANSWER_BOOK_KEYS.includes(book);
 const answerVolumeReady=book=>isAnswerBook(book)&&((BOOKS[book].files||[]).length>0||(DEFAULT_QUESTIONS_BY_BOOK[book]||[]).length>0);
 
 // 模試は通常の問題集・忘却曲線・同期成績に混ぜない。公式解答まで照合できた問題から追加する。
@@ -2778,7 +2779,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261227-comment-profile-sync';
+const SERVICE_WORKER_BUILD='20261229-cato-public';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -2914,7 +2915,7 @@ function updateExtraMaterialsAccess(returnHome=true){
   const allowed=canUseExtraMaterials();
   const privateExamClosed=window.privateMock?.updateAccess();
   document.querySelector('.book-switch')?.classList.toggle('extra-materials-enabled',allowed);
-  document.querySelectorAll('.book-tab[data-book="answer"],.book-tab[data-book="answer5"],.book-tab[data-book="mock"],.book-tab[data-book="dictionary"],.book-tab[data-book="dentalMaterials"]').forEach(tab=>tab.hidden=!allowed);
+  document.querySelectorAll('.book-tab[data-book="answer"],.book-tab[data-book="answer5"],.book-tab[data-book="answer6"],.book-tab[data-book="mock"],.book-tab[data-book="dictionary"],.book-tab[data-book="dentalMaterials"]').forEach(tab=>tab.hidden=!allowed);
   if(allowed){
     if(returnHome&&mockHomeSelected)window.privateMock?.renderHome();
     return;
@@ -3287,7 +3288,7 @@ const qno=q=>q.display_no||q.id;
 function planQuestions(){return [...(DEFAULT_QUESTIONS_BY_BOOK.book1||[]),...(DEFAULT_QUESTIONS_BY_BOOK.book2||[])];}
 function planBookForUid(uid){return (DEFAULT_QUESTIONS_BY_BOOK.book1||[]).some(q=>qkey(q)===uid)?'book1':((DEFAULT_QUESTIONS_BY_BOOK.book2||[]).some(q=>qkey(q)===uid)?'book2':null);}
 function questionBookForUid(uid){
-  const answerMatch=String(uid||'').match(/^ANS([1-5])-/);if(answerMatch)return `answer${answerMatch[1]}`;
+  const answerMatch=String(uid||'').match(/^ANS([1-6])-/);if(answerMatch)return `answer${answerMatch[1]}`;
   return QUESTION_BOOK_KEYS.find(book=>(DEFAULT_QUESTIONS_BY_BOOK[book]||[]).some(q=>qkey(q)===uid))||null;
 }
 function planQuestion(uid){return planQuestions().find(q=>qkey(q)===uid);}
@@ -3572,11 +3573,18 @@ function renderGuideLinks(q){
 }
 // 外部画像は口腔病理基本画像アトラスのURLだけを開く（データ改変で任意のURLへ飛ばさない）
 function atlasUrl(url){return typeof url==='string'&&url.startsWith('https://www.jsop.or.jp/atlas/')?url:'';}
+function catoPdfUrl(url){return typeof url==='string'&&/^https:\/\/www\.cato\.or\.jp\/pdf\/cbt_shigaku20(07|09|10)\.pdf#page=[1-9]\d?$(?![\s\S])/.test(url)?url:'';}
+function catoPdfLink(url){
+  const link=document.createElement('a');link.className='atlas-link';link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+  link.textContent=`📄 公式PDFを開く（${url.split('#page=')[1]} ページ）`;
+  return link;
+}
 function renderAtlasSource(q){
   const box=el('qAtlasSource');box.textContent='';
-  const page=atlasUrl(q.atlas_page);
-  if(!page&&!q.source){box.classList.add('hidden');return;}
+  const page=atlasUrl(q.atlas_page),catoPdf=catoPdfUrl(q.official_pdf);
+  if(!page&&!catoPdf&&!q.source){box.classList.add('hidden');return;}
   if(page){const a=document.createElement('a');a.className='atlas-link';a.href=page;a.target='_blank';a.rel='noopener noreferrer';a.textContent='📖 アトラスで解説・ガイド付き画像を見る';box.appendChild(a);box.appendChild(document.createElement('br'));}
+  if(catoPdf){box.appendChild(catoPdfLink(catoPdf));box.appendChild(document.createElement('br'));}
   if(q.source){const s=document.createElement('span');s.textContent='出典：'+q.source;box.appendChild(s);}
   box.classList.remove('hidden');
 }
@@ -5121,7 +5129,7 @@ function renderHome(refreshMockMeta=false){
   el('dictionaryHome').classList.toggle('hidden',!dictionaryHomeSelected&&!dentalMaterialsHomeSelected);
   el('bookTitle').textContent=dentalMaterialsHomeSelected?'歯科理工 Forms':dictionaryHomeSelected?'CBT辞典':mockHomeSelected?'2026 9/19 麻布模試':book.title;
   el('qcount').textContent=dentalMaterialsHomeSelected?'学校配布Forms・正答確認済み47問':dictionaryHomeSelected?'辞典②・③の専用演習':mockHomeSelected?'6ブロック・320問':answerSelected&&!answerVolumeReady(activeBook)?`${book.subtitle} ・ 準備中`:`${book.subtitle} ・ 全 ${QUESTIONS.length} 問`;
-  el('answerVolumeSelector').classList.toggle('hidden',!answerSelected||activeBook===ATLAS_BOOK||mockHomeSelected||dictionaryHomeSelected||dentalMaterialsHomeSelected);
+  el('answerVolumeSelector').classList.toggle('hidden',!isAnswerVolume(activeBook)||mockHomeSelected||dictionaryHomeSelected||dentalMaterialsHomeSelected);
   document.querySelectorAll('[data-answer-book]').forEach(button=>{
     const volume=button.dataset.answerBook,ready=answerVolumeReady(volume);
     button.classList.toggle('on',volume===activeBook);button.disabled=!ready;
@@ -5129,7 +5137,7 @@ function renderHome(refreshMockMeta=false){
   });
   el('planModeBtn').classList.toggle('hidden',answerSelected);
   document.querySelectorAll('.book-tab').forEach(tab=>{
-    const selectedTab=dentalMaterialsHomeSelected?'dentalMaterials':dictionaryHomeSelected?'dictionary':mockHomeSelected?'mock':activeBook===ATLAS_BOOK?ATLAS_BOOK:answerSelected?'answer':activeBook;
+    const selectedTab=dentalMaterialsHomeSelected?'dentalMaterials':dictionaryHomeSelected?'dictionary':mockHomeSelected?'mock':isAnswerVolume(activeBook)?'answer':activeBook;
     const on=tab.dataset.book===selectedTab;
     tab.classList.toggle('on',on);tab.setAttribute('aria-selected',on?'true':'false');
   });
@@ -5196,6 +5204,7 @@ async function switchBook(book,fromOpenQuestion=false){
   if(!questionsLoaded(book)){
     toast(`${BOOKS[book].title}を準備中…`);
     try{await loadDefaultQuestions(book);}catch(_){toast('問題データを読み込めませんでした。通信を確認して再度お試しください');return;}
+    if(isAnswerBook(book)&&!canUseExtraMaterials())return;
   }
   if(session&&session.records&&session.idx<session.uids.length)saveSession();
   saveStats();
@@ -5252,7 +5261,7 @@ function resumeSession(savedOverride=null){
 let answered=false, picked=null, choiceCanonicalToDisplay={};
 function shuffledChoices(q){
   const displayKeys=Object.keys(q.choices);
-  // 画像付きの問題は画像内に選択肢記号(A〜E)が写っていることがあるため、並べ替えずに原本の順で出す
+  // 画像付きの問題は画像内に選択肢記号が写っていることがあるため、並べ替えずに原本の順で出す
   const canonicalKeys=q.has_image?displayKeys.slice():shuffle(displayKeys.slice());
   choiceCanonicalToDisplay={};
   return canonicalKeys.map((canonicalKey,index)=>{
@@ -5262,12 +5271,11 @@ function shuffledChoices(q){
   });
 }
 function displayedExplanationLabels(labels,map=choiceCanonicalToDisplay){
-  return String(labels||'').replace(/[A-E]/g,key=>map[key]||key);
+  return String(labels||'').replace(/[A-Z]/g,key=>map[key]||key);
 }
-function explanationsInDisplayedOrder(explanations,map=choiceCanonicalToDisplay,choiceKeys=['A','B','C','D','E']){
-  // 選択肢は毎回シャッフルされるため、解説もその回に見えている A→E の順にそろえる。
+function explanationsInDisplayedOrder(explanations,map=choiceCanonicalToDisplay,choiceKeys=Object.values(map).sort()){
   return (explanations||[]).map((item,index)=>{
-    const labels=String(item?.labels||'').match(/[A-E]/g)||[];
+    const labels=String(item?.labels||'').match(/[A-Z]/g)||[];
     const positions=labels.map(key=>choiceKeys.indexOf(map[key]||key)).filter(position=>position>=0);
     return {item,index,position:positions.length?Math.min(...positions):Number.MAX_SAFE_INTEGER};
   }).sort((a,b)=>a.position-b.position||a.index).map(entry=>entry.item);
@@ -5314,8 +5322,11 @@ function renderQuestion(){
     img.classList.add('hidden');
   }else{
     fig.classList.add('hidden');fig.removeAttribute('src');
-    const atlasImage=atlasUrl(q.image_link);
-    if(atlasImage){
+    const atlasImage=atlasUrl(q.image_link),catoPdf=catoPdfUrl(q.official_pdf);
+    if(catoPdf){
+      img.textContent=q.image_note||'';
+      img.appendChild(document.createElement('br'));img.appendChild(catoPdfLink(catoPdf));img.classList.remove('hidden');
+    }else if(atlasImage){
       img.textContent='🖼 '+(q.image_note||'この問題の画像はリンク先で表示します。');
       const a=document.createElement('a');a.className='atlas-link';a.href=atlasImage;a.target='_blank';a.rel='noopener noreferrer';a.textContent='🔗 画像を開く';
       img.appendChild(document.createElement('br'));img.appendChild(a);img.classList.remove('hidden');
@@ -5333,7 +5344,7 @@ function renderQuestion(){
 
   // choices
   const wrap=el('qChoices');wrap.innerHTML='';
-  // 内容を毎回並べ替え、画面上のA〜Eも振り直す。採点と保存は元の選択肢キーで行う。
+  // 内容を毎回並べ替え、画面上の選択肢記号も振り直す。採点と保存は元の選択肢キーで行う。
   shuffledChoices(q).forEach(choice=>{
     const b=document.createElement('button');b.className='choice';b.dataset.key=choice.canonicalKey;
     b.innerHTML=`<span class="key">${choice.displayKey}</span><span class="ctext">${escapeHtml(choice.text)}</span>`;
@@ -5500,7 +5511,7 @@ function submit(skip){
   const intro=el('expIntro');
   if(q.explanation_intro){intro.textContent=q.explanation_intro;intro.classList.remove('hidden');}else intro.classList.add('hidden');
   const list=el('expList');list.innerHTML='';
-  explanationsInDisplayedOrder(q.explanation).forEach(it=>{
+  explanationsInDisplayedOrder(q.explanation,choiceCanonicalToDisplay,Object.keys(q.choices)).forEach(it=>{
     const mk=it.mark||'';const cls=(mk.includes('✗')&&mk.includes('○'))?'':(mk.includes('○')?'o':(mk.includes('✗')?'x':''));
     const d=document.createElement('div');d.className='exp-item';
     d.innerHTML=`<span class="m ${cls}">${escapeHtml(mk)}</span><span><span class="lab">${escapeHtml(displayedExplanationLabels(it.labels))}：</span>${escapeHtml(it.text||'')}</span>`;
@@ -5509,7 +5520,7 @@ function submit(skip){
   renderGuideLinks(q);
   renderAtlasSource(q);
   el('resultBlock').classList.remove('hidden');
-  window.questionComments?.mount(el('quizComments'),q.uid,{shuffled:true,open:session.single&&session.returnTo==='home'});
+  window.questionComments?.mount(el('quizComments'),q.uid,{shuffled:!q.has_image,open:session.single&&session.returnTo==='home'});
   el('nextBtn').textContent=(session.idx<session.uids.length-1)?'次の問題へ ›':lastLabel();
   el('nextBtn').disabled=false;
   setProgress((session.idx+1)/session.uids.length*100);
@@ -5568,11 +5579,13 @@ function finish(){
     if(q.explanation_intro)h+=`<div style="margin-bottom:6px;">${escapeHtml(q.explanation_intro)}</div>`;
     explanationsInDisplayedOrder(q.explanation,r.choiceMap||{},Object.keys(q.choices||{})).forEach(it=>{h+=`<div style="margin-bottom:5px;"><b>${escapeHtml(it.mark||'')} ${escapeHtml(displayedExplanationLabels(it.labels,r.choiceMap||{}))}：</b>${escapeHtml(it.text||'')}</div>`;});
     body.innerHTML=h;
+    const catoPdf=catoPdfUrl(q.official_pdf);
+    if(catoPdf)body.appendChild(catoPdfLink(catoPdf));
     const comments=document.createElement('div');
     comments.setAttribute('data-question-comments','');
     body.appendChild(comments);
     item.querySelector('.rev-top').addEventListener('click',()=>{
-      if(item.classList.toggle('open'))window.questionComments?.mount(comments,r.uid,{shuffled:true});
+      if(item.classList.toggle('open'))window.questionComments?.mount(comments,r.uid,{shuffled:!q.has_image});
       else window.questionComments?.unmount(comments);
     });
     wrap.appendChild(item);
@@ -6219,7 +6232,12 @@ el('sectionStartBack').addEventListener('click',openSectionList);
 document.querySelectorAll('#filterBar .fbtn').forEach(b=>b.addEventListener('click',()=>{listFilter=b.dataset.f;renderList();}));
 document.querySelectorAll('#listSortBar .fbtn').forEach(b=>b.addEventListener('click',()=>{listSort=b.dataset.sort;renderList();}));
 el('listPracticeBtn').addEventListener('click',()=>startListOrderSession());
-el('resumeCard').addEventListener('click',resumeSession);
+el('resumeCard').addEventListener('click',()=>{
+  if(!isAnswerBook(activeBook)){resumeSession();return;}
+  const saved=safeGet(sessionStoreKey());
+  if(saved?.mode)resumeSession(saved);
+  else renderHome();
+});
 el('nextBtn').addEventListener('click',next);
 el('prevBtn').addEventListener('click',prev);
 el('qEndlessStop').addEventListener('click',stopEndlessStudy);

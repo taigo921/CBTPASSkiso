@@ -2,6 +2,15 @@
   // 新しいお知らせを先頭に追加する。id は再利用しない。
   const WHATS_NEW = [
     {
+      id:'2026-12-29-cato-public',
+      date:'2026-12-29',
+      emoji:'📄',
+      audience:'extra',
+      title:'CATOの公開問題188問を追加しました',
+      body:'問題は公式PDFで読み、アプリで解答と解説を確認できます。',
+      action:{label:'公開問題を開く',book:'answer6'}
+    },
+    {
       id:'2026-12-26-comment-list',
       date:'2026-12-26',
       emoji:'💬',

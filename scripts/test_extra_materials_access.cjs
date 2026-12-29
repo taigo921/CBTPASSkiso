@@ -1,12 +1,12 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=fs.readFileSync(require('node:path').join(__dirname,'../index.html'),'utf8');
 const slice=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b));
-const tabs=['answer','mock','dictionary','dentalMaterials'].map(book=>({dataset:{book},hidden:false}));
+const tabs=['answer','answer5','answer6','mock','dictionary','dentalMaterials'].map(book=>({dataset:{book},hidden:false}));
 const screens=Object.fromEntries(['mockExam','mockSubjectPractice','dictionaryPractice','dictionaryList'].map(id=>[id,{classList:{contains:()=>true}}]));
 let homes=0,toasts=[];
 const context={
   window:{cbtUser:{uid:'learner',email:'learner@example.test',extraMaterials:false}},
-  document:{querySelector:()=>null,querySelectorAll:selector=>selector.includes('.book-tab')?tabs:[]},
+  document:{querySelector:()=>null,querySelectorAll:selector=>tabs.filter(tab=>selector.includes(`.book-tab[data-book="${tab.dataset.book}"]`))},
   el:id=>screens[id],renderHome:()=>{homes++;},toast:message=>toasts.push(message),
   mockHomeSelected:false,dictionaryHomeSelected:false,dentalMaterialsHomeSelected:false,
   BOOKS:{book1:{title:'問題集1'},book2:{title:'問題集2'}},activeBook:'book1',

@@ -27,7 +27,7 @@ const {collection,doc,getDoc,getDocs,setDoc,deleteDoc,updateDoc,query,orderBy,li
     const anon=env.unauthenticatedContext().firestore();
     const index=(db,id='all')=>doc(db,'questionCommentIndex',id);
     const extra=db=>index(db,'extra');
-    const extraId='AZA-1-1';
+    const extraId='ANS6-2010-47-1';
     const thread=(db,id='B3-001')=>collection(db,'questionComments',id,'comments');
     const comment=(db,n=1,id)=>doc(thread(db,id),String(n).padStart(20,'0'));
     const data=(patch={})=>({
@@ -55,7 +55,8 @@ const {collection,doc,getDoc,getDocs,setDoc,deleteDoc,updateDoc,query,orderBy,li
     await no(deleteDoc(index(admin)));
     await no(read(learner,'unknown-123'));
     await no(setDoc(comment(learner,2,'unknown-123'),data()));
-    for(const id of ['ANS1-A-1-1-001','DICT2-E2027','DENTAL-MATERIALS-003','AZA-1-1','AZB1-001']){
+    const catoIds=['ANS6-2007-04','ANS6-2009-35-2','ANS6-2010-47-1','ANS6-2010-59-4'];
+    for(const id of ['ANS1-A-1-1-001','DICT2-E2027','DENTAL-MATERIALS-003','AZA-1-1','AZB1-001',...catoIds]){
       await no(read(learner,id));
       await no(setDoc(comment(learner,2,id),data()));
       await ok(read(admin,id));
@@ -77,6 +78,11 @@ const {collection,doc,getDoc,getDocs,setDoc,deleteDoc,updateDoc,query,orderBy,li
       await setDoc(doc(db,'activity','learner'),{lastSeenAt:new Date()});
     });
     await ok(read(learner,extraId));
+    for(const id of catoIds)await ok(read(learner,id));
+    for(const id of ['ANS6-2008-04','ANS6-2010-4','ANS6-2010-004','ANS6-2010-47-0','ANS6-2010-47-5','ANS6-2010-47-1-2']){
+      await no(read(admin,id));
+      await no(setDoc(comment(learner,2,id),data()));
+    }
     await ok(getDoc(extra(learner)));
     await ok(getDoc(extra(admin)));
     const extraPost=writeBatch(learner);

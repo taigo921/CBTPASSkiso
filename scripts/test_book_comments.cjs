@@ -157,7 +157,7 @@ async function verifyTabs(){
   const materials={
     book1:['A1-001'],book2:['E1-001'],
     answer1:['ANS1-A1-001'],answer2:['ANS2-C2-001'],answer3:['ANS3-E1-001'],answer4:['ANS4-E3-001'],
-    answer5:['ANS5-XR-001'],mock:['AZA-1-1','AZB1-001'],
+    answer5:['ANS5-XR-001'],answer6:['ANS6-2010-47-1'],mock:['AZA-1-1','AZB1-001'],
     dictionary:['DICT2-A1','DICT3-M1-001','DICT3-M2-001'],dentalMaterials:['DENTAL-MATERIALS-001']
   };
   app.config.counts=Object.fromEntries(Object.values(materials).flat().map(id=>[id,1]));
