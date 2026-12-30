@@ -1,4 +1,4 @@
-const APP_BUILD='20261230-dictionary-unanswered';
+const APP_BUILD='20261230-dictionary-photos';
 const CACHE_NAME='cbtpass-offline-v1';
 const APP_SHELL=[
   './',
@@ -22,7 +22,10 @@ const APP_SHELL=[
   './dictionary-assets/dental-materials/manifest.json',
   './dictionary-assets/exercises/text.json',
   './dictionary-assets/mock-exams/text.json',
-  './dictionary-assets/dental-materials/text.json'
+  './dictionary-assets/dental-materials/text.json',
+  // Refresh the replaced figures during updates.
+  './dictionary-assets/exercises/figures/e3133-q1b.webp',
+  './dictionary-assets/exercises/figures/e3173-q1b.webp'
 ];
 // Clear legacy source-image data once per cache. Later installs preserve downloaded books.
 const UPDATED_DATA_PURGE_MARKER='./__purged-updated-data-v1';
