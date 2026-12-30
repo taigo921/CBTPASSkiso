@@ -129,17 +129,17 @@
   function canPublish(state){
     return state.uid===window.cbtUser?.uid&&window.openQuestions?.allows(state.id);
   }
-  function publish(state,rows,count,needsCheck=false,deletedId){
-    if(canPublish(state))window.openQuestions.record(state.id,rows,count,{needsCheck,deletedId});
+  function publish(state,rows,count,needsCheck=false,deletedId,resolvedId){
+    if(canPublish(state))window.openQuestions.record(state.id,rows,count,{needsCheck,deletedId,resolvedId});
   }
-  function publishMutation(state,rows,count,delta,{deletedId,
+  function publishMutation(state,rows,count,delta,{deletedId,resolvedId,
     needsCheck=state.total==null||state.total+delta!==count||!rows||rows.length<Math.min(200,count)}={}){
     state.total=needsCheck?null:count;
     applyCount(state,count);
     reads.delete(state.id);
     if(needsCheck)threads.delete(state.id);
     else rememberThread(state.id,rows,count);
-    publish(state,rows,count,needsCheck,deletedId);
+    publish(state,rows,count,needsCheck,deletedId,resolvedId);
     window.bookComments?.changed(state.id,rows,count,deletedId);
   }
   function errorText(error){
@@ -392,8 +392,19 @@
   }
   function deleteButton(id,row,status,scope){
     if(!canManageUsers())return;
-    const control=button('削除',()=>removeComment(id,row,status,control,scope()),'qc-text-button qc-delete');
-    // Keep a focused reply input focused when the administrator taps another row.
+    return mutationButton('削除',id,row,control=>removeComment(id,row,status,control,scope()),'qc-text-button qc-delete');
+  }
+  function canResolve(row){
+    return row.uid===window.cbtUser?.uid||canManageUsers();
+  }
+  function resolveButton(id,row,status,scope){
+    if(!canResolve(row))return;
+    return mutationButton('解決した',id,row,control=>resolveComment(id,row,status,control,scope()));
+  }
+  const mutationControls=new WeakSet();
+  function mutationButton(label,id,row,action,className){
+    const control=button(label,()=>action(control),className);
+    mutationControls.add(control);
     control.onpointerdown=event=>{
       if(document.activeElement?.tagName==='TEXTAREA')event.preventDefault();
     };
@@ -404,6 +415,41 @@
     }
     return control;
   }
+  function startMutation(id,row,control,status,inScope,{lockAcrossVisits=false}={}){
+    const uid=owner,revision=generation,pending=mutations,extraAccess=extra;
+    const sameAccount=()=>revision===generation&&uid===window.cbtUser?.uid&&
+      (standard(id)||(extraAccess===extra&&canUseExtraMaterials()));
+    const current=()=>sameAccount()&&inScope();
+    const controls=new Set([control]);
+    for(const item of control.parentElement?.children??[]){
+      if(mutationControls.has(item))controls.add(item);
+    }
+    const mutation={commentId:row.id,current:lockAcrossVisits?sameAccount:current,controls};
+    pending.set(id,mutation);
+    for(const item of controls)item.disabled=true;
+    status.textContent='';
+    function updateSendButtons(){
+      for(const view of mounted.values())if(view.id===id&&active(view))paintSend(view);
+    }
+    updateSendButtons();
+    return {uid,sameAccount,current,finish(){
+      if(pending.get(id)===mutation){
+        pending.delete(id);
+        if(sameAccount())updateSendButtons();
+      }
+      if(sameAccount())for(const item of controls)item.disabled=false;
+    }};
+  }
+  function preserveTextareaPosition(){
+    const focused=document.activeElement;
+    const top=focused?.tagName==='TEXTAREA'?focused.getBoundingClientRect().top:undefined;
+    return ()=>{
+      if(top>=0&&top<window.innerHeight&&document.activeElement===focused&&focused.isConnected){
+        const offset=focused.getBoundingClientRect().top-top;
+        if(offset)window.scrollBy({top:offset,behavior:'instant'});
+      }
+    };
+  }
   async function removeComment(id,row,status,control,inScope){
     syncAccess();
     if(!inScope()||!control.isConnected||control.disabled||mutations.has(id)||!canManageUsers())return;
@@ -411,25 +457,13 @@
     const preview=chars.slice(0,30).join('')+(chars.length>30?'…':'');
     if(!window.confirm(`このコメントを削除しますか？\n\n${commentProfile(row).username}さん\n「${preview}」`))return;
 
-    const uid=owner,revision=generation,pending=mutations,extraAccess=extra;
-    const sameAccount=()=>revision===generation&&uid===window.cbtUser?.uid&&
-      (standard(id)||(extraAccess===extra&&canUseExtraMaterials()));
-    const current=()=>sameAccount()&&inScope();
+    const {uid,sameAccount,current,finish}=startMutation(id,row,control,status,inScope);
     const total=indexedCount(id)??threads.get(id)?.expected;
     const prior=cachedThread(id,total);
     let rows=prior?.filter(item=>item.id!==row.id);
     let count,missing=false;
-    const deletion={commentId:row.id,current,controls:new Set([control])};
-    pending.set(id,deletion);
-    control.disabled=true;
-    status.textContent='';
-    function updateSendButtons(){
-      for(const view of mounted.values())if(view.id===id&&active(view))paintSend(view);
-    }
-    updateSendButtons();
     function commit(needsCheck){
-      const focused=document.activeElement;
-      const top=focused?.tagName==='TEXTAREA'?focused.getBoundingClientRect().top:undefined;
+      const restorePosition=preserveTextareaPosition();
       try{
         const key=draftKey({id,uid});
         const draft=JSON.parse(sessionStorage.getItem(key));
@@ -450,10 +484,7 @@
         paintForm(view);
       }
       publishMutation({id,uid,total},rows,count,-1,{deletedId:row.id,needsCheck});
-      if(top>=0&&top<window.innerHeight&&document.activeElement===focused&&focused.isConnected){
-        const offset=focused.getBoundingClientRect().top-top;
-        if(offset)window.scrollBy({top:offset,behavior:'instant'});
-      }
+      restorePosition();
     }
     try{
       const api=cloud(id);
@@ -490,11 +521,45 @@
     }catch(error){
       if(current())status.textContent=errorText(error);
     }finally{
-      if(pending.get(id)===deletion){
-        pending.delete(id);
-        if(sameAccount())updateSendButtons();
+      finish();
+    }
+  }
+  async function resolveComment(id,row,status,control,inScope){
+    syncAccess();
+    if(!inScope()||!control.isConnected||control.disabled||control.hidden||mutations.has(id)||!canResolve(row))return;
+    if(!window.confirm('この質問を解決済みにしますか？\n\n「回答募集中」から消え、コメント欄には残ります。'))return;
+
+    const {uid,sameAccount,current,finish}=startMutation(id,row,control,status,inScope,{lockAcrossVisits:true});
+    try{
+      let rows=await fetchThread(id,{force:true});
+      if(!sameAccount())return;
+      const total=threadTotal(id,rows);
+      let count=total??rows.length;
+      let delta=0;
+      if(openQuestions(rows).some(question=>question.id===row.id)){
+        const result=await cloud(id).addQuestionComment(id,{kind:'thought',text:'✅ 解決しました',replyTo:row.id});
+        if(!sameAccount())return;
+        rows=[...rows,result.comment].slice(-200);
+        count=result.count;
+        delta=1;
       }
-      if(sameAccount())for(const item of deletion.controls)item.disabled=false;
+      const restorePosition=preserveTextareaPosition();
+      const state={id,uid,total};
+      publishMutation(state,rows,count,delta,{resolvedId:row.id});
+      for(const view of mounted.values())if(view.id===id&&active(view)){
+        view.rows=rows;
+        view.total=state.total;
+        if(!view.panel.hidden){
+          view.ready=true;
+          paintRows(view,view.rows);
+        }
+        paintForm(view);
+      }
+      restorePosition();
+    }catch(error){
+      if(current())status.textContent=errorText(error);
+    }finally{
+      finish();
     }
   }
   function applyCount(state,count){
@@ -538,6 +603,10 @@
       if(committed&&current())for(const view of mounted.values())if(view.id===state.id&&active(view))paintForm(view);
     }
   }
+  function threadTotal(id,rows){
+    const indexed=indexedCount(id);
+    return rows.length<200?rows.length:indexed>=200?indexed:null;
+  }
   async function load(state,force=false){
     if(!active(state)||state.busy||state.panel.hidden)return;
     state.forcedProfiles=force?new Set():undefined;
@@ -549,8 +618,7 @@
     },rows=>{
       state.rows=rows;
       state.ready=true;
-      const indexed=indexedCount(state.id);
-      state.total=rows.length<200?rows.length:indexed>=200?indexed:null;
+      state.total=threadTotal(state.id,rows);
       const count=state.total??rows.length;
       if(state.total!==null)window.bookComments?.changed(state.id,rows,count);
       if(canPublish(state)){
@@ -650,5 +718,5 @@
     if(open)toggle.onclick();
   }
 
-  window.questionComments={mount,unmount,fetchCounts,fetchThread,cachedThread,renderRows,deleteButton,appendAuthor,refreshProfiles,updateProfiles,openQuestions,commentTime,updateAccess,unavailable,refreshAvailability};
+  window.questionComments={mount,unmount,fetchCounts,fetchThread,cachedThread,renderRows,deleteButton,resolveButton,appendAuthor,refreshProfiles,updateProfiles,openQuestions,commentTime,updateAccess,unavailable,refreshAvailability};
 })();

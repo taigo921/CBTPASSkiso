@@ -47,12 +47,13 @@
   }
   function closeInline(){
     if(!view?.inline)return;
-    const {id,key,slot,trigger,badge,replied}=view.inline;
+    const {id,key,slot,trigger,badge,replied,resolve}=view.inline;
     view.inline=null;
     window.questionComments.unmount(slot);
     trigger.setAttribute('aria-expanded','false');
     trigger.textContent='答える';
     badge.hidden=true;
+    if(resolve)resolve.hidden=false;
     if(replied&&!account?.cache.get(id)?.open.some(question=>JSON.stringify([id,question.id])===key)){
       view.rows=view.rows.filter(item=>{
         if(item.key!==key)return true;
@@ -113,32 +114,34 @@
     return navigator.onLine!==false&&user?.allowed&&user.emailVerified&&
       !schoolRestriction(user)&&document.getElementById('schoolGate')?.hidden!==false;
   }
-  function record(id,rows,count,{repaint=true,needsCheck=false,deletedId}={}){
+  function record(id,rows,count,{repaint=true,needsCheck=false,deletedId,resolvedId}={}){
     const state=syncAccess();
     if(!state||!allows(id))return;
     state.observed.set(id,{});
     if(needsCheck)visit?.attempted.add(id);
-    if(view?.inline?.id===id&&view.inline.questionId===deletedId)closeInline();
+    const removedId=deletedId||resolvedId;
+    if(view?.inline?.id===id&&view.inline.questionId===removedId)closeInline();
     if(view?.inline?.id===id&&rows){
       const inline=view.inline;
       inline.replied=rows.some(row=>row.replyTo===inline.questionId);
       inline.badge.hidden=!inline.replied;
+      if(inline.resolve)inline.resolve.hidden=inline.replied;
       inline.trigger.textContent='閉じる';
     }
-    const provisionalDelete=deletedId&&needsCheck;
-    if(count<=0&&!provisionalDelete)state.cache.delete(id);
+    const provisionalRemoval=removedId&&needsCheck;
+    if(count<=0&&!provisionalRemoval)state.cache.delete(id);
     else{
-      const open=rows&&!provisionalDelete?window.questionComments.openQuestions(rows).map(row=>{
+      const open=rows&&!provisionalRemoval?window.questionComments.openQuestions(rows).filter(row=>row.id!==resolvedId).map(row=>{
         const date=row.createdAt?.toDate?.()??row.createdAt;
         return {id:row.id,uid:row.uid,username:row.username,
           text:Array.from(row.text).slice(0,80).join(''),at:Number(date)||0};
-      }):(state.cache.get(id)?.open||[]).filter(question=>question.id!==deletedId);
+      }):(state.cache.get(id)?.open||[]).filter(question=>question.id!==removedId);
       state.cache.set(id,{count,checkedAt:needsCheck?null:Date.now(),open});
     }
     save(state);
     if(visit&&repaint){
-      if(deletedId)view.showEmpty=true;
-      paint(!!deletedId,!!deletedId);
+      if(removedId)view.showEmpty=true;
+      paint(!!removedId,!!removedId);
     }
   }
 
@@ -199,7 +202,7 @@
       const wasOpen=view.inline?.slot===slot;
       closeInline();
       if(wasOpen){paint();return;}
-      view.inline={id,key,slot,trigger:answer,questionId:question.id,badge:replied,replied:false};
+      view.inline={id,key,slot,trigger:answer,questionId:question.id,badge:replied,replied:false,resolve};
       answer.textContent='閉じる';
       answer.setAttribute('aria-expanded','true');
       window.questionComments.mount(slot,id,{open:true,replyTo:question.id,shuffled:!!info.book,deleteScope,onClose:()=>{
@@ -210,6 +213,8 @@
     answer.setAttribute('aria-expanded','false');
     actions.append(answer);
     if(info.book||info.canSolve)actions.append(button('問題を解く',()=>view.solve(id,info.book)));
+    const resolve=window.questionComments.resolveButton(id,question,view.status,deleteScope);
+    if(resolve)actions.append(resolve);
     const remove=window.questionComments.deleteButton(id,question,view.status,deleteScope);
     if(remove)actions.append(remove);
     summary.append(meta,body,actions);

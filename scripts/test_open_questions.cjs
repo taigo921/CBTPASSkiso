@@ -29,6 +29,7 @@ class Element{
     child.parent=this;
   }
   remove(){this.parent.children=this.parent.children.filter(child=>child!==this);this.parent=null;}
+  get parentElement(){return this.parent??null;}
   get isConnected(){return this.tag==='root'||!!this.parent?.isConnected;}
   setAttribute(key,value){this.attributes[key]=value;}
   addEventListener(){}
@@ -577,6 +578,288 @@ async function verifyMutationRechecks(){
   assert.equal(typeof cache()[id].checkedAt,'number','deletion refreshes the capped window');
 }
 
+const resolveLabel='解決した';
+const resolvedText='✅ 解決しました';
+const resolveId='B5-1';
+const resolveParent=question('sample-parent',{username:'架空の受験生',text:'練習問題の考え方を教えてください。'});
+async function resolveFixture({saved=false,bookComments=false}={}){
+  const app=fixture({bookComments});
+  app.config.counts[resolveId]=1;
+  app.config.rows[resolveId]=[resolveParent];
+  if(saved)app.storage.set(prefix+'learner',JSON.stringify({
+    [resolveId]:{count:1,checkedAt:Date.now(),open:[{...resolveParent,at:1000}]}
+  }));
+  app.draw();
+  await settleBatch();
+  app.toggle().onclick();
+  return app;
+}
+
+async function verifyResolveAndReply(){
+  const app=await resolveFixture({bookComments:true});
+  const {window,config,find,host,document}=app;
+  const other='B5-2';
+  config.rows[other]=[question('sample-other',{uid:'classmate',username:'架空の同級生',text:'別の練習問題です。',createdAt:new Date(1000)})];
+  config.counts[other]=1;
+  await window.questionComments.fetchCounts({force:true});
+  window.openQuestions.record(other,config.rows[other],1);
+  const [own,foreign]=host.querySelectorAll('article');
+  assert.deepEqual(own.querySelectorAll('button').map(node=>node.textContent),['答える','問題を解く',resolveLabel]);
+  assert.equal(find(resolveLabel,foreign),undefined);
+  config.owner=true;
+  app.draw();
+  let [target,kept]=host.querySelectorAll('article');
+  assert.deepEqual(kept.querySelectorAll('button').map(node=>node.textContent),['答える','問題を解く',resolveLabel,'削除']);
+  const add=window.cbtCloud.addQuestionComment;
+  const calls=[];
+  window.cbtCloud.addQuestionComment=(...args)=>{calls.push(args);return add(...args);};
+  window.confirm=message=>{
+    assert.equal(message,'この質問を解決済みにしますか？\n\n「回答募集中」から消え、コメント欄には残ります。');
+    return false;
+  };
+  await find(resolveLabel,target).onclick();
+  assert.deepEqual(calls,[]);
+  assert.ok(target.isConnected);
+
+  const book=new Element('root'),thread=new Element('root');
+  const changed=window.bookComments.changed;
+  window.bookComments.changed=(id,rows,count,deletedId)=>{
+    assert.equal(deletedId,undefined);
+    changed(id,rows,count);
+  };
+  window.bookComments.render(book,'book1','架空の教材',false,id=>({label:id}),()=>{},()=> 'book1');
+  book.querySelectorAll('button')[0].onclick();
+  window.questionComments.mount(thread,resolveId,{open:true});
+  [target,kept]=host.querySelectorAll('article');
+  find('答える',kept).onclick();
+  await settleBatch();
+  const input=kept.querySelectorAll('textarea')[0];
+  input.value='別の質問への返信の下書き';
+  input.oninput();
+  input.focus();
+  input.tagName='TEXTAREA';
+  input.getBoundingClientRect=()=>({top:target.isConnected?240:130});
+  const scrolls=[];
+  window.innerHeight=600;
+  window.scrollBy=options=>scrolls.push(options);
+  window.confirm=()=>true;
+  await find(resolveLabel,target).onclick();
+  assert.equal(scrolls.length,1);
+  assert.equal(scrolls[0].top,-110);
+  assert.equal(scrolls[0].behavior,'instant');
+  assert.deepEqual(JSON.parse(JSON.stringify(calls)),[[resolveId,{kind:'thought',text:resolvedText,replyTo:resolveParent.id}]]);
+  assert.ok(!target.isConnected&&input.isConnected);
+  assert.equal(kept.querySelectorAll('textarea')[0],input);
+  assert.equal(document.activeElement,input);
+  assert.equal(input.value,'別の質問への返信の下書き');
+  assert.match(app.toggle().children[0].textContent,/（1件）/);
+  for(const area of [book,thread]){
+    const paragraphs=area.querySelectorAll('p').map(node=>node.textContent);
+    assert.ok(paragraphs.includes(resolveParent.text)&&paragraphs.includes(resolvedText));
+    assert.equal(find(resolveLabel,area),undefined);
+  }
+  assert.deepEqual(config.rows[resolveId].map(row=>row.id),[resolveParent.id,'sent-1']);
+  assert.deepEqual(app.cache()[resolveId].open,[]);
+  window.bookComments.changed=changed;
+
+  find('投稿する',kept).onclick();
+  await settleBatch();
+  assert.equal(find(resolveLabel,kept).hidden,true);
+  const reply=kept.querySelectorAll('article').find(node=>node.className==='qc-reply');
+  await find('削除',reply).onclick();
+  assert.equal(find(resolveLabel,kept).hidden,false);
+  await find(resolveLabel,kept).onclick();
+  assert.ok(host.querySelectorAll('p').some(node=>!node.hidden&&node.textContent==='回答募集中の質問はありません。'));
+}
+
+async function verifyResolveFailureAndLock(){
+  const app=await resolveFixture();
+  const {window,config,find,host}=app;
+  config.owner=true;
+  app.draw();
+  find('答える').onclick();
+  await settleBatch();
+  const input=host.querySelectorAll('textarea')[0];
+  input.value='解決後も残す下書き';
+  input.oninput();
+  const resolve=find(resolveLabel);
+  const pending=deferred();
+  const add=window.cbtCloud.addQuestionComment;
+  let writes=0;
+  window.cbtCloud.addQuestionComment=async()=>{
+    writes++;
+    await pending.promise;
+    throw Error('write failed');
+  };
+  const operation=resolve.onclick();
+  resolve.onclick();
+  await settleBatch();
+  assert.equal(writes,1);
+  assert.ok(resolve.disabled&&find('削除').disabled&&find('投稿する').disabled);
+  find('投稿する').onclick();
+  assert.equal(writes,1);
+  app.toggle().onclick();
+  app.toggle().onclick();
+  const redrawn=find(resolveLabel);
+  assert.ok(redrawn.disabled&&find('削除').disabled);
+  pending.resolve();
+  await operation;
+  assert.ok(redrawn.isConnected&&!redrawn.disabled&&!find('削除').disabled);
+  assert.equal(host.querySelectorAll('.qc-note qc-delete-status')[0].textContent,'コメントの処理に失敗しました。もう一度お試しください。');
+  find('答える').onclick();
+  await settleBatch();
+  window.cbtCloud.addQuestionComment=add;
+  await find(resolveLabel).onclick();
+  const draft=JSON.parse(app.drafts.get('togo_question_comment_draft_v1_learner_'+resolveId));
+  assert.equal(draft.text,'解決後も残す下書き');
+  assert.equal(host.querySelectorAll('textarea').length,0);
+}
+
+async function verifyResolveFreshRead(){
+  for(const mode of ['saved','read-failure','answered','missing','count-mismatch','reply-unavailable']){
+    const app=await resolveFixture({saved:true,bookComments:mode==='answered'});
+    const {requests,config,window,find,host,cache}=app;
+    const book=new Element('root');
+    if(mode==='answered'){
+      window.bookComments.render(book,'book1','架空の教材',false,id=>({label:id}),()=>{},()=> 'book1');
+      book.querySelectorAll('button')[0].onclick();
+      await settleBatch();
+      config.rows[resolveId].push(question('sample-remote-reply',{
+        uid:'classmate',username:'架空の同級生',kind:'thought',replyTo:resolveParent.id,text:'別の端末からの返信'
+      }));
+      config.counts[resolveId]=2;
+    }
+    if(mode==='missing'){
+      config.rows[resolveId]=[];
+      config.counts[resolveId]=0;
+    }
+    if(mode==='read-failure')config.rows[resolveId]=Error('read failed');
+
+    const reads=requests.length,add=window.cbtCloud.addQuestionComment;
+    if(mode==='saved')assert.equal(reads,0);
+    let writes=0;
+    window.cbtCloud.addQuestionComment=async(...args)=>{
+      writes++;
+      assert.equal(requests.length,reads+1,'read before writing');
+      if(mode==='reply-unavailable')throw {code:'reply-unavailable'};
+      const result=await add(...args);
+      if(mode==='count-mismatch')result.count++;
+      return result;
+    };
+
+    await find(resolveLabel).onclick();
+    assert.equal(requests.length,reads+1,mode);
+    assert.equal(writes,['saved','count-mismatch','reply-unavailable'].includes(mode)?1:0,mode);
+    const status=host.querySelectorAll('.qc-note qc-delete-status')[0];
+    if(mode==='read-failure'||mode==='reply-unavailable'){
+      assert.ok(find(resolveLabel)&&!find(resolveLabel).disabled,mode);
+      const message=mode==='read-failure'?'コメントの処理に失敗しました。もう一度お試しください。':'返信先を確認できません。再読み込みしてください。';
+      assert.equal(status.textContent,message);
+      continue;
+    }
+    assert.equal(find(resolveLabel),undefined,mode);
+    assert.equal(status.textContent,'',mode);
+    if(mode==='answered')assert.ok(book.querySelectorAll('p').some(node=>node.textContent==='別の端末からの返信'));
+    if(mode==='missing')assert.equal(cache()[resolveId],undefined);
+    else assert.deepEqual(cache()[resolveId].open,[]);
+    if(mode==='count-mismatch'){
+      assert.equal(cache()[resolveId].checkedAt,null);
+      app.home.leave();
+      app.draw();
+      await settleBatch();
+      assert.equal(requests.length,reads+2);
+      assert.ok(Number.isFinite(cache()[resolveId].checkedAt));
+      assert.equal(find(resolveLabel),undefined);
+    }
+  }
+}
+
+function pauseResolveStage(window,method){
+  const started=deferred(),resume=deferred();
+  const original=window.cbtCloud[method];
+  window.cbtCloud[method]=async(...args)=>{
+    started.resolve();
+    await resume.promise;
+    return original(...args);
+  };
+  return {started:started.promise,resume:resume.resolve};
+}
+
+async function verifyResolveScope(){
+  for(const mode of ['switch','logout','revoke']){
+    const app=await resolveFixture();
+    const {window,config,cache,home,find}=app;
+    let id=resolveId;
+    if(mode==='revoke'){
+      window.cbtUser.extraMaterials=true;
+      id='ANS1-C1-1';
+      config.rows[id]=[resolveParent];
+      config.counts[id]=1;
+      home.record(id,config.rows[id],1);
+    }
+    const read=pauseResolveStage(window,'fetchQuestionComments');
+    let writes=0;
+    window.cbtCloud.addQuestionComment=async()=>{writes++;};
+    const before=cache();
+    const row=app.host.querySelectorAll('article').find(item=>item.querySelectorAll('strong')[0].textContent===id);
+    const operation=find(resolveLabel,row).onclick();
+    await read.started;
+    if(mode==='switch')app.switchUser({...window.cbtUser,uid:'other'});
+    if(mode==='logout')app.switchUser(null);
+    if(mode==='revoke'){
+      window.cbtUser.extraMaterials=false;
+      window.questionComments.updateAccess();
+      home.updateAccess();
+    }
+    read.resume();
+    await operation;
+    assert.equal(writes,0,mode);
+    assert.deepEqual(cache('other'),{});
+    if(mode==='revoke')assert.equal(cache()[id],undefined);
+    else assert.deepEqual(cache(),before);
+  }
+}
+
+async function verifyResolveAcrossHomeVisits(){
+  for(const mode of ['reading','writing','away']){
+    const app=await resolveFixture({saved:true});
+    const {window,home,draw,find,cache,requests,config}=app;
+    const add=window.cbtCloud.addQuestionComment;
+    let writes=0;
+    window.cbtCloud.addQuestionComment=(...args)=>{
+      writes++;
+      return add(...args);
+    };
+    const paused=pauseResolveStage(window,mode==='writing'?'addQuestionComment':'fetchQuestionComments');
+
+    const original=find(resolveLabel);
+    const operation=original.onclick();
+    await paused.started;
+    home.leave();
+    if(mode!=='away'){
+      draw();
+      await settleBatch();
+      const returned=find(resolveLabel);
+      assert.ok(returned&&returned!==original&&returned.disabled);
+      returned.onclick();
+    }
+    paused.resume();
+    await operation;
+    assert.deepEqual(cache()[resolveId].open,[]);
+    assert.equal(cache()[resolveId].count,2);
+    if(mode==='away'){
+      draw();
+      await settleBatch();
+    }
+    assert.equal(find(resolveLabel),undefined);
+    assert.match(app.toggle().children[0].textContent,/（0件）/);
+    assert.equal(writes,1);
+    assert.deepEqual(requests,[resolveId]);
+    assert.equal(config.rows[resolveId].filter(row=>row.text===resolvedText).length,1);
+    assert.equal(app.indexReads.length,1);
+  }
+}
+
 async function verifyPreviewStorage(){
   const app=fixture();
   const {config,home,cache,requests,draw,storage}=app;
@@ -780,6 +1063,11 @@ if(require.main===module)(async()=>{
   await verifyAccessAndDelayedResponse();
   await verifyCommentsAndReplies();
   await verifyMutationRechecks();
+  await verifyResolveAndReply();
+  await verifyResolveFailureAndLock();
+  await verifyResolveFreshRead();
+  await verifyResolveScope();
+  await verifyResolveAcrossHomeVisits();
   await verifyPreviewStorage();
   await verifySolveButtons();
   await verifySolveNavigation();

@@ -1,4 +1,4 @@
-const APP_BUILD='20261230-dictionary-photos';
+const APP_BUILD='20261230-resolve-question';
 const CACHE_NAME='cbtpass-offline-v1';
 const APP_SHELL=[
   './',
