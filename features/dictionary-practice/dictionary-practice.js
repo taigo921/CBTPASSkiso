@@ -173,6 +173,7 @@
 
   function filteredIndices(selectedMode,items,value){
     if(selectedMode==='all')return items.map((_,index)=>index);
+    if(selectedMode==='unanswered')return items.flatMap((item,index)=>typeof value?.answers?.[item.sourceId]?.lastCorrect!=='boolean'?[index]:[]);
     if(selectedMode==='wrong')return items.flatMap((item,index)=>value?.answers?.[item.sourceId]?.lastCorrect===false?[index]:[]);
     if(selectedMode==='fav')return items.flatMap((item,index)=>value?.favorites?.[item.sourceId]?.on===true?[index]:[]);
     if(selectedMode==='ungraded')return items.flatMap((item,index)=>GRADES.includes(value?.grades?.[item.sourceId]?.g)?[]:[index]);
@@ -283,7 +284,7 @@
     return true;
   }
 
-  function modeLabel(selectedMode){return {all:'すべて',wrong:'間違えた問題',fav:'お気に入り',A:'評価A',B:'評価B',C:'評価C',ungraded:'未評価'}[selectedMode];}
+  function modeLabel(selectedMode){return {all:'すべて',unanswered:'まだ解いてない問題',wrong:'間違えた問題',fav:'お気に入り',A:'評価A',B:'評価B',C:'評価C',ungraded:'未評価'}[selectedMode];}
 
   function renderHomeMode(){
     if(!manifest)return;

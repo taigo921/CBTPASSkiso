@@ -93,7 +93,7 @@
 
 ## CBT辞典演習
 
-- 機能: 辞典② 956問、辞典③の誌上模試1（320問）・模試2（304問）を選び、原本ID順または領域／ブロック別に解く。正誤確定後に公式解説を表示し、教材別・端末別に再開する。問題別お気に入りと、間違えた問題だけ／お気に入りだけの固定スナップショット演習を持つ。
+- 機能: 辞典② 956問、辞典③の誌上模試1（320問）・模試2（304問）を選び、原本ID順または領域／ブロック別に解く。正誤確定後に公式解説を表示し、教材別・端末別に再開する。問題別お気に入りと、まだ解いてない問題／間違えた問題／お気に入りに絞った固定スナップショット演習を持つ。
 - Route / 画面: `#dictionaryHome`、`#dictionaryList`、`#dictionaryPractice`。問題一覧はホームと絞り込み・並び順を共有し、一覧の順序を固定した演習を選択行から開始する。
 - 主なUI: `[data-dictionary-source]`、`#dictionaryModes`、`#dictionaryStart`、`[data-dictionary-group]`、`#dictionaryFavBtn`、`#dictionaryQuestionImage`、`#dictionaryChoices`、`#dictionaryResult`、`#dictionaryExplanationImage`。
 - state / hooks相当: `features/dictionary-practice/dictionary-practice.js` 内の `SOURCES`、`sourceKey`、`manifest`、`progress`、`mode`、`sessionMode`、`sessionIndices`、`currentIndex`、`renderHome()`、`open()`、`renderQuestion()`、`submit()`。
@@ -105,7 +105,7 @@
 
 ## 歯科理工Forms演習
 
-- 機能: 学校配布の歯科理工Formsで正答確認済みの47問を、CBT辞典とは別のホームタブから解く。問題と選択肢は文章で表示し（FORM-049だけは画像）、単一選択と複数選択を採点して正解を示す。共用UIで問題別お気に入りと、間違えた問題だけ／お気に入りだけの演習も行う。
+- 機能: 学校配布の歯科理工Formsで正答確認済みの47問を、CBT辞典とは別のホームタブから解く。問題と選択肢は文章で表示し（FORM-049だけは画像）、単一選択と複数選択を採点して正解を示す。共用UIで問題別お気に入りと、まだ解いてない問題／間違えた問題／お気に入りに絞った演習も行う。
 - Route / 画面: ホームの `[data-book="dentalMaterials"]`、共用UIの `#dictionaryHome`、`#dictionaryList`、`#dictionaryPractice`。一覧は掲載順・正答率が低い順に切り替えられる。
 - 主なUI: 歯科理工tab、`#dictionaryStart`、`#dictionaryQuestionImage`、`#dictionaryChoices`、`#dictionaryResult`、`#dictionaryExplanationImage`。
 - state / hooks相当: `dentalMaterialsHomeSelected` と、共用viewer内の `SOURCES.dentalMaterials`、manifest、専用progress。

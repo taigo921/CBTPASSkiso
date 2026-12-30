@@ -1,4 +1,4 @@
-const APP_BUILD='20261229-cato-public';
+const APP_BUILD='20261230-dictionary-unanswered';
 const CACHE_NAME='cbtpass-offline-v1';
 const APP_SHELL=[
   './',

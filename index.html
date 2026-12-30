@@ -27,9 +27,9 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261229-cato-public">
-<link rel="stylesheet" href="features/text-question/text-question.css?v=20261229-cato-public">
-<link rel="stylesheet" href="features/question-comments/question-comments.css?v=20261229-cato-public">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261230-dictionary-unanswered">
+<link rel="stylesheet" href="features/text-question/text-question.css?v=20261230-dictionary-unanswered">
+<link rel="stylesheet" href="features/question-comments/question-comments.css?v=20261230-dictionary-unanswered">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1661,6 +1661,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
         <div class="sec-h hidden" id="dictionaryFilterLabel">絞り込み</div>
         <div class="dictionary-modes" id="dictionaryModes" role="group" aria-label="出題する問題を選ぶ">
           <button type="button" class="on" data-dictionary-mode="all">すべて</button>
+          <button type="button" data-dictionary-mode="unanswered">まだ解いてない問題 (<span>0</span>)</button>
           <button type="button" data-dictionary-mode="wrong">✗ 間違えた問題 (<span>0</span>)</button>
           <button type="button" data-dictionary-mode="fav">★ お気に入り (<span>0</span>)</button>
           <button type="button" class="hidden" data-dictionary-mode="A" data-dictionary-grade-filter>A (<span>0</span>)</button>
@@ -1944,6 +1945,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
       <div class="list-control-label" id="dictionaryListFilterLabel">絞り込み</div>
       <div class="filterbar" role="group" aria-labelledby="dictionaryListFilterLabel">
         <button type="button" class="fbtn" data-dictionary-mode="all">すべて</button>
+        <button type="button" class="fbtn" data-dictionary-mode="unanswered">まだ解いてない問題</button>
         <button type="button" class="fbtn" data-dictionary-mode="wrong">✗ 間違えた問題</button>
         <button type="button" class="fbtn" data-dictionary-mode="fav">★ お気に入り</button>
         <button type="button" class="fbtn" data-dictionary-mode="A" data-dictionary-grade-filter>A</button>
@@ -2240,17 +2242,17 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20261229-cato-public"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20261229-cato-public"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20261229-cato-public"></script>
-<script src="mock-assets/azabu-2026/text.js?v=20261229-cato-public"></script>
-<script src="features/text-question/text-question.js?v=20261229-cato-public"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20261229-cato-public"></script>
-<script src="features/private-mock/private-mock.js?v=20261229-cato-public"></script>
-<script src="features/question-comments/question-comments.js?v=20261229-cato-public"></script>
-<script src="features/question-comments/open-questions.js?v=20261229-cato-public"></script>
-<script src="features/question-comments/book-comments.js?v=20261229-cato-public"></script>
-<script src="features/whats-new/whats-new.js?v=20261229-cato-public"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20261230-dictionary-unanswered"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20261230-dictionary-unanswered"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20261230-dictionary-unanswered"></script>
+<script src="mock-assets/azabu-2026/text.js?v=20261230-dictionary-unanswered"></script>
+<script src="features/text-question/text-question.js?v=20261230-dictionary-unanswered"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20261230-dictionary-unanswered"></script>
+<script src="features/private-mock/private-mock.js?v=20261230-dictionary-unanswered"></script>
+<script src="features/question-comments/question-comments.js?v=20261230-dictionary-unanswered"></script>
+<script src="features/question-comments/open-questions.js?v=20261230-dictionary-unanswered"></script>
+<script src="features/question-comments/book-comments.js?v=20261230-dictionary-unanswered"></script>
+<script src="features/whats-new/whats-new.js?v=20261230-dictionary-unanswered"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2779,7 +2781,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261229-cato-public';
+const SERVICE_WORKER_BUILD='20261230-dictionary-unanswered';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';

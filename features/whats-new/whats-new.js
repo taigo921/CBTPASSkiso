@@ -2,6 +2,14 @@
   // 新しいお知らせを先頭に追加する。id は再利用しない。
   const WHATS_NEW = [
     {
+      id:'2026-12-30-dictionary-unanswered',
+      date:'2026-12-30',
+      emoji:'📝',
+      audience:'extra',
+      title:'CBT辞典でまだ解いてない問題を選べます',
+      body:'CBT辞典・歯科理工のホームや問題一覧で「まだ解いてない問題」に絞り込めます。'
+    },
+    {
       id:'2026-12-29-cato-public',
       date:'2026-12-29',
       emoji:'📄',

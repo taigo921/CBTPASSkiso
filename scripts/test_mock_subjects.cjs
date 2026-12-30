@@ -123,5 +123,5 @@ assert.equal(elements.mockSubjectReviewEmpty.classList.contains('hidden'),true,'
 
 assert.match(source,/data-mock-subject-mode="instant"[^>]*>1問ずつ答え合わせ/);
 assert.match(source,/data-mock-subject-mode="exam"[^>]*>本番形式（最後にまとめて）/);
-assert.match(source,/20261229-cato-public/);
+assert.match(source,/20261230-dictionary-unanswered/);
 console.log('PASS mock subjects: mappings, instant/exam modes, resume, explanations, completed review navigation and wrong-only filtering');

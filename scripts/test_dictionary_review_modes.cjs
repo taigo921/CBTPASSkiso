@@ -64,7 +64,7 @@ for(const id of ['dictionaryModes','dictionaryFavBtn','dictionarySortControls','
 for(const mode of ['all','wrong','fav','A','B','C','ungraded'])assert.match(html,new RegExp(`data-dictionary-mode="${mode}"`));
 assert.match(html,/title="お気に入り"/);
 assert.match(source,/progress\.favorites\[item\.sourceId\]=\{on:/);
-const modes=['all','wrong','fav','A','B','C','ungraded'];
+const modes=['all','unanswered','wrong','fav','A','B','C','ungraded'];
 const orders=['published','lowacc'];
 const history=[false,true,true,false,true,false];
 const row=helpers.listRows('all','published',[{sourceId:'001',mock:2,block:3}],{
@@ -358,6 +358,40 @@ function element(dataset={}){
     await get('dictionaryStart').click();
     assert.equal(get('dictionaryNumber').textContent,last.sourceId);
   }
+  scope='dictionary';
+  await runtime.window.renderHome();
+  const [unansweredFirst,unansweredSecond]=data.items;
+  const answered=Object.fromEntries(data.items.slice(2).map((item,index)=>[
+    item.sourceId,{lastCorrect:index%2===0}
+  ]));
+  answered[unansweredSecond.sourceId]={lastCorrect:'true',attempts:[{correct:true}]};
+  store.set(storageKey,JSON.stringify({answers:answered}));
+  await feature.openList();
+  const unansweredMode=modes.indexOf('unanswered');
+  modeButtons[unansweredMode].click();
+  assert.ok(homeModeButtons[unansweredMode].classList.contains('on'));
+  assert.equal(homeModeButtons[unansweredMode].querySelector('span').textContent,2);
+  const unansweredRows=()=>get('dictionaryListBody').children.filter(node=>node.className==='litem');
+  const unansweredIds=()=>unansweredRows().map(node=>node.querySelector('.lno').textContent);
+  assert.deepEqual(unansweredIds(),[unansweredFirst.sourceId,unansweredSecond.sourceId]);
+  unansweredRows()[0].click();
+  answer(unansweredFirst);
+  get('dictionaryNext').click();
+  assert.equal(get('dictionaryNumber').textContent,unansweredSecond.sourceId);
+  assert.equal(get('dictionaryProgress').textContent,'2 / 2問（まだ解いてない問題）');
+  get('dictionaryPrev').click();
+  assert.equal(get('dictionaryNumber').textContent,unansweredFirst.sourceId);
+  await get('dictionaryHomeBack').click();
+  assert.deepEqual(unansweredIds(),[unansweredSecond.sourceId]);
+  unansweredRows()[0].click();
+  answer(unansweredSecond);
+  await get('dictionaryHomeBack').click();
+  assert.deepEqual(unansweredIds(),[]);
+  assert.equal(get('dictionaryListCount').textContent,'0 問（絞り込み中）');
+  assert.match(get('dictionaryListBody').markup,/該当する問題がありません。/);
+  assert.equal(homeModeButtons[unansweredMode].querySelector('span').textContent,0);
+  assert.equal(get('dictionaryStart').disabled,true);
+
   const commentMounts=[];
   runtime.window.questionComments={unmount(){},mount:(_node,uid,options)=>commentMounts.push([uid,options.shuffled,options.open])};
   const selectHome=material=>{scope=material;};
