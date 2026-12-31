@@ -288,10 +288,10 @@ function verifyVisibilityWiring(){
   const render=html.slice(html.indexOf('function renderQuestion('),html.indexOf('function submit(skip)'));
   assert.match(render,/unmount\(el\('quizComments'\)\)/);
   const submit=html.slice(html.indexOf('function submit(skip)'),html.indexOf('function submit(skip)')+6800);
-  assert.match(submit,/if\(noback&&!skip\)\{[\s\S]+?return;[\s\S]+?classList.remove\('hidden'\);\s+window.questionComments\?\.mount\(el\('quizComments'\)/);
+  assert.match(submit,/if\(noback&&!skip\)\{[\s\S]+?return;[\s\S]+?classList.remove\('hidden'\);\s+window\.questionAccuracy\?\.mount\(el\('quizQuestionAccuracy'\),q\.uid\);\s+window\.questionComments\?\.mount\(el\('quizComments'\)/);
   assert.equal([...html.matchAll(/commentProfiles=new Map\(\);\s*if\(window.questionComments\)window.dispatchEvent/g)].length,2);
-  assert.match(html,/if\(showResult&&!emptyWrongOnly\)window.questionComments\?\.mount\(el\('mockSubjectComments'\)/);
-  assert.match(html,/if\(item.classList.toggle\('open'\)\)window.questionComments\?\.mount/);
+  assert.match(html,/if\(showResult&&!emptyWrongOnly\)\{\s*const uid=`AZA-\$\{q\.block\}-\$\{q\.no\}`;\s*window\.questionAccuracy\?\.mount\(el\('mockSubjectQuestionAccuracy'\),uid\);\s*window\.questionComments\?\.mount\(el\('mockSubjectComments'\),uid/);
+  assert.match(html,/if\(item\.classList\.toggle\('open'\)\)\{\s*window\.questionAccuracy\?\.mount\(accuracy,r\.uid\);\s*window\.questionComments\?\.mount\(comments,r\.uid/);
   assert.match(read('features/dictionary-practice/dictionary-practice.js'),/unmount\(\$\('dictionaryComments'\)\)/);
   assert.match(read('features/private-mock/private-mock.js'),/if\(finished&&comments\)window.questionComments.mount/);
 }

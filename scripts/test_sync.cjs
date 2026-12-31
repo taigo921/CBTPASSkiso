@@ -136,6 +136,18 @@ window.cbtCloud={readLatest:async()=>{reads++;return {count:serverCount};},save:
  await vm.runInContext('runCloudSync()',context);await Promise.resolve();
  vm.runInContext("assert(states.at(-1)==='ready','public ranking failure never invalidates private sync');assert(localCount===1977,'ranking failure preserves private progress');",context);
  assert.equal(mirrorAttempts,1);checks++;
+ let accuracyAttempts=0;
+ context.window.cbtCloud.refreshQuestionAccuracy=async()=>{accuracyAttempts++;throw {code:'permission-denied'};};
+ context.canManageUsers=()=>false;
+ vm.runInContext('states=[];',context);
+ await vm.runInContext('runCloudSync()',context);await Promise.resolve();
+ vm.runInContext("assert(states.at(-1)==='ready','non-admin sync succeeds without accuracy refresh');",context);
+ assert.equal(accuracyAttempts,0);checks++;
+ context.canManageUsers=()=>true;
+ vm.runInContext('states=[];',context);
+ await vm.runInContext('runCloudSync()',context);await Promise.resolve();
+ vm.runInContext("assert(states.at(-1)==='ready','accuracy refresh failure never invalidates private sync');",context);
+ assert.equal(accuracyAttempts,1);checks++;
  const timers=new Map();let timerId=0,clock=0;
  class FakeDate extends Date{static now(){return clock;}}
  const pendingResolvers=[],readResolvers=[],eventListeners={},documentListeners={};

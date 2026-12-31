@@ -27,9 +27,9 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261231-all-random">
-<link rel="stylesheet" href="features/text-question/text-question.css?v=20261231-all-random">
-<link rel="stylesheet" href="features/question-comments/question-comments.css?v=20261231-all-random">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261231-question-accuracy">
+<link rel="stylesheet" href="features/text-question/text-question.css?v=20261231-question-accuracy">
+<link rel="stylesheet" href="features/question-comments/question-comments.css?v=20261231-question-accuracy">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -379,6 +379,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
   .image-zoom-hint{display:block;margin:7px auto 2px;border:0;background:transparent;color:var(--green);font-size:11px;font-weight:800;cursor:pointer;}
 
   .question-progress{margin:0 0 15px;padding:12px 13px;border:1px solid #D8E4F5;border-radius:13px;background:#F5F8FD;}
+  .mock-result+.question-progress,.dictionary-result+.question-progress{margin-top:12px;}
   .question-progress-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;}
   .question-progress-head strong{font-size:14px;color:var(--green-d);}
   .question-progress-head span{font-size:11px;color:var(--muted);font-weight:700;}
@@ -1877,6 +1878,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
       <div id="resultBlock" class="hidden">
         <div class="verdict" id="qVerdict"></div>
         <div class="question-progress" id="qProgress" aria-live="polite"></div>
+        <div id="quizQuestionAccuracy" hidden></div>
         <div class="previous-answer hidden" id="qPreviousAnswer"></div>
         <div class="confrow" id="postConf">
           <span class="clab">理解確認</span>
@@ -1911,6 +1913,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
       <div class="mock-answer-row" id="mockExamChoices" aria-label="回答を選ぶ"></div>
       <button type="button" class="mock-submit" id="mockExamSubmit" disabled>回答する</button>
       <div class="mock-result hidden" id="mockExamResult"></div>
+      <div id="mockExamQuestionAccuracy" hidden></div>
       <div id="mockExplanationText" class="exp hidden"></div>
       <img id="mockExplanationImage" class="mock-explanation-source hidden" alt="公式の解答と解説">
       <div id="mockExtraExplanations"></div>
@@ -1931,6 +1934,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
       <div id="mockSubjectChoices" class="mock-answer-row"></div>
       <button type="button" class="mock-submit" id="mockSubjectSubmit">回答を確定して次へ</button>
       <div id="mockSubjectResult" class="mock-result hidden"></div>
+      <div id="mockSubjectQuestionAccuracy" hidden></div>
       <div id="mockSubjectExplanationText" class="exp hidden"></div>
       <div id="mockSubjectExplanations"></div>
       <div id="mockSubjectComments" data-question-comments></div>
@@ -1985,6 +1989,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
         <button type="button" id="dictionaryNext">次へ</button>
       </div>
       <div id="dictionaryResult" class="dictionary-result hidden" aria-live="polite"></div>
+      <div id="dictionaryQuestionAccuracy" hidden></div>
       <div id="dictionaryGrade" class="confrow hidden" role="group" aria-labelledby="dictionaryGradeLabel">
         <span class="clab" id="dictionaryGradeLabel">理解確認</span>
         <button type="button" data-grade="A" aria-pressed="false">A</button>
@@ -2245,18 +2250,19 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20261231-all-random"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20261231-all-random"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20261231-all-random"></script>
-<script src="mock-assets/azabu-2026/text.js?v=20261231-all-random"></script>
-<script src="features/text-question/text-question.js?v=20261231-all-random"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20261231-all-random"></script>
-<script src="features/private-mock/private-mock.js?v=20261231-all-random"></script>
-<script src="features/question-comments/question-comments.js?v=20261231-all-random"></script>
-<script src="features/question-comments/open-questions.js?v=20261231-all-random"></script>
-<script src="features/question-comments/book-comments.js?v=20261231-all-random"></script>
-<script src="features/whats-new/whats-new.js?v=20261231-all-random"></script>
-<script src="features/all-random/all-random.js?v=20261231-all-random"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20261231-question-accuracy"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20261231-question-accuracy"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20261231-question-accuracy"></script>
+<script src="mock-assets/azabu-2026/text.js?v=20261231-question-accuracy"></script>
+<script src="features/text-question/text-question.js?v=20261231-question-accuracy"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20261231-question-accuracy"></script>
+<script src="features/private-mock/private-mock.js?v=20261231-question-accuracy"></script>
+<script src="features/question-comments/question-comments.js?v=20261231-question-accuracy"></script>
+<script src="features/question-accuracy/question-accuracy.js?v=20261231-question-accuracy"></script>
+<script src="features/question-comments/open-questions.js?v=20261231-question-accuracy"></script>
+<script src="features/question-comments/book-comments.js?v=20261231-question-accuracy"></script>
+<script src="features/whats-new/whats-new.js?v=20261231-question-accuracy"></script>
+<script src="features/all-random/all-random.js?v=20261231-question-accuracy"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2513,8 +2519,14 @@ function renderMockSubjectPractice(){
   const explained=!!text&&window.textQuestion.hasExplanation(text);
   setMockText('mockSubjectExplanationText',showResult&&!emptyWrongOnly&&explained?window.textQuestion.explanationHtml(text):'');
   if(showResult&&!explained){const images=q.explanationImages?.length?q.explanationImages:(q.explanationImage?[q.explanationImage]:[]);for(const src of images){const img=document.createElement('img');img.className='mock-explanation-source';img.src=src;img.alt='公式の解答と解説';img.addEventListener('click',()=>openImageZoom(src,img.alt));explanations.appendChild(img);}}
-  if(showResult&&!emptyWrongOnly)window.questionComments?.mount(el('mockSubjectComments'),`AZA-${q.block}-${q.no}`,{shuffled:false});
-  else window.questionComments?.unmount(el('mockSubjectComments'));
+  if(showResult&&!emptyWrongOnly){
+    const uid=`AZA-${q.block}-${q.no}`;
+    window.questionAccuracy?.mount(el('mockSubjectQuestionAccuracy'),uid);
+    window.questionComments?.mount(el('mockSubjectComments'),uid,{shuffled:false});
+  }else{
+    window.questionAccuracy?.unmount(el('mockSubjectQuestionAccuracy'));
+    window.questionComments?.unmount(el('mockSubjectComments'));
+  }
   const reviewNav=el('mockSubjectReviewNav'),wrongOnly=el('mockSubjectWrongOnly'),empty=el('mockSubjectReviewEmpty');reviewNav.classList.toggle('hidden',!complete);
   wrongOnly.classList.toggle('on',s.wrongOnly);wrongOnly.setAttribute('aria-pressed',String(s.wrongOnly));
   empty.classList.toggle('hidden',!emptyWrongOnly);
@@ -2785,7 +2797,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261231-all-random';
+const SERVICE_WORKER_BUILD='20261231-question-accuracy';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -2915,6 +2927,7 @@ function canUseExtraMaterials(user=window.cbtUser){
 }
 function updateExtraMaterialsAccess(returnHome=true){
   window.questionComments?.updateAccess();
+  window.questionAccuracy?.updateAccess();
   window.bookComments?.updateAccess();
   window.openQuestions?.updateAccess();
   window.whatsNew?.render();
@@ -4714,6 +4727,9 @@ function showOnly(id){
   if(previous&&previous!==id&&window.questionComments){
     el(previous).querySelectorAll('[data-question-comments]').forEach(window.questionComments.unmount);
   }
+  if(previous&&previous!==id&&window.questionAccuracy){
+    el(previous).querySelectorAll('[data-question-accuracy]').forEach(window.questionAccuracy.unmount);
+  }
   const routeBack=el('routeBackBtn');
   routeBack.classList.toggle('hidden',id!=='quiz');
   if(id==='quiz')routeBack.textContent=session?.mode==='allRandom'||(session?.single&&session.returnTo==='home')?'ホームへ':session?.listOrder?'一覧へ':'ルートへ';
@@ -4766,7 +4782,10 @@ function renderMockExam(){
   if(mockExamState.answered)window.hideScreenTimer();
   else window.startScreenTimer(`mock:${selectedMockBlock}:${q.no}`);
   if(mockExamState.answered&&!mockForwardOnly())showMockResult();
-  else window.questionComments?.unmount(el('mockComments'));
+  else{
+    window.questionAccuracy?.unmount(el('mockExamQuestionAccuracy'));
+    window.questionComments?.unmount(el('mockComments'));
+  }
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function openMockExam(index,commentQuestionNo=null){loadMockProgress();mockExamState.commentQuestionNo=commentQuestionNo;mockHomeSelected=true;mockExamState.index=mockForwardOnly()?mockFrontier():Number.isInteger(index)?Math.max(0,Math.min(mockQuestions().length-1,index)):mockProgress.index;renderMockExam();}
@@ -4795,7 +4814,9 @@ function renderMockExplanationImages(q,openComments=false){
   el('mockExplanationImage').classList.toggle('hidden',!images.length);
   if(images.length)el('mockExplanationImage').src=images[0];
   for(const src of images.slice(1)){const img=document.createElement('img');img.src=src;img.alt='公式の解答と解説（続き）';img.className='mock-explanation-source';img.addEventListener('click',()=>openImageZoom(src,img.alt));el('mockExtraExplanations').appendChild(img);}
-  window.questionComments?.mount(el('mockComments'),`AZA-${selectedMockBlock}-${q.no}`,{shuffled:false,open:openComments});
+  const uid=`AZA-${selectedMockBlock}-${q.no}`;
+  window.questionAccuracy?.mount(el('mockExamQuestionAccuracy'),uid);
+  window.questionComments?.mount(el('mockComments'),uid,{shuffled:false,open:openComments});
 }
 function openMockExplanation(q,openComments=false){
   if(!mockForwardOnly()||mockFrontier()!==mockQuestions().length)return;
@@ -5398,6 +5419,7 @@ function renderQuestion(){
     wrap.querySelectorAll('.choice').forEach(choice=>choice.classList.toggle('sel',choice.dataset.key===picked));
   }else if(pendingPick)delete session.pendingPick;
 
+  window.questionAccuracy?.unmount(el('quizQuestionAccuracy'));
   window.questionComments?.unmount(el('quizComments'));
   el('resultBlock').classList.add('hidden');
   el('qPreviousAnswer').innerHTML='';
@@ -5565,6 +5587,7 @@ function submit(skip){
   renderGuideLinks(q);
   renderAtlasSource(q);
   el('resultBlock').classList.remove('hidden');
+  window.questionAccuracy?.mount(el('quizQuestionAccuracy'),q.uid);
   window.questionComments?.mount(el('quizComments'),q.uid,{shuffled:!q.has_image,open:session.single&&session.returnTo==='home'});
   el('nextBtn').textContent=(session.idx<session.uids.length-1)?'次の問題へ ›':lastLabel();
   el('nextBtn').disabled=false;
@@ -5617,6 +5640,7 @@ function finish(){
   el('finDetail').textContent=`${nm} ・ 正答率 ${n?Math.round(c/n*100):0}% ・ 合計 ${totalTime}（回答 ${formatMinutesSeconds(answerT)}・解説 ${formatMinutesSeconds(explanationT)}）`;
   const wrap=el('reviewList');
   if(window.questionComments)wrap.querySelectorAll('[data-question-comments]').forEach(window.questionComments.unmount);
+  if(window.questionAccuracy)wrap.querySelectorAll('[data-question-accuracy]').forEach(window.questionAccuracy.unmount);
   wrap.innerHTML='';
   if(allRandom){
     const label=document.createElement('div');label.className='sec-h';label.textContent='見直し（直近100問）';
@@ -5642,12 +5666,20 @@ function finish(){
     body.innerHTML=h;
     const catoPdf=catoPdfUrl(q.official_pdf);
     if(catoPdf)body.appendChild(catoPdfLink(catoPdf));
+    const accuracy=document.createElement('div');
+    accuracy.hidden=true;
+    body.appendChild(accuracy);
     const comments=document.createElement('div');
     comments.setAttribute('data-question-comments','');
     body.appendChild(comments);
     item.querySelector('.rev-top').addEventListener('click',()=>{
-      if(item.classList.toggle('open'))window.questionComments?.mount(comments,r.uid,{shuffled:!q.has_image});
-      else window.questionComments?.unmount(comments);
+      if(item.classList.toggle('open')){
+        window.questionAccuracy?.mount(accuracy,r.uid);
+        window.questionComments?.mount(comments,r.uid,{shuffled:!q.has_image});
+      }else{
+        window.questionAccuracy?.unmount(accuracy);
+        window.questionComments?.unmount(comments);
+      }
     });
     wrap.appendChild(item);
   });
@@ -6767,6 +6799,7 @@ const CLOUD_SYNC_ABANDON_MS=120000;
 const CLOUD_SYNC_MANUAL_ABANDON_MS=30000;
 let _syncT=null,_syncBusy=false,_syncDirty=false,_syncFailures=0,_syncBlockedUntil=0,_syncAttempt=0,_syncStartedAt=0;
 let _leaderboardPublishedAt=0,_leaderboardPublishedUid='';
+let _questionAccuracyRefreshAt=null;
 function cloudQuotaExceeded(error){return String(error?.code||'').includes('resource-exhausted');}
 function scheduleCloudSyncRetry(){
   const retryDelay=_syncBlockedUntil>Date.now()?_syncBlockedUntil-Date.now():(_syncFailures?Math.min(60000,2000*2**Math.min(_syncFailures,5)):0);
@@ -6787,6 +6820,12 @@ function shouldPublishLeaderboard(uid){
   const now=Date.now();
   if(_leaderboardPublishedUid===uid&&now-_leaderboardPublishedAt<CLOUD_LEADERBOARD_PUBLISH_MS)return false;
   _leaderboardPublishedUid=uid;_leaderboardPublishedAt=now;return true;
+}
+function shouldRefreshQuestionAccuracy(){
+  const now=Date.now();
+  if(_questionAccuracyRefreshAt!==null&&now-_questionAccuracyRefreshAt<30*60*1000)return false;
+  _questionAccuracyRefreshAt=now;
+  return true;
 }
 function cloudSyncSoon(immediate=false){
   if(!(window.cbtUser&&window.cbtCloud?.save))return;
@@ -6832,6 +6871,10 @@ async function runCloudSync(){
     // Public summary publication is independent: its failure never invalidates private progress sync.
     if(window.cbtUser?.uid===uid&&typeof canViewLeaderboard==='function'&&canViewLeaderboard()&&window.cbtCloud?.publishLeaderboard&&shouldPublishLeaderboard(uid)){
       Promise.resolve().then(()=>{if(window.cbtUser?.uid===uid)return window.cbtCloud.publishLeaderboard();}).catch(error=>console.warn('leaderboard summary publish error',error?.code||'unavailable'));
+    }
+    if(window.cbtUser?.uid===uid&&window.cbtCloud?.refreshQuestionAccuracy&&canManageUsers()&&shouldRefreshQuestionAccuracy()){
+      const owner=window.cbtUser;
+      Promise.resolve().then(()=>{if(window.cbtUser===owner)return window.cbtCloud.refreshQuestionAccuracy();}).catch(error=>console.warn('question accuracy refresh error',error?.code||'unavailable'));
     }
     setCloudSyncState(_syncDirty?'pending':'ready',{savedAt:Date.now(),error:''});
     if(window.cbtRecordActivity)window.cbtRecordActivity();
@@ -7639,6 +7682,74 @@ initXmasThemeRuntime();
       return count;
     });
   }
+  function questionAccuracyRef(scope){return db.collection('questionAccuracy').doc(scope);}
+  async function readQuestionScope(scope,ref){
+    const {check}=await questionCommentAccess();
+    const checkScope=()=>{
+      check();
+      if(scope!=='all'&&(scope!=='extra'||!canUseExtraMaterials()))throw questionCommentError('access');
+    };
+    checkScope();
+    const snap=await ref(scope).get({source:'server'});
+    checkScope();
+    return snap;
+  }
+  function memberRefreshAccess(){
+    const user=auth.currentUser,epoch=accessEpoch;
+    if(!canManageUsers(user)||window.cbtUser?.uid!==user.uid)throw Error('管理者専用です');
+    return ()=>{
+      if(epoch!==accessEpoch||auth.currentUser?.uid!==user.uid||window.cbtUser?.uid!==user.uid)throw Error('ログインが変更されました');
+    };
+  }
+  async function readLeaderboardMembers(check){
+    check();
+    const [profiles,controls]=await Promise.all([db.collection('users').get({source:'server'}),db.collection('accessControl').get({source:'server'})]);
+    check();
+    const blocked=new Set(),members=new Map(),failed=new Set();controls.forEach(d=>{if(d.data().blocked===true)blocked.add(d.id);});
+    const candidates=[];profiles.forEach(d=>candidates.push({uid:d.id,data:d.data()}));
+    for(const row of candidates){
+      if(blocked.has(row.uid)||!await isAllowedEmail(row.data.email||''))continue;
+      check();
+      let data=row.data;
+      if(data.progressDataV2){
+        const ref=db.collection('users').doc(row.uid),snapshot={exists:true,data:()=>row.data};
+        try{data={...data,...await readCloudProgress(ref,snapshot)};}
+        catch(error){
+          if(error?.code!=null)throw error;
+          check();
+          try{
+            const fresh=await ref.get({source:'server'});
+            if(!fresh.exists)throw Error('ユーザーの記録がありません');
+            data=fresh.data();
+            if(data.progressDataV2)data={...data,...await readCloudProgress(ref,fresh)};
+          }catch(retryError){
+            if(retryError?.code!=null)throw retryError;
+            failed.add(row.uid);
+            continue;
+          }
+        }
+      }
+      members.set(row.uid,data);
+    }
+    check();
+    if(failed.size)console.warn('member progress read failed',failed.size);
+    return {members,failed};
+  }
+  async function writeQuestionAccuracy(members,check){
+    check();
+    const data=[];
+    for(const row of members.values()){
+      if(row.progressDataV2)data.push(row);
+      else{
+        try{data.push(decodeCloudProgress(row));}catch(_){continue;}
+      }
+    }
+    const totals=window.questionAccuracy.aggregate(data);
+    const batch=db.batch();
+    const updatedAt=firebase.firestore.FieldValue.serverTimestamp();
+    for(const scope of ['all','extra'])batch.set(questionAccuracyRef(scope),{data:JSON.stringify(totals[scope]),updatedAt});
+    await batch.commit();
+  }
   window.cbtCloud = {
     fetchPrivateMockMeta:async function(uid){
       try{
@@ -7799,33 +7910,35 @@ initXmasThemeRuntime();
       });
     },
     refreshLeaderboardMembers: async function(){
-      const user=auth.currentUser;
-      if(!canManageUsers(user))throw Error('管理者専用です');
-      const [profiles,controls,published]=await Promise.all([db.collection('users').get({source:'server'}),db.collection('accessControl').get({source:'server'}),db.collection('leaderboard').get({source:'server'})]);
-      if(auth.currentUser?.uid!==user.uid)throw Error('ログインが変更されました');
-      const blocked=new Set(),members=new Map();controls.forEach(d=>{if(d.data().blocked===true)blocked.add(d.id);});
-      const candidates=[];profiles.forEach(d=>candidates.push({uid:d.id,data:d.data()}));
-      for(const row of candidates){
-        if(blocked.has(row.uid)||!await isAllowedEmail(row.data.email||''))continue;
-        let data=row.data;
-        if(data.progressDataV2){
-          const ref=db.collection('users').doc(row.uid),snapshot={exists:true,data:()=>row.data};
-          data={...data,...await readCloudProgress(ref,snapshot)};
-        }
-        members.set(row.uid,leaderboardPublicSummary(data));
-      }
-      if(auth.currentUser?.uid!==user.uid)throw Error('ログインが変更されました');
+      const check=memberRefreshAccess();
+      const [{members,failed},published]=await Promise.all([readLeaderboardMembers(check),db.collection('leaderboard').get({source:'server'})]);
+      check();
       const operations=[];
-      for(const [uid,summary] of members)operations.push({uid,summary});
-      published.forEach(d=>{if(!members.has(d.id))operations.push({uid:d.id});});
-      for(let at=0;at<operations.length;at+=400){
-        const batch=db.batch();
-        for(const op of operations.slice(at,at+400)){
-          const ref=db.collection('leaderboard').doc(op.uid);
-          if(op.summary)batch.set(ref,{...op.summary,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});else batch.delete(ref);
+      for(const [uid,data] of members)operations.push({uid,summary:leaderboardPublicSummary(data)});
+      published.forEach(d=>{if(!members.has(d.id)&&!failed.has(d.id))operations.push({uid:d.id});});
+      try{
+        for(let at=0;at<operations.length;at+=400){
+          check();
+          const batch=db.batch();
+          for(const op of operations.slice(at,at+400)){
+            const ref=db.collection('leaderboard').doc(op.uid);
+            if(op.summary)batch.set(ref,{...op.summary,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});else batch.delete(ref);
+          }
+          await batch.commit();
         }
-        await batch.commit();
+      }finally{
+        try{await writeQuestionAccuracy(members,check);}
+        catch(error){console.warn('question accuracy publish error',error?.code||'unavailable');}
       }
+    },
+    refreshQuestionAccuracy: async function(){
+      const check=memberRefreshAccess();
+      const snap=await questionAccuracyRef('all').get({source:'server'});
+      check();
+      const updatedAt=snap.data()?.updatedAt?.toMillis();
+      if(Date.now()-updatedAt<6*60*60*1000)return;
+      const {members}=await readLeaderboardMembers(check);
+      await writeQuestionAccuracy(members,check);
     },
     fetchAccessUsers: async function(){
       const user=auth.currentUser;
@@ -7912,13 +8025,12 @@ initXmasThemeRuntime();
       return entry.request;
     },
     fetchQuestionCommentCounts: async function(scope){
-      const {check}=await questionCommentAccess();
-      const allowed=()=>scope==='all'||(scope==='extra'&&canUseExtraMaterials());
-      if(!allowed())throw questionCommentError('access');
-      const snap=await questionCommentIndex(scope).get({source:'server'});
-      check();
-      if(!allowed())throw questionCommentError('access');
+      const snap=await readQuestionScope(scope,questionCommentIndex);
       return snap.data()?.counts||{};
+    },
+    fetchQuestionAccuracy: async function(scope){
+      const snap=await readQuestionScope(scope,questionAccuracyRef);
+      return snap.exists?JSON.parse(snap.data().data):null;
     },
     fetchQuestionComments: async function(id){
       const {check}=await questionCommentAccess(id);

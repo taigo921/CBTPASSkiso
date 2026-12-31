@@ -23,7 +23,7 @@
 - 本番アプリはビルド工程のない単一ページで、画面・主要ロジックは `index.html` にある。見た目だけの整理目的で `src/` やビルドツールを導入しない。
 - 既存コードでは `docs/feature-map.md` の機能境界を守る。新規コードを分離するときは、技術レイヤー別ではなく `features/<feature>/` にその機能のUI・状態・サービスを近接配置する。複数機能で実際に共有する認証、保存、問題カタログ、UI基盤だけを `core/` 相当に置く。
 - Feature間で別Featureの内部状態を直接変更しない。問題演習から成績・計画へは既存の保存関数、クラウド処理へは `window.cbtCloud` を境界として接続する。
-- 個人の詳細進捗は `users/{uid}`、公開可能な集計だけは `leaderboard/{uid}` に置く。一般ユーザーへ `users` や `accessControl` の一覧権限を与えない。
+- 個人の詳細進捗は `users/{uid}`、公開可能なランキング集計は `leaderboard/{uid}`、問題別で個人情報を含まない集計は `questionAccuracy/{scope}` に置く。一般ユーザーへ `users` や `accessControl` の一覧権限を与えない。
 - 進捗の修正でデータを削除・初期化しない。複数端末の値は既存のマージ規則と圧縮形式を維持する。
 
 ## Sources of truth

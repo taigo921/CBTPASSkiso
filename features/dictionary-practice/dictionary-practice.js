@@ -490,6 +490,7 @@
     $('dictionarySubmit').disabled=picked.length!==requiredChoices;$('dictionarySubmit').textContent='回答する';
     $('dictionaryResult').classList.add('hidden');
     renderGrade();
+    window.questionAccuracy?.unmount($('dictionaryQuestionAccuracy'));
     window.questionComments?.unmount($('dictionaryComments'));
     $('dictionaryExplanation').classList.add('hidden');
     $('dictionaryExplanationImage').removeAttribute('src');
@@ -527,6 +528,7 @@
     if(!text)$('dictionaryExplanationImage').src=item.explanationImage;
     $('dictionaryExplanationImage').alt=`${source().shortTitle} ${item.sourceId} の公式解説`;
     $('dictionaryExplanation').classList.toggle('hidden',Boolean(text)&&!explained);
+    window.questionAccuracy?.mount($('dictionaryQuestionAccuracy'),item.uid);
     window.questionComments?.mount($('dictionaryComments'),item.uid,{shuffled:false,open:commentSingle});
     const record=progress.answers[item.sourceId]||{attempts:[]};
     if(!Array.isArray(record.attempts))record.attempts=[];

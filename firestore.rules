@@ -322,6 +322,17 @@ service cloud.firestore {
         && validQuestionCommentIndex() && canReadPrivateBank();
       allow list, delete: if false;
     }
+    match /questionAccuracy/{scope} {
+      allow get: if (scope == 'all' && (isAdmin() || approvedMember()))
+        || (scope == 'extra' && canReadPrivateBank());
+      allow create, update: if isAdmin() && (scope == 'all' || scope == 'extra')
+        && request.resource.data.keys().hasOnly(['data','updatedAt'])
+        && request.resource.data.data is string
+        && request.resource.data.data.size() > 0
+        && request.resource.data.data.size() <= 900000
+        && request.resource.data.updatedAt == request.time;
+      allow list, delete: if false;
+    }
     match /leaderboard/{uid} {
       allow get, list: if approvedMember();
       allow create, update: if ((approvedMember() && request.auth.uid==uid) || isAdmin())

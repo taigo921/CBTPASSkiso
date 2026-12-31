@@ -39,6 +39,7 @@ node scripts/test_lab_values.cjs
 node scripts/test_seasonal_themes.cjs
 node scripts/test_school_hours.cjs
 node scripts/test_admin_ranking.cjs
+node scripts/test_question_accuracy.cjs
 node scripts/test_paper_progress.cjs
 node scripts/test_route_review.cjs
 node scripts/test_study_plan_load.cjs
@@ -89,6 +90,7 @@ Firestore権限を変えた場合は、実プロジェクトではなくロー�
 |認証・停止・授業|access control、school hours、blocked login browser、rules emulator|
 |ランキング|admin ranking、leaderboard rules、sync|
 |問題ごとのコメント・件数索引|question comments、open questions、book comments、dictionary review modes、private mock、question comments rules（Firestore Emulator）|
+|問題ごとの正答率|question accuracy、admin ranking、question accuracy rules（Firestore Emulator）|
 |Service Worker・更新|app update、offline bulk、browser tests|
 |ガイドviewer・ズーム|guide zoom（ヘッダー右端の戻るボタン・左上の操作領域・ズーム）、browser tests|
 

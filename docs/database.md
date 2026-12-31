@@ -51,6 +51,13 @@
 - DBアクセス: `leaderboardPublicSummary()`、`publishLeaderboard()`、`refreshLeaderboardMembers()`、`fetchLeaderboard()`、`window.cbtCloud.fetchCommentProfile()`。
 - 権限: メール確認済み・許可済み・非停止・利用可能時間のmemberがlist/get。本人または管理者が厳密なfield schemaで書込。管理者が削除。
 
+### `questionAccuracy/{scope}`
+
+- `all` は問題集1・2、`extra` は追加教材の集計。文書は `data`（JSON文字列）と `updatedAt`（サーバー時刻）を保持する。JSONはコメントと同じ問題UIDをキーとし、値は `[正解回数, 回答回数, 人数]`。氏名・ユーザーUIDは含まない。
+- 管理者端末はランキングと同じ条件で許可メールかつ非停止のメンバーを選び、同期済みの `users/{uid}` と `progressChunks` を集計する。ランキングの管理者更新時と、管理者の同期成功後（同じページ内で30分に1回まで、集計から6時間未満なら省略）に2文書をまとめて更新する。分割記録を読めない場合は本人の文書をサーバーから1回読み直し、それでも読めない人はその回の集計から外す。旧形式の展開に失敗した記録もその人だけ除外する。Firestoreのエラーコードがある読み取りエラーでは集計を中止する。
+- `all` は管理者と許可メンバー、`extra` は追加教材を利用できるメンバーと管理者が個別取得できる。集計文書を一度も取得できていない状態で、文書が存在しないと確認した場合は欄を表示しない。作成・更新は管理者専用。list・deleteは禁止。
+- 25文字以上の問題IDは集計せず、`all` と `extra` の問題ID件数の合計が1人で10,000件を超える記録は、その人の分だけ集計から外す。
+
 ### `accessControl/{uid}`
 
 - 役割: UID単位のアクセス停止。学習記録とは分離する。
