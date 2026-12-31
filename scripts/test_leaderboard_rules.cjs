@@ -46,5 +46,65 @@ const {doc,getDoc,getDocs,collection,setDoc,deleteDoc,serverTimestamp,writeBatch
   await ok(setDoc(doc(admin,'accessControl','member'),{blocked:false,updatedBy:'owner',updatedAt:serverTimestamp()}));await ok(getDocs(collection(member,'leaderboard')));
   assert.equal((await getDoc(doc(admin,'users','member'))).data().progressDataV1,'private');
   console.log('PASS rules: all approved verified members, no opt-out, admin backfill, blocked user denial, private progress/access management protected');
+
+  const approvedEmail='i.taigo921+member@gmail.com';
+  const memberIds=['member',...Array.from({length:29},(_,i)=>`ranking-member-${i+1}`)];
+  const staleIds=['other','ranking-old-1','ranking-old-2'];
+  await env.withSecurityRulesDisabled(async c=>{
+   const db=c.firestore(),seed=writeBatch(db);
+   seed.set(doc(db,'schoolAccess','settings'),{enabled:false,exemptDates:[]});
+   for(const uid of memberIds){
+    seed.set(doc(db,'users',uid),{email:approvedEmail,username:'Ranking member',answered:2,correct:1});
+    seed.set(doc(db,'accessControl',uid),{blocked:false,updatedBy:'owner',updatedAt:serverTimestamp()});
+    seed.set(doc(db,'activity',uid),{lastSeenAt:serverTimestamp()});
+   }
+   for(const uid of staleIds)seed.set(doc(db,'leaderboard',uid),summary());
+   await seed.commit();
+  });
+
+  const slice=(start,end)=>html.slice(html.indexOf(start),html.indexOf(end));
+  const refresh=slice('    refreshLeaderboardMembers:','    refreshQuestionAccuracy:');
+  const batchRows=Number(refresh.match(/const batchRows\s*=\s*(\d+)\s*;/)?.[1]);
+  let maxRows=0;
+  for(let size=1;size<=memberIds.length;size++){
+   const probe=writeBatch(admin);
+   for(const uid of memberIds.slice(0,size))probe.set(doc(admin,'leaderboard',uid),summary());
+   try{await probe.commit();maxRows=size;}
+   catch(error){assert.equal(error.code,'permission-denied',`batch size ${size}`);}
+  }
+  console.log('Leaderboard batch maxRows:',maxRows);
+  assert.ok(maxRows<30,'a single write batch for all members must be denied');
+  assert.ok(maxRows>=2*batchRows,'the app batch size must leave at least half the capacity available');
+
+  const owner={uid:'owner'};
+  const totals={all:{'B3-001':[15,30,30]},extra:{}};
+  // Keep writes in the SDK's realm so Firestore accepts the app's plain objects.
+  const createApi=vm.runInThisContext(`(({db,firebase,auth,window,accessEpoch,canManageUsers,isAllowedEmail,decodeCloudProgress,safeAvatar})=>{
+   ${extractionTargets.join('\n')}
+   ${slice('  function questionAccuracyRef(', '  window.cbtCloud = {')}
+   return ({${refresh}});
+  })`);
+  const api=createApi({
+   db:admin,firebase:{firestore:{FieldValue:{serverTimestamp}}},
+   auth:{currentUser:owner},accessEpoch:0,
+   canManageUsers:user=>user===owner,isAllowedEmail:async email=>email===approvedEmail,
+   decodeCloudProgress:row=>row,safeAvatar:()=>'',
+   window:{cbtUser:owner,questionAccuracy:{aggregate(rows){
+    assert.equal(rows.length,memberIds.length);
+    return totals;
+   }}}
+  });
+  await api.refreshLeaderboardMembers();
+  const ranking=await getDocs(collection(admin,'leaderboard'));
+  assert.deepEqual(ranking.docs.map(row=>row.id).sort(),[...memberIds].sort());
+  for(const row of ranking.docs){
+   assert.equal(row.data().answered,2);
+   assert.equal(row.data().correct,1);
+  }
+  for(const scope of ['all','extra']){
+   const snap=await getDoc(doc(admin,'questionAccuracy',scope));
+   assert.equal(snap.data()?.data,JSON.stringify(totals[scope]));
+  }
+  console.log('PASS app ranking refresh: 30 member rows, three stale rows removed, both accuracy scopes written');
  }finally{await env.cleanup();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

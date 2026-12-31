@@ -1,4 +1,4 @@
-const APP_BUILD='20261231-clipped-figures';
+const APP_BUILD='20270101-ranking-batches';
 const CACHE_NAME='cbtpass-offline-v1';
 const APP_SHELL=[
   './',

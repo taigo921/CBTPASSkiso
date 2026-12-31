@@ -49,6 +49,7 @@
 - リレーション: `users/{uid}` と同じUID。コピー元はprivate user documentだが、詳細進捗・メール・学習計画は含めない。
 - 使用Feature: Leaderboard & Profile、問題ごとのコメント。
 - DBアクセス: `leaderboardPublicSummary()`、`publishLeaderboard()`、`refreshLeaderboardMembers()`、`fetchLeaderboard()`、`window.cbtCloud.fetchCommentProfile()`。
+- 管理者の一括更新は、Firestoreルールが1行につき文書を最大5回参照し、1コミットの上限が20回のため、更新と削除を合わせて最大4行ずつ書き込む。
 - 権限: メール確認済み・許可済み・非停止・利用可能時間のmemberがlist/get。本人または管理者が厳密なfield schemaで書込。管理者が削除。
 
 ### `questionAccuracy/{scope}`

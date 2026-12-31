@@ -1,6 +1,8 @@
 # Codex progress
 
-最終更新: 2026-12-31
+最終更新: 2027-01-01
+
+一時ブランチのCI実行 `52987448960` のFirestore Emulatorでは、ルールの文書参照は1行当たり最大5回だった。管理者の `accessControl` の exists と `schoolAccess/settings` の exists・get の3回は行間で共有され、更新対象者の `accessControl` の exists・get は各行で数えられた。1コミットの実測上限は対象者全員の `accessControl` が未登録なら17行、登録済みなら8行で、修正前の一括書き込みはそれぞれ18人、9人から `permission-denied` になった。5行版は両条件で30人まで成功した。参照を行間で共有できない場合も20回に収まるよう、ランキングの更新と削除を合わせて1コミット最大4行にした。今回の通常回帰ステップは全件成功（Node 49本、Python 2本、シェル構文2本、問題JSON 53ファイルのパース）。`node --check scripts/test_leaderboard_rules.cjs` と `git diff --check` も成功した。4行版のFirestore Emulator検証は公開前のブランチCIで行う。
 
 切り出し範囲をANSWERの1問とCBT辞典の4枚で微調整し、辞典ブラウザー回帰のA003の拡大先を差し替え後のファイル名に更新した。前回とのSHA-256比較で対象5枚と辞典の表示寸法だけが変わり、再生成2回の出力は一致した。オフライン保存は50ファイル・117,175,758バイト（約117MB）。CIの既存回帰、ブラウザーテストのJS構文、`git diff --check` は成功。ブラウザーテスト3本（sync・blocked_login・dictionary）はローカルの Chrome で成功。古い文章データをキャッシュした画面で図が欠けないよう旧ファイル名の図137枚を残し、旧画面への配慮が不要になった時点で削除できる。
 

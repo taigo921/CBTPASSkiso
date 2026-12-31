@@ -53,5 +53,57 @@ const api=vm.runInContext('({'+slice('    publishLeaderboard:','    fetchAccessU
  await currentRender;
  assert.match(nodes.lbBody.textContent,/読み込みに失敗しました/);
  assert.equal(nodes.lbMe.textContent,'');
+
+ const memberIds=Array.from({length:23},(_,i)=>`member-${i+1}`);
+ const oldIds=Array.from({length:4},(_,i)=>`old-${i+1}`);
+ const expectedRankingOps=[
+   ...memberIds.map(uid=>['set','leaderboard',uid]),
+   ...oldIds.map(uid=>['delete','leaderboard',uid])
+ ];
+ const expectedAccuracyOps=['all','extra'].map(scope=>['set','questionAccuracy',scope]);
+ const rows={
+   users:Object.fromEntries(memberIds.map(uid=>[uid,data])),
+   accessControl:{},
+   leaderboard:Object.fromEntries(oldIds.map(uid=>[uid,{}]))
+ };
+ const commits=[];
+ let onCommit;
+ ctx.db={
+   collection(name){
+     return {
+       doc:uid=>({name,uid}),
+       async get(){return {forEach:fn=>Object.entries(rows[name]).forEach(([id,row])=>fn({id,data:()=>row}))};}
+     };
+   },
+   batch(){
+     const ops=[];
+     return {
+       set:ref=>ops.push(['set',ref.name,ref.uid]),
+       delete:ref=>ops.push(['delete',ref.name,ref.uid]),
+       async commit(){commits.push(ops);onCommit?.(commits.length);}
+     };
+   }
+ };
+ ctx.window.questionAccuracy={aggregate(rows){assert.deepEqual([...rows],memberIds.map(()=>data));return {all:{},extra:{}};}};
+ ctx.auth.currentUser=ctx.window.cbtUser=admin;
+ await api.refreshLeaderboardMembers();
+ assert.ok(commits.every(ops=>ops.length<=4));
+ assert.deepEqual(commits.pop(),expectedAccuracyOps);
+ assert.deepEqual(commits.flat(),expectedRankingOps);
+
+ commits.length=0;
+ const commitError=Object.assign(Error('ranking commit failed'),{code:'permission-denied'});
+ onCommit=count=>{if(count===2)throw commitError;};
+ await assert.rejects(api.refreshLeaderboardMembers(),error=>error===commitError);
+ assert.deepEqual(commits,[expectedRankingOps.slice(0,4),expectedRankingOps.slice(4,8),expectedAccuracyOps]);
+
+ commits.length=0;
+ onCommit=()=>{ctx.auth.currentUser=ctx.window.cbtUser=member;ctx.accessEpoch++;};
+ const warnings=[];
+ ctx.console={warn:(...args)=>warnings.push(args)};
+ await assert.rejects(api.refreshLeaderboardMembers(),/ログインが変更されました/);
+ assert.deepEqual(commits,[expectedRankingOps.slice(0,4)]);
+ assert.deepEqual(warnings,[['question accuracy publish error','unavailable']]);
+ console.log('PASS ranking batches: 23 member writes, four stale row deletes, commit failure and login change');
  console.log('PASS all-member ranking: no opt-out UI, member reads only public summaries, automatic publication ignores old preferences, admin backfill excludes blocked/unapproved, access management owner-only');
 })().catch(e=>{console.error(e);process.exitCode=1;});
