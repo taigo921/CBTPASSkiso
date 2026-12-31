@@ -27,9 +27,9 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261230-resolve-question">
-<link rel="stylesheet" href="features/text-question/text-question.css?v=20261230-resolve-question">
-<link rel="stylesheet" href="features/question-comments/question-comments.css?v=20261230-resolve-question">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261231-all-random">
+<link rel="stylesheet" href="features/text-question/text-question.css?v=20261231-all-random">
+<link rel="stylesheet" href="features/question-comments/question-comments.css?v=20261231-all-random">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -363,8 +363,10 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
   .qmeta{display:flex;align-items:flex-start;gap:10px;margin:18px 0 14px;}
   .badge{width:52px;height:52px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--green);color:#fff;
     font-weight:800;font-size:17px;box-shadow:0 4px 10px rgba(29,78,216,.28);}
+  #qBadge.all-random-unanswered{font-size:10px;line-height:1;white-space:nowrap;}
   .tags{display:flex;flex-wrap:wrap;gap:6px;flex:1;}
   .tag{font-size:11px;font-weight:700;color:var(--green-d);background:#eaf2ff;border-radius:999px;padding:4px 10px;}
+  #qCat:empty{display:none;}
   .tag.sub{background:#fff4e6;color:#9a6a18;}
   .tag.endless-stop{border:1px solid #efc6c2;background:#fff8f7;color:var(--wrong);font:inherit;font-size:11px;font-weight:800;cursor:pointer;}
   .fav-btn{flex:none;width:40px;height:40px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:20px;cursor:pointer;color:#cdd5d0;line-height:1;}
@@ -1613,6 +1615,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
       <button class="book-tab" data-book="dictionary" role="tab" aria-selected="false"><b>CBT辞典</b><span>辞典②・③</span></button>
       <button class="book-tab" data-book="dentalMaterials" role="tab" aria-selected="false"><b>歯科理工</b><span>学校Forms</span></button>
     </div>
+    <div id="allRandom" class="modes"></div>
     <section id="openQuestions" class="question-comments open-questions" hidden></section>
     <div id="mockHome" class="hidden">
       <div id="privateMockSwitcher" class="setting hidden">
@@ -2242,17 +2245,18 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20261230-resolve-question"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20261230-resolve-question"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20261230-resolve-question"></script>
-<script src="mock-assets/azabu-2026/text.js?v=20261230-resolve-question"></script>
-<script src="features/text-question/text-question.js?v=20261230-resolve-question"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20261230-resolve-question"></script>
-<script src="features/private-mock/private-mock.js?v=20261230-resolve-question"></script>
-<script src="features/question-comments/question-comments.js?v=20261230-resolve-question"></script>
-<script src="features/question-comments/open-questions.js?v=20261230-resolve-question"></script>
-<script src="features/question-comments/book-comments.js?v=20261230-resolve-question"></script>
-<script src="features/whats-new/whats-new.js?v=20261230-resolve-question"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20261231-all-random"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20261231-all-random"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20261231-all-random"></script>
+<script src="mock-assets/azabu-2026/text.js?v=20261231-all-random"></script>
+<script src="features/text-question/text-question.js?v=20261231-all-random"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20261231-all-random"></script>
+<script src="features/private-mock/private-mock.js?v=20261231-all-random"></script>
+<script src="features/question-comments/question-comments.js?v=20261231-all-random"></script>
+<script src="features/question-comments/open-questions.js?v=20261231-all-random"></script>
+<script src="features/question-comments/book-comments.js?v=20261231-all-random"></script>
+<script src="features/whats-new/whats-new.js?v=20261231-all-random"></script>
+<script src="features/all-random/all-random.js?v=20261231-all-random"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2781,7 +2785,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261230-resolve-question';
+const SERVICE_WORKER_BUILD='20261231-all-random';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -2916,6 +2920,7 @@ function updateExtraMaterialsAccess(returnHome=true){
   window.whatsNew?.render();
   const allowed=canUseExtraMaterials();
   const privateExamClosed=window.privateMock?.updateAccess();
+  const randomClosed=window.allRandom?.updateAccess(allowed);
   document.querySelector('.book-switch')?.classList.toggle('extra-materials-enabled',allowed);
   document.querySelectorAll('.book-tab[data-book="answer"],.book-tab[data-book="answer5"],.book-tab[data-book="answer6"],.book-tab[data-book="mock"],.book-tab[data-book="dictionary"],.book-tab[data-book="dentalMaterials"]').forEach(tab=>tab.hidden=!allowed);
   if(allowed){
@@ -2933,7 +2938,7 @@ function updateExtraMaterialsAccess(returnHome=true){
     stats=statsByBook.book1;QUESTIONS=resolveQuestions();session=null;
     const url=new URL(location.href);url.searchParams.set('book','book1');history.replaceState(null,'',url);
   }
-  if(returnHome&&(extraSelected||extraScreen||privateExamClosed))renderHome();
+  if(returnHome&&(extraSelected||extraScreen||privateExamClosed||randomClosed))renderHome();
 }
 function isLeaderboardMember(user=window.cbtUser){
   return !!(LEADERBOARD_ENABLED&&user?.uid&&window.cbtUser?.uid===user.uid&&window.cbtUser?.allowed===true);
@@ -3670,7 +3675,7 @@ function safeSet(k,v){
   _memStore[k]=v;_failedStorageKeys.add(k);updateStorageWarning();return false;
 }
 function safeRemove(k){
-  if(k.startsWith('cbt_session_v3_')){
+  if(k.startsWith(STORE_SES_PREFIX)&&!k.startsWith(STORE_SES_PREFIX+'all-random_')){
     safeSet(k+'_deleted',Date.now());
     if(typeof cloudSyncSoon==='function')cloudSyncSoon();
   }
@@ -3714,8 +3719,25 @@ const saveSettings=()=>safeSet(STORE_SET,settings);
 const sessionStoreKey=(book=activeBook)=>STORE_SES_PREFIX+book;
 const sharedPlanSessionKey=()=>STORE_SES_PREFIX+'shared-plan';
 const routeReviewSessionKey=()=>STORE_SES_PREFIX+'route-review';
-const saveSession=()=>{if(session&&!session.single){session.book=activeBook;session.updatedAt=Date.now();safeSet(session.mode==='routeReview'?routeReviewSessionKey():(session.mode==='plan'?sharedPlanSessionKey():sessionStoreKey()),session);cloudSyncSoon();}};
-const clearSession=()=>{safeRemove(session?.mode==='routeReview'?routeReviewSessionKey():(session&&session.mode==='plan'?sharedPlanSessionKey():sessionStoreKey()));};
+const saveSession=()=>{
+  if(session?.mode==='allRandom'){
+    const key=window.allRandom.storageKey(session.ownerUid);
+    if(key&&!session.finished)safeSet(key,session);
+    return;
+  }
+  if(session&&!session.single){
+    session.book=activeBook;session.updatedAt=Date.now();
+    safeSet(session.mode==='routeReview'?routeReviewSessionKey():(session.mode==='plan'?sharedPlanSessionKey():sessionStoreKey()),session);
+    cloudSyncSoon();
+  }
+};
+const clearSession=()=>{
+  if(session?.mode==='allRandom'){
+    if(session.ownerUid===window.cbtUser?.uid)window.allRandom.clear();
+    return;
+  }
+  safeRemove(session?.mode==='routeReview'?routeReviewSessionKey():(session?.mode==='plan'?sharedPlanSessionKey():sessionStoreKey()));
+};
 function savedExtraSessionForToday(){
   const saved=safeGet(sharedPlanSessionKey());
   if(!saved?.extra)return null;
@@ -4363,6 +4385,7 @@ function pushPlanStatus(){
 }
 window.cbtPushPlanStatus=pushPlanStatus;
 function openStudyPlan(){
+  window.allRandom?.leave();
   el('footer').classList.add('hidden');el('timerChip').classList.remove('show');setProgress(0);
   if(!planFor().active)rebuildStudyPlan();
   planCalendarMonth=planMonthKey(dateKey());
@@ -4519,7 +4542,8 @@ function playCorrectReward(streak){
     setTimeout(()=>{burst.innerHTML='';},1000);
   }
   try{if(navigator.vibrate)navigator.vibrate(streak>=5?[25,35,35]:25);}catch(_){ }
-  if(session.records.length%10===0)setTimeout(()=>toast(`🎯 ${session.records.length}問突破！積み上がってる！`),450);
+  const answeredCount=session.mode==='allRandom'?session.answeredCount:session.records.length;
+  if(answeredCount>0&&answeredCount%10===0)setTimeout(()=>toast(`🎯 ${answeredCount}問突破！積み上がってる！`),450);
 }
 function awardXp(r,correct,attemptsBefore,hadCorrect){
   const today=ymdNow();
@@ -4685,13 +4709,14 @@ function showOnly(id){
   const screens=['home','studyPlan','quiz','mockExam','mockSubjectPractice','dictionaryPractice','dictionaryList','finish','stats','list','sectionList','sectionStart','leaderboard','accessAdmin','privateMockExam'];
   const previous=screens.find(screen=>!el(screen).classList.contains('hidden'));
   if(previous!==id){window.hideScreenTimer();autoUpdateMaybeApply('transition');}
-  if(previous==='home'&&id!=='home'){window.openQuestions?.leave();window.bookComments?.leave();}
+  if(previous==='home'&&id!=='home'){window.allRandom?.cancelStart();window.openQuestions?.leave();window.bookComments?.leave();}
+  if(id!=='quiz')window.allRandom?.leave(id==='finish');
   if(previous&&previous!==id&&window.questionComments){
     el(previous).querySelectorAll('[data-question-comments]').forEach(window.questionComments.unmount);
   }
   const routeBack=el('routeBackBtn');
   routeBack.classList.toggle('hidden',id!=='quiz');
-  if(id==='quiz')routeBack.textContent=session?.single&&session.returnTo==='home'?'ホームへ':session?.listOrder?'一覧へ':'ルートへ';
+  if(id==='quiz')routeBack.textContent=session?.mode==='allRandom'||(session?.single&&session.returnTo==='home')?'ホームへ':session?.listOrder?'一覧へ':'ルートへ';
   screens.forEach(s=>el(s).classList.toggle('hidden',s!==id));
   syncLabValuesButton(id);
   if(id!=='mockExam'&&mockExamState.clock){clearInterval(mockExamState.clock);mockExamState.clock=null;}
@@ -5021,7 +5046,11 @@ function commitExplanationTime(){
   if(seconds>0){
     addStudyTime(seconds,current.book,Date.now(),true,false);
     const record=session?.records?.slice().reverse().find(r=>r.uid===current.uid);
-    if(record){record.explanationTime=+((+record.explanationTime||0)+seconds).toFixed(1);saveSession();}
+    if(record){
+      record.explanationTime=+((+record.explanationTime||0)+seconds).toFixed(1);
+      if(session.mode==='allRandom')session.explanationTime+=seconds;
+      saveSession();
+    }
     cloudSyncSoon();
   }
   return seconds;
@@ -5117,6 +5146,7 @@ async function solveOpenQuestion(uid,book){
 
 function renderHome(refreshMockMeta=false){
   if(!canUseExtraMaterials()){mockHomeSelected=false;dictionaryHomeSelected=false;dentalMaterialsHomeSelected=false;}
+  window.allRandom?.leave();
   updateExtraMaterialsAccess(false);
   el('rankBtn').classList.toggle('hidden',!isLeaderboardMember());
   el('accessAdminBtn').classList.toggle('hidden',!canManageUsers());
@@ -5189,6 +5219,7 @@ function renderHome(refreshMockMeta=false){
 
 async function switchBook(book,fromOpenQuestion=false){
   if(!fromOpenQuestion)window.openQuestions?.cancelSolve();
+  if(window.allRandom?.close())renderHome();
   if((book==='answer'||isAnswerBook(book)||['mock','dictionary','dentalMaterials'].includes(book))&&!canUseExtraMaterials()){
     toast('この教材は管理者の許可が必要です');return;
   }
@@ -5220,7 +5251,7 @@ async function switchBook(book,fromOpenQuestion=false){
 
 /* ============ セッション ============ */
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
-function byUid(uid){return QUESTIONS.find(q=>qkey(q)===uid)||planQuestion(uid);}
+function byUid(uid){return session?.mode==='allRandom'?window.allRandom.question(uid):QUESTIONS.find(q=>qkey(q)===uid)||planQuestion(uid);}
 function activatePlanQuestion(uid){
   if(!session||!['plan','routeReview'].includes(session.mode))return;
   const book=(session.bookByUid||{})[uid]||planBookForUid(uid);if(!book||book===activeBook)return;
@@ -5291,7 +5322,9 @@ function renderQuestion(){
   }
   showOnly('quiz');
   el('quiz').querySelector('.card').classList.remove('answer-correct');el('rewardBurst').innerHTML='';
-  activatePlanQuestion(session.uids[session.idx]);
+  const allRandom=session.mode==='allRandom';
+  if(allRandom)window.allRandom.activate(session.uids[session.idx]);
+  else activatePlanQuestion(session.uids[session.idx]);
   const q=byUid(session.uids[session.idx]);
   xmasSleighQuestionShown(`practice:${activeBook}:${qkey(q)}`);
   answered=false; picked=null;
@@ -5299,18 +5332,23 @@ function renderQuestion(){
   const noback=session.mode==='noback';
   if(session.sectionKey&&session.mode==='order')saveSectionUid(session.sectionKey,qkey(q));
 
-  el('qBadge').textContent=qno(q);
-  el('qSection').textContent=q.section||'—';
-  el('qCat').textContent=q.category||'';
-  const questionSubject=subjectLabel(q);
-  el('qSub').textContent=questionSubject?'科目: '+questionSubject:''; el('qSub').classList.toggle('hidden',!questionSubject);
+  el('qBadge').classList.toggle('all-random-unanswered',allRandom);
+  if(allRandom)window.allRandom.showClassification(q,false);
+  else{
+    el('qBadge').textContent=qno(q);
+    el('qSection').textContent=q.section||'—';
+    el('qCat').textContent=q.category||'';
+    const questionSubject=subjectLabel(q);
+    el('qSub').textContent=questionSubject?'科目: '+questionSubject:''; el('qSub').classList.toggle('hidden',!questionSubject);
+  }
   const planRemaining=el('qPlanRemaining'),assignment=session.mode==='plan'&&!session.extra?planFor().assignments[session.assignmentDate||dateKey()]:null,assignmentProgress=planAssignmentProgress(assignment);
   if(assignment&&assignment.date===dateKey()&&assignmentProgress.done)planRemaining.textContent=`間違い直し 残り${planRetryPendingUids(assignment).length}問`;
   else if(assignment)planRemaining.textContent=`残り ${assignmentProgress.remaining}問`;
   else if(session.endless)planRemaining.textContent=`∞ 追加演習 ${session.records.length+1}問目`;
   else if(session.mode==='routeReview')planRemaining.textContent=`復習のみ・残り ${session.uids.length-session.idx}問`;
-  planRemaining.classList.toggle('hidden',!assignment&&!session.endless&&session.mode!=='routeReview');
-  el('qEndlessStop').classList.toggle('hidden',!session.endless);
+  planRemaining.classList.toggle('hidden',!allRandom&&!assignment&&!session.endless&&session.mode!=='routeReview');
+  el('qEndlessStop').classList.toggle('hidden',!session.endless&&!allRandom);
+  el('qEndlessStop').textContent=allRandom?'ここで終了して結果を見る':'■ 無限演習を終了';
   el('qText').textContent=q.question;
 
   const fig=el('qFig'),img=el('qImg');
@@ -5369,7 +5407,7 @@ function renderQuestion(){
   document.querySelectorAll('#postConf [data-oc]').forEach(b=>{b.classList.toggle('hidden',answerBook);b.classList.remove('on');});
   renderAnswerGrade(r?.grade);
   el('nextBtn').textContent='回答する'; el('nextBtn').disabled=!picked;
-  el('prevBtn').style.display=noback?'none':'';
+  el('prevBtn').style.display=noback||allRandom?'none':'';
   el('prevBtn').disabled=session.idx===0;
 
   setProgress(session.idx/session.uids.length*100);
@@ -5440,6 +5478,10 @@ function submit(skip){
   const pickedDisplay=picked?(choiceCanonicalToDisplay[picked]||picked):null;
   const answerDisplay=choiceCanonicalToDisplay[q.answer]||q.answer;
   answered=true;
+  if(session.mode==='allRandom'){
+    el('qBadge').classList.remove('all-random-unanswered');
+    window.allRandom.showClassification(q,true);
+  }
   if(!skip&&!noback&&typeof xmasAnswerFx==='function')xmasAnswerFx(correct,correct?[...el('qChoices').querySelectorAll('.choice')].find(choice=>choice.dataset.key===picked):null);
 
   // 選択肢の見た目（連問モードは結果を隠す）
@@ -5486,6 +5528,7 @@ function submit(skip){
   cloudSyncSoon();
   const planItemBeforeFeedback=session.mode==='plan'&&planFor().items[qkey(q)]?{...planFor().items[qkey(q)]}:null;
   session.records.push({uid:qkey(q),no:qno(q),section:q.section,picked:skip?null:picked,pickedDisplay:skip?null:pickedDisplay,answer:q.answer,answerDisplay,choiceMap:{...choiceCanonicalToDisplay},correct,skip:!!skip,time:+t.toFixed(1),pre:null,post:null,planItemBeforeFeedback});
+  if(session.mode==='allRandom')window.allRandom.recordAnswer();
   session.resumeIdx=Math.min(session.idx+1,session.uids.length);
   if(session.sectionKey&&session.mode==='order'){
     saveSectionUid(session.sectionKey,session.uids[session.idx+1]||null);
@@ -5540,9 +5583,16 @@ function next(){
     if(pending.length){session.uids.push(...pending);Object.assign(session.bookByUid||(session.bookByUid={}),Object.fromEntries(pending.map(uid=>[uid,planBookForUid(uid)])));session.retryRound=(session.retryRound||0)+1;session.idx++;session.resumeIdx=session.idx;saveSession();toast(`間違えた${pending.length}問をもう一度。正解するまで繰り返します`);renderQuestion();}else finish();
   } else finish(); }
 }
-function prev(){ if(session.mode!=='noback'&&session.idx>0){commitExplanationTime();session.idx--;saveSession();renderQuestion();} }
+function prev(){ if(!['noback','allRandom'].includes(session.mode)&&session.idx>0){commitExplanationTime();session.idx--;saveSession();renderQuestion();} }
 
 function stopEndlessStudy(){
+  if(session?.mode==='allRandom'){
+    if(session.answeredCount){finish();return;}
+    const ownerUid=session.ownerUid;
+    window.allRandom.leave();
+    if(ownerUid===window.cbtUser?.uid)window.allRandom.clear();
+    renderHome();return;
+  }
   if(!session?.endless)return;
   commitExplanationTime();
   if(session.records.length){finish();return;}
@@ -5553,19 +5603,28 @@ function stopEndlessStudy(){
 function finish(){
   commitExplanationTime();
   clearSession();
+  const allRandom=session.mode==='allRandom';
+  if(allRandom)session.finished=true;
   showOnly('finish');el('footer').classList.add('hidden');setProgress(100);
   el('timerChip').classList.remove('show');clearInterval(timer.iv);
-  const n=session.records.length,c=session.sessionCorrect;
-  const nm=session.extra?'追加学習':({routeReview:'復習問題だけ',random:'ランダム出題',order:'順番に解く',review:'間違い復習',fav:'お気に入り',image:'図・画像問題',noback:'戻れない連問',plan:'今日の学習計画'}[session.mode]||'');
-  const answerT=session.records.reduce((s,r)=>s+(+r.time||0),0),explanationT=session.records.reduce((s,r)=>s+(+r.explanationTime||0),0),totT=answerT+explanationT;
+  const n=allRandom?session.answeredCount:session.records.length,c=session.sessionCorrect;
+  const nm=allRandom?window.allRandom.title:session.extra?'追加学習':({routeReview:'復習問題だけ',random:'ランダム出題',order:'順番に解く',review:'間違い復習',fav:'お気に入り',image:'図・画像問題',noback:'戻れない連問',plan:'今日の学習計画'}[session.mode]||'');
+  const answerT=allRandom?session.answerTime:session.records.reduce((s,r)=>s+(+r.time||0),0);
+  const explanationT=allRandom?session.explanationTime:session.records.reduce((s,r)=>s+(+r.explanationTime||0),0);
+  const totT=answerT+explanationT;
   const totalTime=formatMinutesSeconds(totT);
   el('finScore').textContent=`${c} / ${n}`;
   el('finDetail').textContent=`${nm} ・ 正答率 ${n?Math.round(c/n*100):0}% ・ 合計 ${totalTime}（回答 ${formatMinutesSeconds(answerT)}・解説 ${formatMinutesSeconds(explanationT)}）`;
   const wrap=el('reviewList');
   if(window.questionComments)wrap.querySelectorAll('[data-question-comments]').forEach(window.questionComments.unmount);
   wrap.innerHTML='';
+  if(allRandom){
+    const label=document.createElement('div');label.className='sec-h';label.textContent='見直し（直近100問）';
+    wrap.appendChild(label);
+  }
   session.records.forEach(r=>{
     const q=byUid(r.uid);
+    if(!q&&allRandom)return;
     const item=document.createElement('div');item.className='rev-item';
     const res=r.skip?'⏭':(r.correct?'○':'✗');const rc=r.correct?'ok':'ng';
     item.innerHTML=`<div class="rev-top">
@@ -5921,6 +5980,7 @@ let listFilter='all';
 let listSort='published';
 function resetAnswerListFilter(){if(!isAnswerBook(activeBook)&&['A','B','C','ungraded'].includes(listFilter))listFilter='all';}
 function openList(){
+  if(session?.mode==='allRandom')window.allRandom.leave();
   el('footer').classList.add('hidden'); el('timerChip').classList.remove('show'); setProgress(0);
   renderList();
   showOnly('list');
@@ -6276,6 +6336,7 @@ el('imageZoomStage').addEventListener('pointercancel',endImageZoomPointer);
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!el('imageZoomViewer').classList.contains('hidden'))closeImageZoom();});
 el('routeBackBtn').addEventListener('click',()=>{
   commitExplanationTime();timer.active=false;timer.running=false;clearInterval(timer.iv);
+  if(session?.mode==='allRandom'){renderHome();return;}
   if(session?.single&&session.returnTo==='home'){session=null;renderHome();return;}
   if(session?.listOrder){openList();return;}
   if(session&&session.records&&session.idx<session.uids.length)saveSession();
@@ -6286,7 +6347,7 @@ el('storageBackupBtn').addEventListener('click',()=>el('exportProgressBtn').clic
 el('homeBtn').addEventListener('click',()=>{ if(session&&session.records&&session.idx<session.uids.length){saveSession();} renderHome(); });
 el('slowSec').addEventListener('change',e=>{let v=parseInt(e.target.value)||60;v=Math.max(5,Math.min(600,v));settings.slowSec=v;e.target.value=v;saveSettings();toast(`基準を ${v}秒 に設定`);});
 el('resetStatsBtn').addEventListener('click',()=>{if(confirm(`${BOOKS[activeBook].title}の回答履歴・正答率・お気に入り・ランク履歴・学習記録を消します。共通レベルとXPは残ります。よろしいですか？`)){stats=emptyStats();statsByBook[activeBook]=stats;const p=planFor();Object.keys(p.items||{}).forEach(uid=>{if(planBookForUid(uid)===activeBook)delete p.items[uid];});p.updatedAt=Date.now();saveStats();saveStudyPlans();renderHome();toast(`${BOOKS[activeBook].title}の成績をリセットしました`);}});
-el('clearResumeBtn').addEventListener('click',()=>{safeRemove(sharedPlanSessionKey());safeRemove(sessionStoreKey());safeRemove(routeReviewSessionKey());renderHome();toast('中断データを消しました');});
+el('clearResumeBtn').addEventListener('click',()=>{safeRemove(sharedPlanSessionKey());safeRemove(sessionStoreKey());safeRemove(routeReviewSessionKey());window.allRandom?.clear();renderHome();toast('中断データを消しました');});
 el('levelUp').addEventListener('click',()=>{el('levelUp').classList.remove('show');el('levelUp').setAttribute('aria-hidden','true');});
 
 /* ============ ランキング（クラウド同期） ============ */
@@ -8067,6 +8128,7 @@ initXmasThemeRuntime();
     gate.classList.remove('ok');errEl.textContent=message;
     document.getElementById('logoutBtn')?.classList.remove('show');
     document.getElementById('unameModal')?.classList.remove('show');
+    if(window.allRandom?.close())renderHome();
     window.cbtUser=null;
     commentProfiles=new Map();
     if(window.questionComments)window.dispatchEvent(new Event('question-comments-auth-reset'));
@@ -8222,7 +8284,9 @@ initXmasThemeRuntime();
     if(!canManageUsers(user)||user.uid!==maintenanceEditorUid){
       maintenanceEditorUid=user?.uid??null;maintenanceDraft=null;maintenanceUsers=[];el('maintenanceTargetList').textContent='';
     }
-    gate.classList.remove('ok');window.cbtUser=null;
+    gate.classList.remove('ok');
+    if(window.allRandom?.close())renderHome();
+    window.cbtUser=null;
     commentProfiles=new Map();
     if(window.questionComments)window.dispatchEvent(new Event('question-comments-auth-reset'));
     maintenancePolicyReady=false;renderMaintenanceSettings();updateLeaderboardAccess();

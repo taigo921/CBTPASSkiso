@@ -1,4 +1,4 @@
-const APP_BUILD='20261230-resolve-question';
+const APP_BUILD='20261231-all-random';
 const CACHE_NAME='cbtpass-offline-v1';
 const APP_SHELL=[
   './',
@@ -17,6 +17,7 @@ const APP_SHELL=[
   `./features/question-comments/book-comments.js?v=${APP_BUILD}`,
   `./features/question-comments/question-comments.css?v=${APP_BUILD}`,
   `./features/whats-new/whats-new.js?v=${APP_BUILD}`,
+  `./features/all-random/all-random.js?v=${APP_BUILD}`,
   './dictionary-assets/exercises/manifest.json',
   './dictionary-assets/mock-exams/manifest.json',
   './dictionary-assets/dental-materials/manifest.json',

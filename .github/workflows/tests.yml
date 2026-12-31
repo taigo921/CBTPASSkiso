@@ -46,6 +46,7 @@ jobs:
           node scripts/test_login_devices.cjs
           node scripts/test_extra_materials_access.cjs
           node scripts/test_answer_books.cjs
+          node scripts/test_all_random.cjs
           node scripts/test_atlas_questions.cjs
           node scripts/test_cato_questions.cjs
           node scripts/test_guide_zoom.cjs # Guide toolbar and zoom regressions

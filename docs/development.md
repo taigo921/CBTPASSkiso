@@ -24,6 +24,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 scripts/test_firebase_publication.py
 bash -n scripts/cloud/setup_firebase_federation.sh
 node scripts/test_sync.cjs
 node scripts/test_progress_preservation.cjs
+node scripts/test_all_random.cjs
 node scripts/test_mock_exam.cjs
 node scripts/test_mock_subjects.cjs
 node scripts/test_mock_question_stats.cjs
@@ -79,6 +80,7 @@ Firestore権限を変えた場合は、実プロジェクトではなくロー�
 |問題JSON・問題数|JSON parse、UID重複・answer・画像、該当画面。登録は `BOOKS` と `sw.js` も確認|
 |CATO公開問題|`test_cato_questions.cjs` で年度別件数・連問番号・選択肢・解説・公式PDFのURLを検査。原本の問題文・選択肢本文・画像・PDFは配信しない|
 |通常演習・進捗|sync、progress preservation、browser two-device|
+|全問題集ランダム|all random、extra materials access、auto update|
 |学習ルート|paper progress、route review、study plan load、question progress、sync|
 |学習分析|current accuracy、daily question counts|
 |模試|mock exam、mock subjects|

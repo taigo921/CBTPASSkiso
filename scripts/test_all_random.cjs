@@ -1,0 +1,381 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+
+const root=path.resolve(__dirname,'..');
+const read=file=>fs.readFileSync(path.join(root,file),'utf8');
+const html=read('index.html');
+function slice(start,end){
+  const from=html.indexOf(start),to=html.indexOf(end,from);
+  assert.ok(from>=0&&to>from,start);
+  return html.slice(from,to);
+}
+
+class Element{
+  children=[];
+  dataset={};
+  style={};
+  classes=new Set(['hidden']);
+  classList={
+    add:(...names)=>names.forEach(name=>this.classes.add(name)),
+    remove:(...names)=>names.forEach(name=>this.classes.delete(name)),
+    contains:name=>this.classes.has(name),
+    toggle:(name,on=!this.classes.has(name))=>{
+      if(on)this.classes.add(name);else this.classes.delete(name);
+      return on;
+    }
+  };
+  selectors=new Map();
+  set innerHTML(value){
+    this.children=Array.from(value.matchAll(/<button /g),()=>new Element());
+  }
+  get firstChild(){return this.children[0];}
+  get firstElementChild(){return this.children[0];}
+  get lastElementChild(){return this.children.at(-1);}
+  appendChild(child){this.children.push(child);}
+  querySelector(name){
+    if(name==='.ghost-btn')return this.children.at(-1);
+    if(!this.selectors.has(name))this.selectors.set(name,new Element());
+    return this.selectors.get(name);
+  }
+  querySelectorAll(name){return name==='.choice'?this.children:[];}
+  addEventListener(type,callback){this['on'+type]=callback;}
+  setAttribute(name,value){this[name]=value;}
+  removeAttribute(name){delete this[name];}
+  insertAdjacentHTML(){}
+}
+
+const nodes=new Map(),storage=new Map(),toasts=[],rank=[],fetches=[],milestoneCallbacks=[];
+const el=id=>{
+  if(!nodes.has(id))nodes.set(id,new Element());
+  return nodes.get(id);
+};
+el('home').classList.remove('hidden');
+el('authGate').classList.add('ok');
+el('schoolGate').hidden=true;
+const logo=new Element();
+logo.textContent='問題集2';
+const fixture={uid:'learner',allowed:true,extraMaterials:false};
+const window={cbtUser:fixture,hideScreenTimer(){},scrollTo(){},addEventListener(){},matchMedia:()=>({matches:true})};
+const location={href:'https://example.test/?book=book2'};
+let now=1000,confirmRestart=false,failFile=null;
+const noop=()=>{};
+const context=vm.createContext({
+  window,el,location,console:{warn:noop},URL,
+  history:{replaceState:(_,unused,url)=>{location.href=url.href;}},
+  document:{
+    createElement:()=>new Element(),
+    querySelector:selector=>selector==='.logo small'?logo:null,
+    querySelectorAll:selector=>selector==='.choice'?el('qChoices').children:[],
+    addEventListener:noop
+  },
+  localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)},
+  Date:class extends Date{static now(){return now;}},
+  fetch:async file=>{
+    fetches.push(file);
+    return {ok:file!==failFile,json:async()=>JSON.parse(read(file)).map(({image_base64,...question})=>question)};
+  },
+  toast:text=>toasts.push(text),confirm:()=>confirmRestart,
+  setInterval:noop,clearInterval:noop,
+  setTimeout:(callback,delay)=>{if(delay===450)milestoneCallbacks.push(callback);},
+  cacheQuestionResponse:noop,
+  cloudSyncSoon:noop,autoUpdateMaybeApply:noop,xmasSleighFlight:noop,syncLabValuesButton:noop,
+  mockExamState:{},mockHomeSelected:false,dictionaryHomeSelected:false,dentalMaterialsHomeSelected:false,
+  closeGuide:()=>el('guideViewer').classList.add('hidden'),
+  closeImageZoom:()=>el('imageZoomViewer').classList.add('hidden'),
+  xmasSleighQuestionShown:noop,planFor:()=>({active:false}),planAssignmentProgress:()=>null,
+  atlasUrl:()=>null,catoPdfUrl:()=>null,escapeHtml:String,setProgress:noop,
+  previousQuestionAttempt:noop,questionCorrectStreak:()=>0,updateStreak:noop,awardXp:()=>1,
+  addRankAttempt:(book,uid)=>rank.push({book,uid}),updateQuestionCorrectStreak:noop,
+  renderQuestionProgress:noop,renderPreviousAnswer:noop,
+  renderGuideLinks:noop,renderAtlasSource:noop,
+  AUTO_UPDATE_SYNC_WAIT_MS:0,_syncBusy:false,_syncDirty:false
+});
+const run=code=>vm.runInContext(code,context);
+run(`
+  ${slice('const BOOKS =', '// 模試は通常の問題集')}
+  const DEFAULT_QUESTIONS_BY_BOOK={},QUESTION_LOAD_PROMISES={};
+  ${slice('function questionsLoaded(', 'const el=id')}
+  ${slice('function isAccessOwner(', 'function isLeaderboardMember(')}
+  ${slice('function visibleAppScreen()', 'function activeMockSession()')}
+  ${slice('async function flushStudyRecordsForUpdate()', 'async function applyPendingAppUpdate(')}
+  ${slice('const qkey=', 'function planPersonalProfile(')}
+  ${slice('const _memStore=', 'function load(){')}
+  ${slice('const saveStats=', 'function savedExtraSessionForToday(')}
+  ${slice('function dateKey(', 'function migrateStudyTimeData(')}
+  ${slice('function formatStudyDuration(', 'function studyTimeTotal(')}
+  ${slice('function resolveQuestions()', 'const ymdNow=')}
+  ${slice('function showOnly(', 'function formatMockExamTime(')}
+  ${slice('function startTimer()', 'document.addEventListener(\'visibilitychange\',()=>{\n  refreshScreenTimer()')}
+  ${slice('function shuffle(a)', 'function startSession(')}
+  ${slice('function rewardCopy(', 'function awardXp(')}
+  ${slice('let answered=false, picked=null', '/* ============ 学習時間・苦手分析')}
+  ${slice('function localSessionPayload()', 'function progressBackupData()')}
+  ${slice("el('routeBackBtn').addEventListener(", "el('blockedLoginBack').addEventListener(")}
+  ${html.match(/^el\('homeBtn'\).+$/m)[0]}
+  ${html.match(/^el\('clearResumeBtn'\).+$/m)[0]}
+  function renderHome(){window.allRandom.leave();showOnly('home');window.allRandom.render();}
+  activeBook='book2';stats=statsByBook.book2;settings.activeBook='book2';settings.answerBook='answer2';
+  saveSettings();
+`);
+run(read('features/all-random/all-random.js'));
+
+const json=expression=>JSON.parse(run(`JSON.stringify(${expression})`));
+const savedKey='cbt_session_v3_all-random_'+fixture.uid;
+const saved=()=>JSON.parse(storage.get(savedKey));
+const bookKeys=run('QUESTION_BOOK_KEYS');
+const settingsBefore=json('settings');
+const urlBefore=location.href;
+const otherSessions=new Map(['book1','book2','answer2','shared-plan','route-review'].map(book=>{
+  const key='cbt_session_v3_'+book,value=JSON.stringify({mode:book,idx:1,updatedAt:1});
+  storage.set(key,value);
+  return [key,value];
+}));
+const assertIndependent=()=>{
+  for(const [key,value] of otherSessions)assert.equal(storage.get(key),value,key);
+  assert.equal(run('localSessionPayload()["all-random"]'),undefined);
+  assert.deepEqual(json('settings'),settingsBefore);
+  assert.equal(location.href,urlBefore);
+};
+const assertRestored=()=>{
+  assert.equal(run('activeBook'), 'book2');
+  assert.equal(run('stats===statsByBook.book2&&QUESTIONS===resolveQuestions()'),true);
+  assert.equal(logo.textContent,'問題集2');
+};
+function verifyDeck(books,count){
+  const expected=run(`new Set(${JSON.stringify([...books])}.flatMap(book=>DEFAULT_QUESTIONS_BY_BOOK[book].map(qkey)))`);
+  assert.equal(expected.size,count);
+  const actual=saved().uids;
+  assert.equal(actual.length,count);
+  assert.equal(new Set(actual).size,count);
+  assert.ok(actual.every(uid=>expected.has(uid)));
+}
+function chooseAndSubmit(skip=false){
+  now+=2000;
+  run('pick(byUid(session.uids[session.idx]).answer)');
+  context.submit(skip);
+  now+=500;
+}
+
+(async()=>{
+  window.allRandom.render();
+  const card=el('allRandom').firstElementChild;
+  assert.match(card.querySelector('.t > span').textContent,/1,952問/);
+  failFile='data/E5.json';
+  await window.allRandom.start();
+  assert.equal(run('session'),null);
+  assert.equal(storage.has(savedKey),false);
+  assert.match(toasts.at(-1),/通信を確認/);
+  failFile=null;
+  await window.allRandom.start();
+  verifyDeck(['book1','book2'],1952);
+  run('playCorrectReward(1)');
+  assert.equal(milestoneCallbacks.length,0,'zero answers do not schedule a milestone');
+  assert.equal(run('visibleAppScreen()'),'quiz');
+  assert.equal(el('qBadge').textContent,'1問目');
+  assert.equal(el('qSection').textContent,'全問題集ランダム');
+  assert.equal(el('qCat').textContent,'');
+  assert.equal(el('qSub').classList.contains('hidden'),true);
+  assert.equal(logo.textContent,'ランダム');
+  assert.equal(el('prevBtn').style.display,'none');
+  assert.equal(el('qPlanRemaining').textContent,'残り 1952問');
+  assert.equal(el('qEndlessStop').textContent,'ここで終了して結果を見る');
+
+  const first=saved().uids[0],firstBook=run('activeBook');
+  const firstQuestion=run('byUid(session.uids[0])');
+  chooseAndSubmit(true);
+  assert.equal(el('qBadge').textContent,firstQuestion.display_no||firstQuestion.id);
+  assert.match(el('qSection').textContent,new RegExp(run('BOOKS[activeBook].title')));
+  assert.equal(el('qCat').textContent,firstQuestion.category||'');
+  if(run('subjectLabel(byUid(session.uids[0]))'))assert.equal(el('qSub').classList.contains('hidden'),false);
+  assert.equal(el('qPlanRemaining').textContent,'残り 1951問');
+  assert.equal(run('stats.perQ[session.uids[0]].wrong'),1);
+  assert.deepEqual(rank.at(-1),{book:firstBook,uid:first});
+  el('routeBackBtn').onclick();
+  assertRestored();
+  assert.equal(saved().resumeIdx,1);
+  assert.equal(saved().explanationTime,0.5);
+  assert.equal(run(`Object.values(studyTime.days)[0].${firstBook}`),2.5);
+  assert.match(card.querySelector('b').textContent,/続きから（2 \/ 1952問目）/);
+  assertIndependent();
+
+  await window.allRandom.start();
+  assert.equal(run('session.idx'),1);
+  for(let i=0;i<106;i++){
+    chooseAndSubmit();
+    const answeredCount=i+2;
+    if(answeredCount===10){
+      el('homeBtn').onclick();
+      assert.equal(run('session'),null);
+    }else{
+      context.next();
+    }
+    assert.equal(milestoneCallbacks.length,Number(answeredCount%10===0),`milestone at ${answeredCount} answers`);
+    if(milestoneCallbacks.length){
+      milestoneCallbacks.shift()();
+      assert.equal(toasts.at(-1),`🎯 ${answeredCount}問突破！積み上がってる！`);
+    }
+    if(answeredCount===10)await window.allRandom.start();
+  }
+  assert.equal(saved().records.length,100);
+  assert.equal(saved().answeredCount,107);
+  assert.equal(saved().sessionCorrect,106);
+  assert.equal(saved().answerTime,214);
+  assert.equal(saved().explanationTime,53.5);
+  context.stopEndlessStudy();
+  assertRestored();
+  assert.equal(el('finScore').textContent,'106 / 107');
+  assert.match(el('finDetail').textContent,/回答 3分34秒・解説 0分54秒/);
+  assert.equal(el('reviewList').children[0].textContent,'見直し（直近100問）');
+  assert.equal(el('reviewList').children.length,101);
+  await context.flushStudyRecordsForUpdate();
+  assert.equal(storage.has(savedKey),false,'update on the result screen must not restore completed data');
+  el('homeBtn').onclick();
+  assert.equal(run('session'),null);
+
+  fixture.extraMaterials=true;
+  window.allRandom.render();
+  assert.match(card.querySelector('.t > span').textContent,/4,856問/);
+  await window.allRandom.start();
+  verifyDeck(bookKeys,4856);
+  assert.ok(storage.get(savedKey).length<150000);
+  // Set a basic question first and an extra question second to exercise both paths.
+  context.showOnly('home');
+  const ordered=saved();
+  const basic=ordered.uids.find(uid=>!uid.startsWith('ANS'));
+  const extra=ordered.uids.find(uid=>uid.startsWith('ANS6-'));
+  ordered.uids=[basic,extra,...ordered.uids.filter(uid=>uid!==basic&&uid!==extra)];
+  storage.set(savedKey,JSON.stringify(ordered));
+  await window.allRandom.start();
+  assert.equal(run('isAnswerBook(activeBook)'),false);
+  fixture.extraMaterials=false;
+  el('imageZoomViewer').classList.remove('hidden');
+  context.updateExtraMaterialsAccess();
+  assert.equal(run('visibleAppScreen()'),'home');
+  assert.equal(el('imageZoomViewer').classList.contains('hidden'),true);
+  assertRestored();
+  assertIndependent();
+
+  fixture.extraMaterials=true;
+  await window.allRandom.start();
+  chooseAndSubmit();
+  context.next();
+  assert.equal(run('activeBook'),'answer6');
+  assert.equal(run('QUESTIONS===DEFAULT_QUESTIONS_BY_BOOK.answer6'),true);
+  chooseAndSubmit();
+  assert.deepEqual(rank.at(-1),{book:'answer6',uid:extra});
+  assert.equal(run(`statsByBook.answer6.perQ[${JSON.stringify(extra)}].correct`),1);
+  context.stopEndlessStudy();
+  assert.equal(el('reviewList').children.length,3,'review resolves basic and additional books');
+  assertRestored();
+  el('homeBtn').onclick();
+
+  await window.allRandom.start();
+  chooseAndSubmit();
+  context.next();
+  const old=saved();
+  const deleted=old.uids.slice(1).find(uid=>!uid.startsWith('ANS'));
+  const oldBasic=old.uids[0];
+  el('homeBtn').onclick();
+  run(`for(const book of ROUTE_BOOK_KEYS){
+    const questions=DEFAULT_QUESTIONS_BY_BOOK[book];
+    const index=questions.findIndex(q=>qkey(q)===${JSON.stringify(deleted)});
+    if(index>=0)questions[index]={...questions[index],uid:'NEW-UID'};
+  }`);
+  fixture.extraMaterials=false;
+  const expectedRemaining=old.uids.slice(1).filter(uid=>uid!==deleted&&!uid.startsWith('ANS'));
+  await window.allRandom.start();
+  const reconciled=saved();
+  assert.equal(reconciled.idx,1);
+  assert.equal(reconciled.uids[0],oldBasic);
+  assert.equal(reconciled.uids[1],expectedRemaining[0]);
+  assert.deepEqual(reconciled.uids.slice(1).filter(uid=>uid!=='NEW-UID'),expectedRemaining);
+  assert.equal(reconciled.uids.filter(uid=>uid==='NEW-UID').length,1);
+
+  run('pick(Object.keys(byUid(session.uids[session.idx]).choices)[0])');
+  await context.flushStudyRecordsForUpdate();
+  const pending=saved().pendingPick;
+  assert.equal(pending.uid,reconciled.uids[1]);
+  context.showOnly('stats');
+  assertRestored();
+  context.renderHome();
+  await window.allRandom.start();
+  assert.equal(run('picked'),pending.picked);
+  el('homeBtn').onclick();
+  el('allRandom').querySelector('.ghost-btn').onclick();
+  assert.equal(saved().answeredCount,1,'cancelling the confirmation keeps the saved run');
+  confirmRestart=true;
+  await el('allRandom').querySelector('.ghost-btn').onclick();
+  assert.equal(saved().answeredCount,0);
+  context.stopEndlessStudy();
+  assert.equal(run('visibleAppScreen()'),'home');
+  assert.equal(storage.has(savedKey),false);
+  assertIndependent();
+
+  // Pause the loader so that a second click and access, account or screen changes can race it.
+  const load=context.loadDefaultQuestions;
+  for(const invalidate of [
+    ()=>{fixture.extraMaterials=true;context.updateExtraMaterialsAccess();},
+    ()=>{window.cbtUser={uid:'someone-else',allowed:true};},
+    ()=>{context.showOnly('stats');context.renderHome();},
+    ()=>{el('clearResumeBtn').onclick();}
+  ]){
+    let release;
+    context.loadDefaultQuestions=books=>new Promise(resolve=>{release=()=>resolve(load(books));});
+    fixture.extraMaterials=false;
+    window.cbtUser=fixture;
+    const starting=window.allRandom.start();
+    assert.equal(card.disabled,true);
+    assert.equal(card.querySelector('b').textContent,'問題を準備中…');
+    await window.allRandom.start();
+    invalidate();
+    release();
+    await starting;
+    assert.equal(run('session'),null);
+    assert.equal(card.disabled,false);
+    assert.equal(storage.has(savedKey),false);
+  }
+  context.loadDefaultQuestions=load;
+  window.cbtUser=fixture;
+  await window.allRandom.start();
+  const otherUser={uid:'someone-else',allowed:true};
+  const otherKey='cbt_session_v3_all-random_'+otherUser.uid;
+  for(const currentUser of [null,otherUser]){
+    window.cbtUser=currentUser;
+    const before=storage.get(savedKey);
+    run('session.explanationTime++;saveSession();');
+    assert.equal(saved().explanationTime,JSON.parse(before).explanationTime+1);
+    assert.equal(storage.has(otherKey),false);
+  }
+  window.cbtUser=fixture;
+  el('homeBtn').onclick();
+  const interrupted=storage.get(savedKey);
+  window.cbtUser=null;
+  window.allRandom.clear();
+  assert.equal(storage.get(savedKey),interrupted);
+
+  window.cbtUser=otherUser;
+  await window.allRandom.start();
+  assert.equal(JSON.parse(storage.get(otherKey)).ownerUid,otherUser.uid);
+  assert.equal(storage.get(savedKey),interrupted);
+  el('homeBtn').onclick();
+  el('clearResumeBtn').onclick();
+  assert.equal(storage.has(otherKey),false);
+  assert.equal(storage.has(otherKey+'_deleted'),false);
+  assert.equal(storage.get(savedKey),interrupted);
+
+  window.cbtUser=fixture;
+  await window.allRandom.start();
+  assert.equal(run('session.explanationTime'),JSON.parse(interrupted).explanationTime);
+  el('homeBtn').onclick();
+  el('clearResumeBtn').onclick();
+  assert.equal(storage.has(savedKey),false);
+  assert.equal(storage.has(savedKey+'_deleted'),false);
+  assert.ok(fetches.length>0);
+  assert.match(html,/<\/div>\s*<div id="allRandom" class="modes"><\/div>\s*<section id="openQuestions"/);
+  assert.match(read('sw.js'),/features\/all-random\/all-random\.js/);
+  assert.match(read('features/whats-new/whats-new.js'),/id:'2026-12-31-all-random',[^}]*title:/);
+  assert.doesNotMatch(read('features/whats-new/whats-new.js').match(/id:'2026-12-31-all-random'[^}]+/)[0],/audience:/);
+  console.log('PASS all random: full catalogs, isolated saves, attribution, screen exits, capped review, reconciliation and access races');
+})().catch(error=>{console.error(error);process.exitCode=1;});

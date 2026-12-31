@@ -1048,7 +1048,7 @@ function verifyWiring(){
   assert.match(html,/await switchBook\(book,true\);[\s\S]*?startSingle\(uid,'home'\)/);
   assert.match(html,/mount\(el\('quizComments'\),q.uid,\{shuffled:!q\.has_image,open:session.single&&session.returnTo==='home'\}/);
   assert.match(html,/else \{ if\(session.single&&session.returnTo==='home'\)\{session=null;renderHome\(\);\}/);
-  assert.match(html,/const saveSession=\(\)=>\{if\(session&&!session.single\)/);
+  assert.match(html,/const saveSession=\(\)=>\{[\s\S]*?if\(session&&!session.single\)/);
   assert.match(read('sw.js'),/features\/question-comments\/open-questions.js/);
 }
 
