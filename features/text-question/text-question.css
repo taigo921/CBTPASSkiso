@@ -3,6 +3,7 @@
 .tq-figure { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; cursor: zoom-in; }
 .tq-choice-head { margin: 14px 0 -4px 52px; font-size: 14px; font-weight: 800; color: var(--muted); }
 .tq-body { white-space: pre-wrap; }
+.tq-note { margin: 6px 0 0; color: var(--muted); font-size: 12px; line-height: 1.6; }
 .tq-meta { margin: 10px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.6; }
 .tq-meta + .tq-meta { margin-top: 2px; }
 

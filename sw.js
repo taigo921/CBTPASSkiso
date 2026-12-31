@@ -1,4 +1,4 @@
-const APP_BUILD='20261231-sort-random';
+const APP_BUILD='20261231-e3278-note';
 const CACHE_NAME='cbtpass-offline-v1';
 const APP_SHELL=[
   './',

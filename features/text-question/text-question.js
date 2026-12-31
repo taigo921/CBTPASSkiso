@@ -23,6 +23,7 @@
   function questionHtml(text,{scope=false,alt='問題の図'}={}){
     return (scope&&text.scope?`<p class="tq-scope">${format(text.scope)}</p>`:'')
       +`<p class="qtext">${format(text.question)}</p>`
+      +(text.questionNote?`<p class="tq-note">${format(text.questionNote)}</p>`:'')
       +figuresHtml(text.questionFigures,alt)
       +(text.choiceHead?`<p class="tq-choice-head">${format(text.choiceHead)}</p>`:'');
   }

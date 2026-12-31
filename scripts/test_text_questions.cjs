@@ -21,6 +21,11 @@ const mock=Object.entries({1:block1,...window.TOGO_MOCK_BLOCKS}).flatMap(([block
 assert.equal(mock.length,320);assert.equal(Object.keys(window.TOGO_MOCK_TEXT).length,320);
 sets['麻布2026']={folder:'mock-assets/azabu-2026',rows:mock};
 
+const questionNotes=Object.entries(sets).flatMap(([name,{rows}])=>rows
+  .filter(([, , ,text])=>Object.hasOwn(text,'questionNote'))
+  .map(([id,,,text])=>[name,id,text.questionNote]));
+assert.deepEqual(questionNotes,[['辞典②','DICT2-E3278','※口腔内写真は原本に掲載されていません']]);
+
 // 「誤っているのはどれか」では、原本が正しい記述へ○を付けているため正答と○が一致しない。
 const wrongStatementQuestions=new Set(['1-32','1-43','2-47','4-8']);
 let figures=0;
@@ -60,7 +65,9 @@ assert.equal(format('6\u03325\u0332|と|6\u0305'),'<span class="tq-upper">65</sp
 assert.match(format('{4|4/5|5}抜歯'),/^<span class="tq-teeth"[^>]+aria-label="上顎 4\|4、下顎 5\|5">(?:<span>[45]<\/span>){4}<\/span>抜歯$/);
 const sample={scope:'範囲',question:'問',choices:{A:'甲',B:'乙'},choiceHead:'（ア） ― （イ）',questionFigures:[{src:'a.webp',w:100,h:50}],explanation:[{mark:'○',labels:'B',text:'理由'}]};
 assert.match(questionHtml(sample,{scope:true}),/範囲.*class="qtext">問<.*src="a\.webp" width="100" height="50" style="width:150px".*（ア） ― （イ）/);
-assert.doesNotMatch(questionHtml(sample),/範囲/);
+assert.doesNotMatch(questionHtml(sample),/範囲|tq-note/);
+assert.ok(questionHtml({...sample,questionNote:'<img onerror=x>&"'}).includes(
+  '<p class="qtext">問</p><p class="tq-note">&lt;img onerror=x&gt;&amp;&quot;</p><div class="tq-figures">'));
 assert.equal(choiceHtml('A','甲'),'<span class="key">A</span><span class="ctext">甲</span>');
 assert.match(explanationHtml(sample,{scope:true}),/class="m o">○<.*B：<\/span>理由.*出題範囲：範囲/);
 assert.match(answeredChoicesHtml(sample,'A','B'),/tq-choice wrong.*甲.*tq-choice correct.*乙/);
