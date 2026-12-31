@@ -22,6 +22,7 @@
   let returnToList=false;
   let commentSingle=false;
   const sourcePreferences=new Map();
+  const randomOrders=new Map();
   let currentIndex=0;
   let picked='';
   let answered=false;
@@ -185,8 +186,19 @@
     return Array.isArray(answer?.attempts)?answer.attempts.filter(attempt=>typeof attempt?.correct==='boolean'):[];
   }
 
+  function shuffleOrder(items){
+    const order=shuffle(items.map((_,index)=>index));
+    randomOrders.set(sourceKey,order);
+    return order;
+  }
+
   function orderedIndices(selectedMode,order,items,value){
     const indices=filteredIndices(selectedMode,items,value);
+    if(order==='random'){
+      const saved=randomOrders.get(sourceKey);
+      const selected=new Set(indices);
+      return (saved?.length===items.length?saved:shuffleOrder(items)).filter(index=>selected.has(index));
+    }
     if(order!=='lowacc')return indices;
     return indices.map(index=>{
       const attempts=validAttempts(value?.answers?.[items[index].sourceId]);
@@ -239,7 +251,7 @@
     const fragment=document.createDocumentFragment();
     let previousGroup=null;
     rows.forEach((row,position)=>{
-      const group=order==='lowacc'?'正答率が低い順':row.group;
+      const group=order==='random'?'ランダム':order==='lowacc'?'正答率が低い順':row.group;
       if(group!==previousGroup){
         previousGroup=group;
         let count=rows.length;
@@ -280,7 +292,8 @@
     if(!SOURCES[next]||next===sourceKey)return false;
     sourcePreferences.set(sourceKey,{mode,sortOrder});
     sourceKey=next;manifest=null;loadPromise=null;progress=normalizeProgress(null);currentIndex=0;mode='all';sortOrder='published';sessionMode='all';sessionSort='published';sessionIndices=null;sessionPosition=0;
-    if(fromComment&&sourcePreferences.has(next))({mode,sortOrder}=sourcePreferences.get(next));
+    const preferences=sourcePreferences.get(next);
+    if(preferences&&(fromComment||preferences.sortOrder==='random'))({mode,sortOrder}=preferences);
     return true;
   }
 
@@ -307,7 +320,7 @@
       start.textContent=progress.index>0||summary().answered?'続きから再開':'最初から始める';
       start.disabled=false;
     }else if(selected.length){
-      start.textContent=`${modeLabel(mode)}を${order==='lowacc'?'正答率が低い順で':''}解く（${selected.length}問）`;
+      start.textContent=`${modeLabel(mode)}を${order==='random'?'ランダムで':order==='lowacc'?'正答率が低い順で':''}解く（${selected.length}問）`;
       start.disabled=false;
     }else{
       start.textContent=`${modeLabel(mode)}はありません`;
@@ -376,9 +389,14 @@
     catch(error){console.error(error);return;}
     if(!supportsGrades()&&(GRADES.includes(requestedMode)||requestedMode==='ungraded'))requestedMode='all';
     const resume=tracksResume(requestedMode,order);
-    const indices=resume&&!group?null:orderedIndices(requestedMode,order,manifest.items,progress);
+    if(order==='random')shuffleOrder(manifest.items);
+    let indices=resume&&!group?null:orderedIndices(requestedMode,order,manifest.items,progress);
     if(group){
-      index=indices.find(index=>groupFor(manifest.items[index].sourceId)===group);
+      const inGroup=index=>groupFor(manifest.items[index].sourceId)===group;
+      if(order==='random'){
+        indices=indices.filter(inGroup);
+        index=indices[0];
+      }else index=indices.find(inGroup);
       if(index===undefined){renderHomeMode();return;}
     }
     if(indices&&!indices.length){renderHomeMode();return;}
@@ -576,7 +594,7 @@
     $('dictionaryStart')?.addEventListener('click',()=>open(undefined,mode));
     document.querySelectorAll('[data-dictionary-source]').forEach(button=>button.addEventListener('click',()=>selectSource(button.dataset.dictionarySource)));
     document.querySelectorAll('[data-dictionary-mode]').forEach(button=>button.addEventListener('click',()=>{if(!supportsGrades()&&button.hasAttribute('data-dictionary-grade-filter'))return;mode=button.dataset.dictionaryMode;updateReviewControls();}));
-    document.querySelectorAll('[data-dictionary-sort]').forEach(button=>button.addEventListener('click',()=>{sortOrder=button.dataset.dictionarySort;updateReviewControls();}));
+    document.querySelectorAll('[data-dictionary-sort]').forEach(button=>button.addEventListener('click',()=>{sortOrder=button.dataset.dictionarySort;if(sortOrder==='random'&&manifest)shuffleOrder(manifest.items);updateReviewControls();}));
     document.querySelectorAll('#dictionaryGrade [data-grade]').forEach(button=>button.addEventListener('click',()=>toggleGrade(button.dataset.grade)));
     bindGroupButtons();
     $('dictionaryHomeBack')?.addEventListener('click',returnFromPractice);

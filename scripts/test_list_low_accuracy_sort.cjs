@@ -28,14 +28,17 @@ const questions=['A','B','C','D','E','F','G'].map(uid=>({uid,display_no:uid,sect
 const elements={listBody:new FakeElement(),listPracticeBtn:new FakeElement(),listCount:new FakeElement(),footer:new FakeElement(),routeBackBtn:new FakeElement(),timerChip:new FakeElement()};
 const allButton=new FakeElement(),wrongButton=new FakeElement(),gradeButton=new FakeElement();
 allButton.dataset.f='all';wrongButton.dataset.f='wrong';gradeButton.dataset={f:'A',answerFilter:''};
-const publishedButton=new FakeElement(),lowButton=new FakeElement();
+const publishedButton=new FakeElement(),randomButton=new FakeElement(),lowButton=new FakeElement();
+randomButton.dataset.sort='random';
 publishedButton.dataset.sort='published';lowButton.dataset.sort='lowacc';
 const buttonsBySelector={
   '#filterBar .fbtn':[allButton,wrongButton,gradeButton],
-  '#listSortBar .fbtn':[publishedButton,lowButton]
+  '#listSortBar .fbtn':[publishedButton,randomButton,lowButton]
 };
+let random=0,shuffleDraws=0;
+const savedSessions=new Map();
 const context={
-  Math,Map,Number,BigInt,
+  Math:Object.assign(Object.create(Math),{random:()=>{shuffleDraws++;return random;}}),Map,Number,BigInt,
   QUESTIONS:questions,
   activeBook:'answer1',
   isAnswerBook:book=>book==='answer1',
@@ -58,12 +61,17 @@ const context={
   groupBySection:arr=>arr.reduce((groups,q)=>{(groups[q.section]||(groups[q.section]=[])).push(q);return groups;},{}),
   recentQuestionAttempts:()=>[],
   byUid:uid=>questions.find(q=>q.uid===uid),
-  renderQuestion:()=>{},saveSession:()=>{},commitExplanationTime:()=>{},
+  renderQuestion:()=>{},commitExplanationTime:()=>{},
+  sessionStoreKey:()=>context.activeBook,cloudSyncSoon:()=>{},
+  safeSet:(key,value)=>savedSessions.set(key,JSON.stringify(value)),
   clearSession:()=>{context.clearedSession=true;},showOnly:id=>{context.screen=id;},answered:true,
   timer:{},clearInterval:()=>{},setProgress:()=>{},
   toast:()=>{},session:null
 };
 vm.createContext(context);
+vm.runInContext(source.match(/^function shuffle\(a\).*$/m)[0],context);
+vm.runInContext(source.slice(source.indexOf('const saveSession=()=>'),source.indexOf('const clearSession=()=>')),context);
+vm.runInContext(source.match(/^document\.querySelectorAll\('#listSortBar \.fbtn'\)\.forEach\(b=>b\.addEventListener.*$/m)[0],context);
 vm.runInContext(source.slice(source.indexOf('function startSectionSession('),listEnd),context);
 vm.runInContext(source.slice(source.indexOf('function lastLabel('),source.indexOf('function stopEndlessStudy(')),context);
 const practiceBinding=source.match(/^el\('listPracticeBtn'\)\.addEventListener\('click',.*$/m)?.[0];
@@ -173,10 +181,60 @@ context.renderList();
 assert.deepEqual(renderedOrder(),[]);
 assert.equal(practice.classList.contains('hidden'),true);
 
+context.stats.perQ.A.fav=context.stats.perQ.B.fav=true;
+context.stats.perQ.B.correct=0;
+context.stats.perQ.B.wrong=5;
+vm.runInContext("listFilter='all'",context);
+randomButton.click();
+const randomOrder=renderedOrder(),initialDraws=shuffleDraws;
+assert.deepEqual([...randomOrder].sort(),questions.map(q=>q.uid));
+assert.match(elements.listBody.children[0].innerHTML,/^ランダム<span class="cnt">7/);
+assert.equal(elements.listBody.children.filter(row=>row.className==='lsec').length,1);
+for(const [filter,expected] of Object.entries(expectedByFilter)){
+  vm.runInContext(`listFilter='${filter}'`,context);
+  context.renderList();
+  const order=randomOrder.filter(uid=>expected.includes(uid));
+  assert.deepEqual(renderedOrder(),order);
+  assert.equal(practice.textContent,`この順番で上から解く（${order.length}問）`);
+  rows().forEach((row,index)=>{row.click();assertListSession(order,index,'random');});
+  practice.click();
+  assertListSession(order,0,'random');
+  assert.equal(context.session.listOrder,true);
+}
+vm.runInContext("listFilter='all'",context);
+context.renderList();
+const interrupted=JSON.stringify({mode:'order',idx:2});
+savedSessions.set('answer1',interrupted);
+rows()[1].click();
+for(let i=2;i<randomOrder.length;i++){
+  context.next();
+  assertListSession(randomOrder,i,'random');
+}
+context.next();
+assert.deepEqual(renderedOrder(),randomOrder);
+assert.equal(savedSessions.get('answer1'),interrupted);
+assert.equal(context.clearedSession,undefined);
+assert.equal(shuffleDraws,initialDraws);
+random=0.99;
+randomButton.click();
+const reshuffled=renderedOrder();
+assert.notDeepEqual(reshuffled,randomOrder);
+context.activeBook='book2';
+context.QUESTIONS=questions.slice(0,3);
+context.renderList();
+assert.deepEqual([...renderedOrder()].sort(),['A','B','C']);
+random=0;
+randomButton.click();
+assert.deepEqual(renderedOrder(),['B','C','A']);
+context.activeBook='answer1';
+context.QUESTIONS=questions;
+context.renderList();
+assert.deepEqual(renderedOrder(),reshuffled);
+
 const filterHtml=source.match(/<div\b[^>]*id="filterBar"[^>]*>([\s\S]*?)<\/div>/)?.[1]||'';
 const sortHtml=source.match(/<div\b[^>]*id="listSortBar"[^>]*>([\s\S]*?)<\/div>/)?.[1]||'';
 assert.deepEqual(Array.from(filterHtml.matchAll(/<button\b[^>]*\bdata-f="([^"]+)"/g),match=>match[1]),['all','unanswered','wrong','fav','A','B','C','ungraded']);
-assert.deepEqual(Array.from(sortHtml.matchAll(/<button\b[^>]*\bdata-sort="([^"]+)"/g),match=>match[1]),['published','lowacc']);
+assert.deepEqual(Array.from(sortHtml.matchAll(/<button\b[^>]*\bdata-sort="([^"]+)"/g),match=>match[1]),['published','random','lowacc']);
 assert.match(source,/\.filterbar\{[^}]*overflow-x:auto/,'filter bar keeps horizontal scrolling');
 assert.match(source,/\.fbtn\{[^}]*white-space:nowrap/,'filter labels do not break on narrow screens');
 assert.match(source,/session\.single&&session\.returnTo==='list'\)[\s\S]{0,80}renderList\(\)/,'returning from an answer rerenders the preserved list filter');

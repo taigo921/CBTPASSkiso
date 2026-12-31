@@ -27,9 +27,9 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261231-question-accuracy">
-<link rel="stylesheet" href="features/text-question/text-question.css?v=20261231-question-accuracy">
-<link rel="stylesheet" href="features/question-comments/question-comments.css?v=20261231-question-accuracy">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20261231-sort-random">
+<link rel="stylesheet" href="features/text-question/text-question.css?v=20261231-sort-random">
+<link rel="stylesheet" href="features/question-comments/question-comments.css?v=20261231-sort-random">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -1675,8 +1675,9 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
         </div>
         <div id="dictionarySortControls" class="hidden">
           <div class="sec-h" id="dictionarySortLabel">並び順</div>
-          <div class="dictionary-modes" role="group" aria-labelledby="dictionarySortLabel" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+          <div class="dictionary-modes" role="group" aria-labelledby="dictionarySortLabel" style="grid-template-columns:repeat(3,minmax(0,1fr))">
             <button type="button" class="on" data-dictionary-sort="published" aria-pressed="true">掲載順</button>
+            <button type="button" data-dictionary-sort="random" aria-pressed="false">ランダム</button>
             <button type="button" data-dictionary-sort="lowacc" aria-pressed="false">正答率が低い順</button>
           </div>
         </div>
@@ -1963,6 +1964,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
       <div class="list-control-label" id="dictionaryListSortLabel">並び順</div>
       <div class="filterbar" role="group" aria-labelledby="dictionaryListSortLabel">
         <button type="button" class="fbtn" data-dictionary-sort="published">掲載順</button>
+        <button type="button" class="fbtn" data-dictionary-sort="random">ランダム</button>
         <button type="button" class="fbtn" data-dictionary-sort="lowacc">正答率が低い順</button>
       </div>
     </div>
@@ -2089,6 +2091,7 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
     <div class="list-control-label" id="listSortLabel">並び順</div>
     <div class="filterbar" id="listSortBar" role="group" aria-labelledby="listSortLabel">
       <button class="fbtn on" data-sort="published">掲載順</button>
+      <button class="fbtn" data-sort="random">ランダム</button>
       <button class="fbtn" data-sort="lowacc">正答率が低い順</button>
     </div>
     </div>
@@ -2250,19 +2253,19 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20261231-question-accuracy"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20261231-question-accuracy"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20261231-question-accuracy"></script>
-<script src="mock-assets/azabu-2026/text.js?v=20261231-question-accuracy"></script>
-<script src="features/text-question/text-question.js?v=20261231-question-accuracy"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20261231-question-accuracy"></script>
-<script src="features/private-mock/private-mock.js?v=20261231-question-accuracy"></script>
-<script src="features/question-comments/question-comments.js?v=20261231-question-accuracy"></script>
-<script src="features/question-accuracy/question-accuracy.js?v=20261231-question-accuracy"></script>
-<script src="features/question-comments/open-questions.js?v=20261231-question-accuracy"></script>
-<script src="features/question-comments/book-comments.js?v=20261231-question-accuracy"></script>
-<script src="features/whats-new/whats-new.js?v=20261231-question-accuracy"></script>
-<script src="features/all-random/all-random.js?v=20261231-question-accuracy"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20261231-sort-random"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20261231-sort-random"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20261231-sort-random"></script>
+<script src="mock-assets/azabu-2026/text.js?v=20261231-sort-random"></script>
+<script src="features/text-question/text-question.js?v=20261231-sort-random"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20261231-sort-random"></script>
+<script src="features/private-mock/private-mock.js?v=20261231-sort-random"></script>
+<script src="features/question-comments/question-comments.js?v=20261231-sort-random"></script>
+<script src="features/question-accuracy/question-accuracy.js?v=20261231-sort-random"></script>
+<script src="features/question-comments/open-questions.js?v=20261231-sort-random"></script>
+<script src="features/question-comments/book-comments.js?v=20261231-sort-random"></script>
+<script src="features/whats-new/whats-new.js?v=20261231-sort-random"></script>
+<script src="features/all-random/all-random.js?v=20261231-sort-random"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2797,7 +2800,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20261231-question-accuracy';
+const SERVICE_WORKER_BUILD='20261231-sort-random';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -6010,6 +6013,12 @@ function groupBySection(arr){
 /* ============ 問題一覧 ============ */
 let listFilter='all';
 let listSort='published';
+const listRandomOrders=new Map();
+function shuffleListOrder(){
+  const ranks=new Map(shuffle(QUESTIONS.map(qkey)).map((uid,index)=>[uid,index]));
+  listRandomOrders.set(activeBook,{questions:QUESTIONS,ranks});
+  return ranks;
+}
 function resetAnswerListFilter(){if(!isAnswerBook(activeBook)&&['A','B','C','ungraded'].includes(listFilter))listFilter='all';}
 function openList(){
   if(session?.mode==='allRandom')window.allRandom.leave();
@@ -6026,6 +6035,11 @@ function listQuestions(){
     if(listFilter==='ungraded')return !['A','B','C'].includes(r?.grade);
     if(['A','B','C'].includes(listFilter))return r?.grade===listFilter;
     return true;});
+  if(listSort==='random'){
+    const saved=listRandomOrders.get(activeBook);
+    const ranks=saved?.questions===QUESTIONS?saved.ranks:shuffleListOrder();
+    return filtered.sort((a,b)=>ranks.get(qkey(a))-ranks.get(qkey(b)));
+  }
   if(listSort!=='lowacc')return filtered;
   return filtered.map((q,originalIndex)=>{
     const r=stats.perQ[qkey(q)]||{};
@@ -6040,13 +6054,13 @@ function listQuestions(){
   }).map(item=>item.q);
 }
 function startListOrderSession(startUid=null){
-  const lowAccuracy=listSort==='lowacc';
+  const listOrder=listSort!=='published';
   const filtered=listQuestions();
-  const pool=(lowAccuracy?filtered:Object.values(groupBySection(filtered)).flat()).map(qkey);
-  if(!lowAccuracy&&listFilter!=='wrong')return;
-  if(!pool.length){toast(lowAccuracy?'対象の問題がありません':'間違えた問題がありません');return;}
+  const pool=(listOrder?filtered:Object.values(groupBySection(filtered)).flat()).map(qkey);
+  if(!listOrder&&listFilter!=='wrong')return;
+  if(!pool.length){toast(listOrder?'対象の問題がありません':'間違えた問題がありません');return;}
   const idx=Math.max(0,pool.indexOf(startUid));
-  session={mode:lowAccuracy?'order':'review',uids:pool,idx,records:[],sessionCorrect:0,single:true,returnTo:'list',listOrder:lowAccuracy};
+  session={mode:listSort==='random'?'random':listOrder?'order':'review',uids:pool,idx,records:[],sessionCorrect:0,single:true,returnTo:'list',listOrder};
   el('footer').classList.remove('hidden');renderQuestion();
 }
 function safeQuestionStatCount(value){
@@ -6074,7 +6088,7 @@ function appendListQuestionRow(body,q,rankAttemptsByUid){
   const it=document.createElement('div');it.className='litem';
   it.innerHTML=`<div class="lrow"><span class="lno">${qno(q)}</span><span class="lst ${st}">${mark}</span>
     <span class="lq">${escapeHtml(q.question.split('\n')[0])}</span><span class="lic">${ic}</span></div>${listQuestionStatsHtml(qkey(q),r,rankAttemptsByUid)}`;
-  it.addEventListener('click',()=>listSort==='lowacc'||listFilter==='wrong'?startListOrderSession(qkey(q)):startSectionSession(qkey(q),'list'));
+  it.addEventListener('click',()=>listSort!=='published'||listFilter==='wrong'?startListOrderSession(qkey(q)):startSectionSession(qkey(q),'list'));
   body.appendChild(it);
 }
 function renderList(){
@@ -6089,16 +6103,16 @@ function renderList(){
   const filtered=listQuestions();
   const total=filtered.length;
   const practice=el('listPracticeBtn');
-  const lowAccuracy=listSort==='lowacc';
-  practice.classList.toggle('hidden',!total||(!lowAccuracy&&listFilter!=='wrong'));
-  practice.textContent=lowAccuracy?`この順番で上から解く（${total}問）`:`間違えた問題をまとめて解く（${total}問）`;
+  const listOrder=listSort!=='published';
+  practice.classList.toggle('hidden',!total||(!listOrder&&listFilter!=='wrong'));
+  practice.textContent=listOrder?`この順番で上から解く（${total}問）`:`間違えた問題をまとめて解く（${total}問）`;
   el('listCount').textContent=`${total} 問`+(listFilter!=='all'?'（絞り込み中）':'');
   if(!total){ body.innerHTML='<div class="empty">該当する問題がありません。</div>'; return; }
   const rankAttemptsByUid=new Map();
   (stats.rankAttempts||[]).forEach(attempt=>{if(!attempt?.u)return;const attempts=rankAttemptsByUid.get(attempt.u)||[];attempts.push(attempt);rankAttemptsByUid.set(attempt.u,attempts);});
-  if(lowAccuracy){
+  if(listOrder){
     const h=document.createElement('div');h.className='lsec';
-    h.innerHTML=`正答率が低い順<span class="cnt">${total}</span>`;body.appendChild(h);
+    h.innerHTML=`${listSort==='random'?'ランダム':'正答率が低い順'}<span class="cnt">${total}</span>`;body.appendChild(h);
     filtered.forEach(q=>appendListQuestionRow(body,q,rankAttemptsByUid));
     return;
   }
@@ -6324,7 +6338,7 @@ document.querySelectorAll('[data-section-mode]').forEach(button=>button.addEvent
 }));
 el('sectionStartBack').addEventListener('click',openSectionList);
 document.querySelectorAll('#filterBar .fbtn').forEach(b=>b.addEventListener('click',()=>{listFilter=b.dataset.f;renderList();}));
-document.querySelectorAll('#listSortBar .fbtn').forEach(b=>b.addEventListener('click',()=>{listSort=b.dataset.sort;renderList();}));
+document.querySelectorAll('#listSortBar .fbtn').forEach(b=>b.addEventListener('click',()=>{listSort=b.dataset.sort;if(listSort==='random')shuffleListOrder();renderList();}));
 el('listPracticeBtn').addEventListener('click',()=>startListOrderSession());
 el('resumeCard').addEventListener('click',()=>{
   if(!isAnswerBook(activeBook)){resumeSession();return;}

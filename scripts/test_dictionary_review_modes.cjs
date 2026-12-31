@@ -65,7 +65,12 @@ for(const mode of ['all','wrong','fav','A','B','C','ungraded'])assert.match(html
 assert.match(html,/title="お気に入り"/);
 assert.match(source,/progress\.favorites\[item\.sourceId\]=\{on:/);
 const modes=['all','unanswered','wrong','fav','A','B','C','ungraded'];
-const orders=['published','lowacc'];
+const orders=['published','random','lowacc'];
+for(const label of ['dictionarySortLabel','dictionaryListSortLabel']){
+  const markup=html.split(`aria-labelledby="${label}"`)[1].split('</div>')[0];
+  assert.deepEqual(Array.from(markup.matchAll(/data-dictionary-sort="([^"]+)"/g),match=>match[1]),orders);
+}
+const shuffleSource=html.match(/^function shuffle\(a\).*$/m)[0];
 const history=[false,true,true,false,true,false];
 const row=helpers.listRows('all','published',[{sourceId:'001',mock:2,block:3}],{
   answers:{'001':{lastCorrect:false,attempts:history.map(correct=>({correct}))}},
@@ -114,7 +119,7 @@ function element(dataset={}){
   const homeModeButtons=modes.map(dictionaryMode=>element({dictionaryMode}));
   const modeButtons=modes.map(dictionaryMode=>element({dictionaryMode}));
   const sortButtons=orders.map(dictionarySort=>element({dictionarySort}));
-  const sourceButtons=['mock1','mock2'].map(dictionarySource=>element({dictionarySource}));
+  const sourceButtons=['mock1','mock2','dictionary2'].map(dictionarySource=>element({dictionarySource}));
   const gradeButton=element({grade:'A'});
   const mockData=JSON.parse(fs.readFileSync(path.join(root,'dictionary-assets/mock-exams/manifest.json'),'utf8'));
   const formsData=JSON.parse(fs.readFileSync(path.join(root,'dictionary-assets/dental-materials/manifest.json'),'utf8'));
@@ -122,7 +127,10 @@ function element(dataset={}){
   let formsResponse;
   const loadErrors=[];
   const summaryValues=()=>['Answered','Correct','Attempts','Accuracy'].map(name=>get('dictionary'+name).textContent);
+  let random=0,shuffleDraws=0;
+  const groupButton=element({dictionaryGroup:'A'});
   const runtime={
+    Math:Object.assign(Object.create(Math),{random:()=>{shuffleDraws++;return random;}}),
     console:{...console,error:error=>loadErrors.push(error.message)},
     window:{
       showOnly(id){
@@ -140,6 +148,7 @@ function element(dataset={}){
       querySelectorAll(selector){
         if(selector==='[data-dictionary-grade-filter]')return [...homeModeButtons,...modeButtons].filter(button=>button.hasAttribute('data-dictionary-grade-filter'));
         if(selector==='[data-dictionary-mode]')return [...homeModeButtons,...modeButtons];
+        if(selector==='[data-dictionary-group]')return [groupButton];
         if(selector==='[data-dictionary-source]')return sourceButtons;
         if(selector==='#dictionaryGrade [data-grade]')return [gradeButton];
         return selector==='[data-dictionary-sort]'?sortButtons:[];
@@ -152,7 +161,7 @@ function element(dataset={}){
       return {ok:true,json:async()=>isForms?formsData:url.includes('mock-exams')?mockData:data};
     }
   };
-  vm.runInNewContext(source,runtime);
+  vm.runInNewContext(shuffleSource+'\n'+source,runtime);
   const feature=runtime.window.dictionaryPractice;
   runtime.window.showOnly('home');
   await feature.renderHome();
@@ -163,6 +172,8 @@ function element(dataset={}){
     modeButtons[modeIndex].click();
     assert.equal(homeModeButtons[modeIndex].classList.contains('on'),true);
     for(const [orderIndex,order] of orders.entries()){
+      store.set('togo_dictionary2_progress_v1_local',JSON.stringify(saved));
+      feature.reloadProgress();
       sortButtons[orderIndex].click();
       const expected=[...feature.orderedIndices(mode,order,data.items,saved)];
       const body=get('dictionaryListBody');
@@ -170,11 +181,19 @@ function element(dataset={}){
       const headings=body.children.filter(node=>node.className==='lsec');
       assert.deepEqual(rows.map(node=>node.querySelector('.lno').textContent),expected.map(index=>data.items[index].sourceId));
       assert.equal(get('dictionaryListCount').textContent,`${expected.length} 問${mode==='all'?'':'（絞り込み中）'}`);
-      if(order==='lowacc'){
+      if(order!=='published'){
         assert.equal(headings.length,1);
-        assert.equal(headings[0].textContent,'正答率が低い順');
+        assert.equal(headings[0].textContent,order==='random'?'ランダム':'正答率が低い順');
       }
       assert.equal(headings.reduce((total,heading)=>total+heading.children[0].textContent,0),expected.length);
+      const rowIds=()=>body.children.filter(node=>node.className==='litem').map(node=>node.querySelector('.lno').textContent);
+      const initialIds=rowIds(),initialDraws=shuffleDraws;
+      if(order==='random'){
+        const selected=[...feature.filteredIndices(mode,data.items,saved)];
+        assert.deepEqual([...expected].sort((a,b)=>a-b),selected);
+        modeButtons[modeIndex].click();
+        assert.deepEqual(rowIds(),initialIds);
+      }
       const start=Math.min(1,rows.length-1);
       rows[start].click();
       assert.equal(get('dictionaryNumber').textContent,data.items[expected[start]].sourceId);
@@ -191,8 +210,57 @@ function element(dataset={}){
       assert.equal(get('dictionaryNext').disabled,true);
       await get('dictionaryHomeBack').click();
       assert.equal(get('dictionaryList').classList.contains('hidden'),false);
+      if(order==='random'){
+        assert.deepEqual(rowIds(),initialIds);
+        assert.equal(shuffleDraws,initialDraws);
+        assert.equal(feature.reloadProgress().index,saved.index);
+      }
     }
   }
+  const randomButton=sortButtons[orders.indexOf('random')];
+  const randomIndices=items=>[...feature.orderedIndices('all','random',items,saved)];
+  modeButtons[0].click();
+  randomButton.click();
+  const firstOrder=randomIndices(data.items);
+  random=0.99;
+  randomButton.click();
+  assert.notDeepEqual(randomIndices(data.items),firstOrder);
+  const dictionaryOrder=randomIndices(data.items);
+  sourceButtons[0].click();
+  await runtime.window.renderHome();
+  assert.ok(sortButtons[0].classList.contains('on'));
+  const mockItems=mockData.items.filter(item=>item.mock===1);
+  const mockOrder=randomIndices(mockItems);
+  assert.equal(new Set(mockOrder).size,mockItems.length);
+  sourceButtons[2].click();
+  await runtime.window.renderHome();
+  assert.ok(randomButton.classList.contains('on'));
+  await get('dictionaryOpenList').click();
+  assert.deepEqual(get('dictionaryListBody').children.filter(node=>node.className==='litem')
+    .map(node=>node.querySelector('.lno').textContent),dictionaryOrder.map(index=>data.items[index].sourceId));
+  await get('dictionaryListBack').click();
+  randomButton.click();
+  assert.equal(get('dictionaryStart').textContent,'すべてをランダムで解く（956問）');
+  random=0;
+  await get('dictionaryStart').click();
+  assert.notDeepEqual(randomIndices(data.items),dictionaryOrder);
+  assert.equal(get('dictionaryNumber').textContent,data.items[randomIndices(data.items)[0]].sourceId);
+  assert.equal(feature.reloadProgress().index,saved.index);
+  await get('dictionaryHomeBack').click();
+  random=0.99;
+  const beforeGroup=shuffleDraws;
+  await groupButton.click();
+  assert.ok(shuffleDraws>beforeGroup);
+  const groupIds=randomIndices(data.items).map(index=>data.items[index].sourceId).filter(id=>id.startsWith('A'));
+  assert.ok(groupIds.length>0&&groupIds.length<data.items.length);
+  for(const [position,id] of groupIds.entries()){
+    assert.equal(get('dictionaryNumber').textContent,id);
+    if(position+1<groupIds.length)get('dictionaryNext').click();
+  }
+  assert.ok(get('dictionaryNext').disabled);
+  assert.equal(feature.reloadProgress().index,saved.index);
+  await get('dictionaryHomeBack').click();
+
   store.set('togo_dictionary2_progress_v1_local',JSON.stringify({}));
   await feature.openList();
   modeButtons[modes.indexOf('wrong')].click();

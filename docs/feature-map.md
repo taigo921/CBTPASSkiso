@@ -58,7 +58,7 @@
 
 ## 問題一覧・セクション演習
 
-- 機能: 状態で絞り込む一覧、累計正答率が低い順の一覧と表示順を固定した連続演習、掲載順で「間違えた問題」に絞った全問の連続演習、セクション選択、モード選択、掲載順の再開位置。
+- 機能: 状態で絞り込む一覧、ランダム・累計正答率が低い順の一覧と表示順を固定した連続演習、掲載順で「間違えた問題」に絞った全問の連続演習、セクション選択、モード選択、掲載順の再開位置。
 - Route / 画面: `#list`、`#sectionList`、`#sectionStart`、出題は `#quiz`。
 - 主なUI: `#filterBar`、`#listBody`、`#sectionListBody`、`[data-section-mode]`、`#sectionStartBody`。
 - state / hooks相当: `listFilter`、`pickedSection`、`settings.sectionMode`、`renderList()`、`startWrongListSession()`、`renderSectionList()`、`openSectionStart()`、`startSectionModeSession()`。
@@ -100,7 +100,7 @@
 ## CBT辞典演習
 
 - 機能: 辞典② 956問、辞典③の誌上模試1（320問）・模試2（304問）を選び、原本ID順または領域／ブロック別に解く。正誤確定後に公式解説を表示し、教材別・端末別に再開する。問題別お気に入りと、まだ解いてない問題／間違えた問題／お気に入りに絞った固定スナップショット演習を持つ。
-- Route / 画面: `#dictionaryHome`、`#dictionaryList`、`#dictionaryPractice`。問題一覧はホームと絞り込み・並び順を共有し、一覧の順序を固定した演習を選択行から開始する。
+- Route / 画面: `#dictionaryHome`、`#dictionaryList`、`#dictionaryPractice`。問題一覧はホームと絞り込み・並び順を共有し、一覧の順序を固定した演習を選択行から開始する。ランダム順は教材ごとに保持し、ホームの領域から開始すると対象領域だけを出題する。
 - 主なUI: `[data-dictionary-source]`、`#dictionaryModes`、`#dictionaryStart`、`[data-dictionary-group]`、`#dictionaryFavBtn`、`#dictionaryQuestionImage`、`#dictionaryChoices`、`#dictionaryResult`、`#dictionaryExplanationImage`。
 - state / hooks相当: `features/dictionary-practice/dictionary-practice.js` 内の `SOURCES`、`sourceKey`、`manifest`、`progress`、`mode`、`sessionMode`、`sessionIndices`、`currentIndex`、`renderHome()`、`open()`、`renderQuestion()`、`submit()`。
 - API / service: 各教材manifestの静的fetch、LocalStorage、共通 `openImageZoom()`、`cloudSyncSoon()`。
@@ -112,7 +112,7 @@
 ## 歯科理工Forms演習
 
 - 機能: 学校配布の歯科理工Formsで正答確認済みの47問を、CBT辞典とは別のホームタブから解く。問題と選択肢は文章で表示し（FORM-049だけは画像）、単一選択と複数選択を採点して正解を示す。共用UIで問題別お気に入りと、まだ解いてない問題／間違えた問題／お気に入りに絞った演習も行う。
-- Route / 画面: ホームの `[data-book="dentalMaterials"]`、共用UIの `#dictionaryHome`、`#dictionaryList`、`#dictionaryPractice`。一覧は掲載順・正答率が低い順に切り替えられる。
+- Route / 画面: ホームの `[data-book="dentalMaterials"]`、共用UIの `#dictionaryHome`、`#dictionaryList`、`#dictionaryPractice`。一覧は掲載順・ランダム・正答率が低い順に切り替えられる。
 - 主なUI: 歯科理工tab、`#dictionaryStart`、`#dictionaryQuestionImage`、`#dictionaryChoices`、`#dictionaryResult`、`#dictionaryExplanationImage`。
 - state / hooks相当: `dentalMaterialsHomeSelected` と、共用viewer内の `SOURCES.dentalMaterials`、manifest、専用progress。
 - API / service: 歯科理工manifestの静的fetch、LocalStorage、共通 `openImageZoom()`、`cloudSyncSoon()`。
