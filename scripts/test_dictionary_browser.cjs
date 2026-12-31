@@ -108,7 +108,7 @@ const server=http.createServer((request,response)=>{
     // 図は文章の下に表示し、押すと拡大する。
     await page.evaluate(()=>window.dictionaryPractice.open(2,'all'));assert.equal(await page.locator('#dictionaryNumber').textContent(),'A003');
     await page.waitForFunction(()=>document.querySelector('#dictionaryQuestionText .tq-figure')?.naturalWidth>0);
-    await page.locator('#dictionaryQuestionText .tq-figure').click();assert.match(await page.evaluate(()=>window.zoomed),/figures\/a003-q1\.webp$/);
+    await page.locator('#dictionaryQuestionText .tq-figure').click();assert.match(await page.evaluate(()=>window.zoomed),/figures\/a003-q1b\.webp$/);
     // 文章が無い問題（FORM-049）と、文章データを読めないときは従来の画像に戻る。
     await page.evaluate(()=>window.dictionaryPractice.renderHome('dentalMaterials'));
     await page.waitForFunction(()=>document.getElementById('dictionaryStatus').textContent.includes('47'));

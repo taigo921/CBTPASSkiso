@@ -28,6 +28,11 @@ assert.deepEqual(questionNotes,[['辞典②','DICT2-E3278','※口腔内写真�
 
 // 「誤っているのはどれか」では、原本が正しい記述へ○を付けているため正答と○が一致しない。
 const wrongStatementQuestions=new Set(['1-32','1-43','2-47','4-8']);
+const figureFixes=JSON.parse(read('scripts/clipped_figure_fixes.json'));
+const dictionaryReplacements=new Set(['dictionary','composites','redraw','complete']
+  .flatMap(group=>Object.keys(figureFixes[group])));
+const azabuReplacements=new Set(Object.keys(figureFixes.azabu));
+let dictionaryLegacyCount=0,azabuLegacyCount=0;
 let figures=0;
 for(const [name,{folder,rows}] of Object.entries(sets)){
   const used=new Set();
@@ -53,9 +58,22 @@ for(const [name,{folder,rows}] of Object.entries(sets)){
       assert.equal(bytes.subarray(0,4).toString()+bytes.subarray(8,12).toString(),'RIFFWEBP',src);used.add(src);
     }
   }
-  assert.equal(used.size,fs.readdirSync(path.join(root,folder,'figures')).length,`${name} has no unused figure`);
+  // Cached question text still refers to the original names of these replacements.
+  const replacements=folder==='mock-assets/azabu-2026'?azabuReplacements:
+    folder==='dictionary-assets/dental-materials'?new Set():dictionaryReplacements;
+  const legacy=new Set([...used].flatMap(src=>{
+    const stem=path.basename(src,'b.webp');
+    return src.endsWith('b.webp')&&replacements.has(stem)?[src.replace(/b\.webp$/,'.webp')]:[];
+  }));
+  if(replacements===azabuReplacements)azabuLegacyCount+=legacy.size;
+  if(replacements===dictionaryReplacements)dictionaryLegacyCount+=legacy.size;
+  const onDisk=fs.readdirSync(path.join(root,folder,'figures')).map(file=>`${folder}/figures/${file}`);
+  assert.deepEqual(onDisk.filter(src=>!used.has(src)).sort(),[...legacy].sort(),`${name} has only expected unused figures`);
+  for(const src of legacy)assert.ok(!sw.includes(`'./${src}'`),`${src} is kept for old screens without precaching`);
   figures+=used.size;
 }
+assert.equal(dictionaryLegacyCount,132);
+assert.equal(azabuLegacyCount,5);
 
 const {format,questionHtml,choiceHtml,explanationHtml,hasExplanation,answeredChoicesHtml}=window.textQuestion;
 assert.equal(format('<img onerror=x>&"'),'&lt;img onerror=x&gt;&amp;&quot;','text is escaped');

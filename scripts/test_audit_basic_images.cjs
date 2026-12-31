@@ -4,10 +4,10 @@ const crypto = require('node:crypto');
 const assert = require('node:assert/strict');
 
 const expected = {
-  'A3-003': ['1-60.json', 'A', '3dd28277daab91056afb0a4b0c0594dcf5e76994718ab61b9e19029b162ebabb'],
+  'A3-003': ['1-60.json', 'A', '50f62d33b306b5077bef6eac081de52da70181b1e7628fd5e32c89dbc3de244a'],
   'B1-006': ['1-60.json', 'E', '9f4159fe7da928890c3c18b9faacc04369fbd5f1fe76873f3361bf986a9d57cf'],
-  'B3-001': ['91-120.json', 'C', '2564b1eb7895fc2c0d7df8ba211d3ac4c58986435e866dba5fc0bcc382181d59'],
-  'B3-009': ['91-120.json', 'D', '9ca1a28093f4b263a045e6033ecd66ba41f6248984ba9afbab10b461673d0f6a'],
+  'B3-001': ['91-120.json', 'C', 'd7f43ddd45d66bba05063c5babe6fc28207d26f56deb73fad1d1ceea21fa7f1f'],
+  'B3-009': ['91-120.json', 'D', 'd191daa5a0048f43fcb1cab4dd3554b5b5550d154c12bc65996f9b30e3112a0a'],
   'B4-025': ['121-144.json', 'C', '623146de9f177417f88ae5188ee0b0c5fdb1e4d964ffd53be29fd12a25a8d1f6'],
   'B4-036': ['121-144.json', 'C', '0d135e302872e2672b4e4b8a3357d62c6df0d15eca031ca59a5b6d813f8ecd66'],
   'C2-029': ['145-174.json', 'E', '0fe0d5d6082b9d1d95461871d4a814da95277300d4a093c7371462e3a65fabd0'],
@@ -27,7 +27,7 @@ const expected = {
   'C5-031': ['C5-001-055.json', 'B', '73fcc9ddd439a8a2803ffa2167ffb9dae473e214294064b23b07ae45bf5e3b7d'],
   'D1-007': ['D1-001-034.json', 'A', '0b8920d9f98bdde0a595b12e28b757379eb3b37d9373cdf024e8df0eddec2874'],
   'D2-008': ['D2-001-076.json', 'D', 'edafccd519ad66a8801df4e5fc5302d61a8c4e89302fda1d53e3c99f801241ea'],
-  'D2-029': ['D2-001-076.json', 'D', '6481a4c980c30a2e6a792aa991d3165e600410fd3004673dab09c84281820629'],
+  'D2-029': ['D2-001-076.json', 'D', 'aaad1aa1564984d9a6051ac39db023bccfaeec4caa3a6849e04ffe895e973556'],
 };
 
 const questionsByFile = new Map();

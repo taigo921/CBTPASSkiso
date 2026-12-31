@@ -41,7 +41,7 @@ assert.deepEqual(articulator.choices,{A:'（ア）',B:'（イ）',C:'（ウ）',
 assert.equal(articulator.answer,'A');
 
 const pulpitis=e3ByUid('E3-3-2-049');
-assert.equal(sha(pulpitis),'2b714a7025c84034cb3fd7e40ed50087bd8b637448ca40de3d4449602cccb2bb','E3-3-2-049 keeps the source-matched radiograph');
+assert.equal(sha(pulpitis),'1a3f0217fa35c08e852b275c010c49f8528456f577a241e05ba3e52eb6079c42','E3-3-2-049 keeps the source-matched radiograph');
 assert.equal(pulpitis.answer,'C');
 
 const ameloblastMaturation=e3ByUid('E3-1-005');
@@ -74,7 +74,7 @@ assert.equal(luxatedTeeth.choices.A,'歯の脱臼');
 assert.equal(luxatedTeeth.answer,'A');
 
 const chronicOsteomyelitis=e2ByUid('E2-4-3-059');
-assert.equal(sha(chronicOsteomyelitis),'403cf1bf002a60dcb41a7e5da4cc08dbeb90ff0e3f0e64afc0fd8f88ccc96f97','E2-4-3-059 keeps the panoramic, frontal, and complete histology panels');
+assert.equal(sha(chronicOsteomyelitis),'df8cf4719f0fb79fd5bf58e406df23ddd742dcbcc39e0f3940d83a713e8359d0','E2-4-3-059 keeps the panoramic, frontal, and complete histology panels');
 assert.equal(chronicOsteomyelitis.choices.C,'慢性骨髄炎');
 assert.equal(chronicOsteomyelitis.answer,'C');
 
@@ -94,7 +94,7 @@ assert.equal(partschIncision.choices.D,'（エ）');
 assert.equal(partschIncision.answer,'D');
 
 const aplasticAnemia=e2ByUid('E2-4-10-192');
-assert.equal(sha(aplasticAnemia),'e9aa544f87f72ac148ea7e2cd56cc8053b91cc2c53eac056cd64b50374062313','E2-4-10-192 keeps the oral photograph and all laboratory test labels and values');
+assert.equal(sha(aplasticAnemia),'567fbfe6aa370e73ec2aa4241f0de26cfeb2e582d8aecff54257dab54fed8b34','E2-4-10-192 keeps the oral photograph and all laboratory test labels and values');
 assert.equal(aplasticAnemia.choices.D,'再生不良性貧血');
 assert.equal(aplasticAnemia.answer,'D');
 
