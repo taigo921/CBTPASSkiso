@@ -1,6 +1,25 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const source=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 const slice=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b));
+const dataDir=path.join(__dirname,'../data');
+const answer4=fs.readdirSync(dataDir).filter(file=>/^answer4-.*\.json$/.test(file))
+  .flatMap(file=>JSON.parse(fs.readFileSync(path.join(dataDir,file),'utf8')));
+assert.equal(answer4.length,800);
+for(const {uid,question,choices,explanation_intro,explanation,image_base64} of answer4){
+  const texts=[['Q',question],...Object.entries(choices),['解説総括',explanation_intro||''],
+    ...(explanation||[]).map(({labels,text})=>[`解説 ${labels}`,text])];
+  for(const [key,value] of texts){
+    for(const {0:teeth,index} of value.matchAll(/(?:[0-9A-E〜][\u0305\u0332])+/g)){
+      assert.ok((index>0&&value[index-1]==='|')||value[index+teeth.length]==='|',`${uid} ${key} 歯式の正中線`);
+    }
+  }
+  for(const [key,value] of Object.entries(choices)){
+    assert.doesNotMatch(value,/^[，、．\s]|[，、．\s]$/u,`${uid} ${key} 選択肢の端`);
+  }
+  if(/(?:写真|図|表|画像)[^。]*を示す|[図表]に示す/.test(question)){
+    assert.ok(image_base64,`${uid} 図の予告に対応する画像`);
+  }
+}
 const tabs=['answer','answer5','answer6','mock','dictionary','dentalMaterials'].map(book=>({dataset:{book},hidden:false}));
 const screens=Object.fromEntries(['mockExam','mockSubjectPractice','dictionaryPractice','dictionaryList'].map(id=>[id,{classList:{contains:()=>true}}]));
 let homes=0,toasts=[];

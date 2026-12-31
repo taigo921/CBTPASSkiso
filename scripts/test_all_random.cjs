@@ -28,8 +28,10 @@ class Element{
   };
   selectors=new Map();
   set innerHTML(value){
+    this.html=value;
     this.children=Array.from(value.matchAll(/<button /g),()=>new Element());
   }
+  get innerHTML(){return this.html;}
   get firstChild(){return this.children[0];}
   get firstElementChild(){return this.children[0];}
   get lastElementChild(){return this.children.at(-1);}
@@ -85,10 +87,10 @@ const context=vm.createContext({
   closeGuide:()=>el('guideViewer').classList.add('hidden'),
   closeImageZoom:()=>el('imageZoomViewer').classList.add('hidden'),
   xmasSleighQuestionShown:noop,planFor:()=>({active:false}),planAssignmentProgress:()=>null,
-  atlasUrl:()=>null,catoPdfUrl:()=>null,escapeHtml:String,setProgress:noop,
+  atlasUrl:()=>null,catoPdfUrl:()=>null,setProgress:noop,
   previousQuestionAttempt:noop,questionCorrectStreak:()=>0,updateStreak:noop,awardXp:()=>1,
   addRankAttempt:(book,uid)=>rank.push({book,uid}),updateQuestionCorrectStreak:noop,
-  renderQuestionProgress:noop,renderPreviousAnswer:noop,
+  renderQuestionProgress:noop,
   renderGuideLinks:noop,renderAtlasSource:noop,
   AUTO_UPDATE_SYNC_WAIT_MS:0,_syncBusy:false,_syncDirty:false
 });
@@ -110,6 +112,8 @@ run(`
   ${slice('function startTimer()', 'document.addEventListener(\'visibilitychange\',()=>{\n  refreshScreenTimer()')}
   ${slice('function shuffle(a)', 'function startSession(')}
   ${slice('function rewardCopy(', 'function awardXp(')}
+  ${slice('function escapeHtml(', 'function xmasMotionReduced(')}
+  ${slice('function renderPreviousAnswer(', 'function recentQuestionAttempts(')}
   ${slice('let answered=false, picked=null', '/* ============ 学習時間・苦手分析')}
   ${slice('function localSessionPayload()', 'function progressBackupData()')}
   ${slice("el('routeBackBtn').addEventListener(", "el('blockedLoginBack').addEventListener(")}
@@ -119,6 +123,10 @@ run(`
   activeBook='book2';stats=statsByBook.book2;settings.activeBook='book2';settings.answerBook='answer2';
   saveSettings();
 `);
+const twoRows='4\u0332|5\u0332\n6\u0305|7\u0305';
+const teethHtml='<span class="tq-teeth" role="img" aria-label="上顎 4|5、下顎 6|7"><span>4</span><span>5</span><span>6</span><span>7</span></span>';
+assert.equal(context.quizTextHtml(twoRows+' <img onerror=x>'),twoRows+' &lt;img onerror=x&gt;');
+run(read('features/text-question/text-question.js'));
 run(read('features/all-random/all-random.js'));
 
 const json=expression=>JSON.parse(run(`JSON.stringify(${expression})`));
@@ -263,11 +271,36 @@ function chooseAndSubmit(skip=false){
   context.next();
   assert.equal(run('activeBook'),'answer6');
   assert.equal(run('QUESTIONS===DEFAULT_QUESTIONS_BY_BOOK.answer6'),true);
+  const quizText='1\u0332|と|2\u0305 <img onerror=x>';
+  const formatted='<span class="tq-upper">1</span>|と|<span class="tq-lower">2</span> &lt;img onerror=x&gt;';
+  run(`{
+    const q=byUid(session.uids[session.idx]),text=${JSON.stringify(quizText)};
+    const teeth=${JSON.stringify(twoRows)};
+    q.question='問題 '+text+'\\n'+teeth+'の後ろ';
+    q.choices[q.answer]='選択肢 '+teeth+'の後ろ '+text;
+    q.explanation_intro='総括 '+text;
+    q.explanation=[{mark:'○',labels:q.answer,text:'本文 '+text}];
+    renderQuestion();
+  }`);
+  assert.equal(el('qText').innerHTML,`問題 ${formatted}\n${teethHtml}の後ろ`);
+  const formattedChoice=`選択肢 ${teethHtml}の後ろ ${formatted}`;
+  assert.ok(el('qChoices').children.some(choice=>choice.innerHTML.endsWith(`<span class="ctext">${formattedChoice}</span>`)));
+  run('const previousQ=byUid(session.uids[session.idx]); renderPreviousAnswer(previousQ,{picked:previousQ.answer,pickedDisplay:"B",correct:true})');
+  assert.ok(el('qPreviousAnswer').innerHTML.startsWith(`<b>前回の回答</b>B ${formattedChoice}<span`));
   chooseAndSubmit();
+  assert.equal(el('expIntro').innerHTML,'総括 '+formatted);
+  assert.ok(el('expList').firstChild.innerHTML.endsWith(`本文 ${formatted}</span>`));
   assert.deepEqual(rank.at(-1),{book:'answer6',uid:extra});
   assert.equal(run(`statsByBook.answer6.perQ[${JSON.stringify(extra)}].correct`),1);
   context.stopEndlessStudy();
   assert.equal(el('reviewList').children.length,3,'review resolves basic and additional books');
+  const review=el('reviewList').lastElementChild;
+  assert.ok(review.innerHTML.includes(`<span class="rev-q">問題 ${formatted}</span>`));
+  const reviewBody=review.querySelector('.rev-body').innerHTML;
+  const answer=run('session.records.at(-1).answerDisplay');
+  assert.ok(reviewBody.includes(`あなたの解答:</b> ${answer} ${formattedChoice}　/　<b>正解:</b> ${answer} ${formattedChoice}`));
+  assert.ok(reviewBody.includes(`>総括 ${formatted}</div>`));
+  assert.ok(reviewBody.includes(`</b>本文 ${formatted}</div>`));
   assertRestored();
   el('homeBtn').onclick();
 

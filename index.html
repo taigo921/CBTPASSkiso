@@ -27,9 +27,9 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20270101-ranking-batches">
-<link rel="stylesheet" href="features/text-question/text-question.css?v=20270101-ranking-batches">
-<link rel="stylesheet" href="features/question-comments/question-comments.css?v=20270101-ranking-batches">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20270101-answer4-text">
+<link rel="stylesheet" href="features/text-question/text-question.css?v=20270101-answer4-text">
+<link rel="stylesheet" href="features/question-comments/question-comments.css?v=20270101-answer4-text">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -2253,19 +2253,19 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20270101-ranking-batches"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20270101-ranking-batches"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20270101-ranking-batches"></script>
-<script src="mock-assets/azabu-2026/text.js?v=20270101-ranking-batches"></script>
-<script src="features/text-question/text-question.js?v=20270101-ranking-batches"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20270101-ranking-batches"></script>
-<script src="features/private-mock/private-mock.js?v=20270101-ranking-batches"></script>
-<script src="features/question-comments/question-comments.js?v=20270101-ranking-batches"></script>
-<script src="features/question-accuracy/question-accuracy.js?v=20270101-ranking-batches"></script>
-<script src="features/question-comments/open-questions.js?v=20270101-ranking-batches"></script>
-<script src="features/question-comments/book-comments.js?v=20270101-ranking-batches"></script>
-<script src="features/whats-new/whats-new.js?v=20270101-ranking-batches"></script>
-<script src="features/all-random/all-random.js?v=20270101-ranking-batches"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20270101-answer4-text"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20270101-answer4-text"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20270101-answer4-text"></script>
+<script src="mock-assets/azabu-2026/text.js?v=20270101-answer4-text"></script>
+<script src="features/text-question/text-question.js?v=20270101-answer4-text"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20270101-answer4-text"></script>
+<script src="features/private-mock/private-mock.js?v=20270101-answer4-text"></script>
+<script src="features/question-comments/question-comments.js?v=20270101-answer4-text"></script>
+<script src="features/question-accuracy/question-accuracy.js?v=20270101-answer4-text"></script>
+<script src="features/question-comments/open-questions.js?v=20270101-answer4-text"></script>
+<script src="features/question-comments/book-comments.js?v=20270101-answer4-text"></script>
+<script src="features/whats-new/whats-new.js?v=20270101-answer4-text"></script>
+<script src="features/all-random/all-random.js?v=20270101-answer4-text"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2800,7 +2800,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20270101-ranking-batches';
+const SERVICE_WORKER_BUILD='20270101-answer4-text';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -4598,7 +4598,7 @@ function renderPreviousAnswer(q,attempt){
   else if(attempt.picked){
     const choice=q.choices?.[attempt.picked];
     const shownKey=attempt.pickedDisplay||attempt.picked;
-    answerText=`${escapeHtml(shownKey)}${choice?' '+escapeHtml(choice):''}`;
+    answerText=`${escapeHtml(shownKey)}${choice?' '+quizTextHtml(choice):''}`;
   }
   const when=attempt.at?new Date(attempt.at).toLocaleString('ja-JP',{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
   box.innerHTML=`<b>前回の回答</b>${answerText}<span class="previous-result ${attempt.correct?'ok':'ng'}">${result}</span>${when?`<time>${escapeHtml(when)}</time>`:''}`;
@@ -4852,6 +4852,15 @@ function showMockResult(){
 }
 function setProgress(p){el('pbarFill').style.width=Math.max(0,Math.min(100,p))+'%';}
 function escapeHtml(s){return (s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+// 結合文字の歯式を、書体によってずれない上下の線で描く。
+function quizTextHtml(value){
+  if(!window.textQuestion?.format)return escapeHtml(value);
+  const text=String(value??'').replace(
+    /((?:[0-9A-E]\u0332)+\|(?:[0-9A-E]\u0332)+)\n((?:[0-9A-E]\u0305)+\|(?:[0-9A-E]\u0305)+)/g,
+    (_,upper,lower)=>`{${upper.replace(/\u0332/g,'')}/${lower.replace(/\u0305/g,'')}}`
+  );
+  return window.textQuestion.format(text);
+}
 
 function xmasMotionReduced(){return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true;}
 function xmasEffectSeason(){
@@ -5373,7 +5382,7 @@ function renderQuestion(){
   planRemaining.classList.toggle('hidden',!allRandom&&!assignment&&!session.endless&&session.mode!=='routeReview');
   el('qEndlessStop').classList.toggle('hidden',!session.endless&&!allRandom);
   el('qEndlessStop').textContent=allRandom?'ここで終了して結果を見る':'■ 無限演習を終了';
-  el('qText').textContent=q.question;
+  el('qText').innerHTML=quizTextHtml(q.question);
 
   const fig=el('qFig'),img=el('qImg');
   if(q.image_base64){
@@ -5411,7 +5420,7 @@ function renderQuestion(){
   // 内容を毎回並べ替え、画面上の選択肢記号も振り直す。採点と保存は元の選択肢キーで行う。
   shuffledChoices(q).forEach(choice=>{
     const b=document.createElement('button');b.className='choice';b.dataset.key=choice.canonicalKey;
-    b.innerHTML=`<span class="key">${choice.displayKey}</span><span class="ctext">${escapeHtml(choice.text)}</span>`;
+    b.innerHTML=`<span class="key">${choice.displayKey}</span><span class="ctext">${quizTextHtml(choice.text)}</span>`;
     b.addEventListener('click',()=>pick(choice.canonicalKey));
     wrap.appendChild(b);
   });
@@ -5579,12 +5588,12 @@ function submit(skip){
   renderPreviousAnswer(q,previousAttempt);
   // explanation
   const intro=el('expIntro');
-  if(q.explanation_intro){intro.textContent=q.explanation_intro;intro.classList.remove('hidden');}else intro.classList.add('hidden');
+  if(q.explanation_intro){intro.innerHTML=quizTextHtml(q.explanation_intro);intro.classList.remove('hidden');}else intro.classList.add('hidden');
   const list=el('expList');list.innerHTML='';
   explanationsInDisplayedOrder(q.explanation,choiceCanonicalToDisplay,Object.keys(q.choices)).forEach(it=>{
     const mk=it.mark||'';const cls=(mk.includes('✗')&&mk.includes('○'))?'':(mk.includes('○')?'o':(mk.includes('✗')?'x':''));
     const d=document.createElement('div');d.className='exp-item';
-    d.innerHTML=`<span class="m ${cls}">${escapeHtml(mk)}</span><span><span class="lab">${escapeHtml(displayedExplanationLabels(it.labels))}：</span>${escapeHtml(it.text||'')}</span>`;
+    d.innerHTML=`<span class="m ${cls}">${escapeHtml(mk)}</span><span><span class="lab">${escapeHtml(displayedExplanationLabels(it.labels))}：</span>${quizTextHtml(it.text||'')}</span>`;
     list.appendChild(d);
   });
   renderGuideLinks(q);
@@ -5657,15 +5666,15 @@ function finish(){
     item.innerHTML=`<div class="rev-top">
         <span class="rev-no">${r.no}</span>
         <span class="rev-res ${rc}">${res}</span>
-        <span class="rev-q">${escapeHtml(q.question.split('\n')[0])}</span>
+        <span class="rev-q">${quizTextHtml(q.question.split('\n')[0])}</span>
         <span class="rev-meta">回答 ${r.time}s${r.explanationTime?`・解説 ${formatStudyDuration(r.explanationTime)}`:''}</span>
       </div><div class="rev-body"></div>`;
     const body=item.querySelector('.rev-body');
     const pickedText=r.picked&&q.choices?.[r.picked]?`${r.pickedDisplay||r.picked} ${q.choices[r.picked]}`:(r.pickedDisplay||r.picked||'—');
     const answerText=r.answer&&q.choices?.[r.answer]?`${r.answerDisplay||r.answer} ${q.choices[r.answer]}`:(r.answerDisplay||r.answer||'—');
-    let h=`<div style="margin-bottom:6px;"><b>あなたの解答:</b> ${r.skip?'（スキップ）':escapeHtml(pickedText)}　/　<b>正解:</b> ${escapeHtml(answerText)}</div>`;
-    if(q.explanation_intro)h+=`<div style="margin-bottom:6px;">${escapeHtml(q.explanation_intro)}</div>`;
-    explanationsInDisplayedOrder(q.explanation,r.choiceMap||{},Object.keys(q.choices||{})).forEach(it=>{h+=`<div style="margin-bottom:5px;"><b>${escapeHtml(it.mark||'')} ${escapeHtml(displayedExplanationLabels(it.labels,r.choiceMap||{}))}：</b>${escapeHtml(it.text||'')}</div>`;});
+    let h=`<div style="margin-bottom:6px;"><b>あなたの解答:</b> ${r.skip?'（スキップ）':quizTextHtml(pickedText)}　/　<b>正解:</b> ${quizTextHtml(answerText)}</div>`;
+    if(q.explanation_intro)h+=`<div style="margin-bottom:6px;">${quizTextHtml(q.explanation_intro)}</div>`;
+    explanationsInDisplayedOrder(q.explanation,r.choiceMap||{},Object.keys(q.choices||{})).forEach(it=>{h+=`<div style="margin-bottom:5px;"><b>${escapeHtml(it.mark||'')} ${escapeHtml(displayedExplanationLabels(it.labels,r.choiceMap||{}))}：</b>${quizTextHtml(it.text||'')}</div>`;});
     body.innerHTML=h;
     const catoPdf=catoPdfUrl(q.official_pdf);
     if(catoPdf)body.appendChild(catoPdfLink(catoPdf));
