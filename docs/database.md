@@ -24,7 +24,7 @@
 - リレーション: Firebase Auth userと1対1。本人の内容から `leaderboard/{uid}` を派生する。`accessControl/{uid}` がblockedなら本人の読書きを拒否する。
 - 使用Feature: Progress & Sync、プロフィール、通常演習、学習ルート、模試、分析、ランキング集計元。
 - DBアクセス: `window.cbtCloud.save/readLatest/subscribe`、`cbtMergeCloud()`、`cbtRename()`、`cbtSetAvatar()`。
-- 権限: 本人は非停止かつ利用可能時間のみget/write。管理者はget/list。一般ユーザーは他人の文書を読めない。
+- 権限: 本人は非停止かつ利用可能時間のみget/write。管理者はget/list。一般ユーザーは他人の文書を読めない。`email` の新規設定・変更はメール確認済みの本人メール（小文字）のみ許可し、保存済みと同じ値なら通る。未確認の間は `save` が `email` を書かず、メール未登録の利用者はランキングと正答率の集計に入らない。
 - 進捗の保存transactionは欠けている名前・写真を端末の値で初期化する。空文字や空白のみの名前も初期化する。既存の写真は空でも保持する。改名の書き込みに失敗した場合、表示がその変更のままなら元の名前に戻す。ランキングへの公開に失敗した場合は警告を記録する。本人のプロフィールはサーバー確定済みの文書変更イベントで反映し、空の名前は現在の名前を保持する。
 
 `perQ`、`rankAttempts`、`studyPlans`、`mockExams`、`sessions`、`progressDataV1` は旧形式として読込・統合できるが、新形式の保存transactionでは削除する。

@@ -88,6 +88,9 @@ const {doc,getDoc,getDocs,collection,setDoc,updateDoc,deleteDoc,runTransaction,s
   await ok(getDoc(doc(learner,'accessControl','learner')));
   await ok(getDoc(doc(learner,'users','learner')));
   await ok(updateDoc(doc(learner,'users','learner'),{score:10}));
+  await no(setDoc(doc(approved,'users','other-new'),{score:1}));
+  await no(updateDoc(doc(approved,'users','other'),{score:1}));
+  await no(deleteDoc(doc(approved,'users','other')));
   const chunk={version:2,generation:'v2-test',index:0,data:'{"version":1,"data":{}}'};
   await ok(setDoc(doc(learner,'users','learner','progressChunks','chunk0'),chunk));
   await ok(getDoc(doc(learner,'users','learner','progressChunks','chunk0')));
@@ -146,6 +149,7 @@ const {doc,getDoc,getDocs,collection,setDoc,updateDoc,deleteDoc,runTransaction,s
   await ok(getDoc(doc(learner,'accessControl','learner')));
   await no(getDoc(doc(learner,'users','learner')));
   await no(updateDoc(doc(learner,'users','learner'),{score:999}));
+  await no(deleteDoc(doc(learner,'users','learner')));
   await no(deleteDoc(doc(learner,'accessControl','learner')));
   await no(setDoc(doc(learner,'accessControl','learner'),{blocked:false}));
   await no(getDoc(doc(learner,'users','other')));await no(getDocs(collection(learner,'users')));

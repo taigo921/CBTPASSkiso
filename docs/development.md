@@ -72,7 +72,7 @@ PLAYWRIGHT_MODULE=/absolute/path/to/playwright node scripts/test_dictionary_brow
 
 Playwright管理外のChromiumを使う環境では、両スクリプトに `PLAYWRIGHT_EXECUTABLE_PATH=/absolute/path/to/chromium` も渡せる。
 
-Firestore権限を変えた場合は、実プロジェクトではなくローカルFirestore Emulatorで `test_access_rules.cjs`、`test_leaderboard_rules.cjs`、`test_school_rules.cjs` を実行する。CIが使うNode、Java、依存versionはworkflowを参照する。
+Firestore権限を変えた場合は、実プロジェクトではなくローカルFirestore Emulatorで `test_access_rules.cjs`、`test_leaderboard_rules.cjs`、`test_school_rules.cjs`、`test_member_email_rules.cjs` を実行する。CIが使うNode、Java、依存versionはworkflowを参照する。
 
 変更対象に応じた最低追加確認:
 
@@ -87,8 +87,8 @@ Firestore権限を変えた場合は、実プロジェクトではなくロー�
 |模試|mock exam、mock subjects|
 |辞典manifest・画像・演習|dictionary practice、dictionary browser、dental materials Forms。原本を再生成する場合、辞典②・③は未解決0件、学校Formsはmanifest記録の未確定3件から増えていないこと|
 |XP・ランク|rank progression、sync|
-|認証・停止・授業|access control、school hours、blocked login browser、rules emulator|
-|ランキング|admin ranking、leaderboard rules、sync|
+|認証・停止・授業|access control、school hours、blocked login browser、rules emulator、`test_member_email_rules.cjs`|
+|ランキング|admin ranking、leaderboard rules、sync、`test_member_email_rules.cjs`|
 |問題ごとのコメント・件数索引|question comments、open questions、book comments、dictionary review modes、private mock、question comments rules（Firestore Emulator）|
 |問題ごとの正答率|question accuracy、admin ranking、question accuracy rules（Firestore Emulator）|
 |Service Worker・更新|app update、offline bulk、browser tests|

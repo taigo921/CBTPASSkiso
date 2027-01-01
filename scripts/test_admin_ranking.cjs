@@ -30,6 +30,26 @@ ctx.window.questionAccuracy={aggregate(rows){assert.deepEqual([...rows],[data]);
 vm.runInContext(slice('  function questionAccuracyRef(', '  window.cbtCloud = {'),ctx);
 const api=vm.runInContext('({'+slice('    publishLeaderboard:','    fetchAccessUsers:')+'})',ctx);
 (async()=>{
+ const openLeaderboard=new vm.Script(slice('async function openLeaderboard(){','let leaderboardUsersCache=null;')+'openLeaderboard();');
+ for(const [initial,verified,fail] of [[false,true,false],[false,false,false],[true,true,false],[false,true,true]]){
+   const syncCalls=[];
+   let canView=initial,refreshes=0,renders=0;
+   const view={
+     window:{cbtCloud:{async refreshLeaderboardVerification(){
+       refreshes++;
+       if(fail)throw Error('verification failed');
+       canView=verified;
+     }}},
+     isLeaderboardMember:()=>true,canViewLeaderboard:()=>canView,canManageUsers:()=>false,
+     confirm:()=>false,toast:()=>{},cloudSyncSoon:immediate=>syncCalls.push(immediate),
+     el:()=>({classList:{add(){},remove(){}}}),setProgress:()=>{},showOnly:()=>{},
+     leaderboardUsersCache:null,leaderboardRefreshFailure:null,renderLeaderboard:async()=>{renders++;}
+   };
+   await openLeaderboard.runInNewContext(view);
+   assert.deepEqual(syncCalls,!initial&&verified&&!fail?[true]:[]);
+   assert.equal(refreshes,initial?0:1);
+   assert.equal(renders,verified&&!fail?1:0);
+ }
  await api.publishLeaderboard();assert.equal(writes.length,1,'old false preference no longer blocks automatic publication');assert.equal(writes[0][1].answered,40);
  await assert.rejects(api.refreshLeaderboardMembers());assert.equal(reads.length,0,'ordinary member cannot read private member list');
  ctx.auth.currentUser=admin;ctx.window.cbtUser=admin;writes=[];await api.refreshLeaderboardMembers();assert.deepEqual(writes.map(x=>x[0]),['member']);assert.deepEqual(deletes.sort(),['blocked','old']);assert.equal(writes[0][1].email,undefined);

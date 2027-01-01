@@ -1,4 +1,4 @@
-// Combined member ranking and admin-only access control. Publish before the app update.
+// Combined member ranking and admin-only access control. Follow docs/FIREBASE_DEPLOY_CONNECTION.md for release order.
 // No CLI deployment configuration is included. Keep changes coordinated with the console.
 rules_version = '2';
 service cloud.firestore {
@@ -220,11 +220,21 @@ service cloud.firestore {
         && d.game is map && d.game.keys().hasOnly(['xp']) && d.game.xp is int && d.game.xp>=0
         && d.updatedAt==request.time;
     }
+    // 管理者の集計は email で許可メンバーを判定する。
+    // 新規設定・変更は確認済みの本人メール（小文字）のみ。同じ保存値は許可する。
+    function validUserEmail() {
+      let before = resource == null ? '' : resource.data.get('email', '');
+      let after = request.resource.data.get('email', '');
+      return after == before || (request.auth.token.email_verified == true
+        && after == request.auth.token.email.lower());
+    }
     match /users/{uid} {
       allow get: if request.auth != null
         && (isAdmin() || (request.auth.uid == uid && notBlocked(uid) && schoolOpen()));
       allow list: if isAdmin();
-      allow write: if request.auth != null && request.auth.uid == uid && notBlocked(uid) && schoolOpen();
+      allow create, update: if request.auth != null && request.auth.uid == uid && notBlocked(uid) && schoolOpen()
+        && validUserEmail();
+      allow delete: if request.auth != null && request.auth.uid == uid && notBlocked(uid) && schoolOpen();
     }
     match /users/{uid}/progressChunks/{chunkId} {
       allow get: if request.auth != null

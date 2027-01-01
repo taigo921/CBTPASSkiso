@@ -127,5 +127,7 @@ jobs:
           JS
           extra_rules_test=""
           if [ -f "$GITHUB_WORKSPACE/scripts/test_school_rules.cjs" ]; then extra_rules_test=" && node $GITHUB_WORKSPACE/scripts/test_school_rules.cjs"; fi
+          member_email_rules_test=""
+          if [ -f "$GITHUB_WORKSPACE/scripts/test_member_email_rules.cjs" ]; then member_email_rules_test=" && node $GITHUB_WORKSPACE/scripts/test_member_email_rules.cjs"; fi
           cd "$RUNNER_TEMP/firestore-run"
-          "$RUNNER_TEMP/access-tools/node_modules/.bin/firebase" emulators:exec --only firestore --project demo-cbtpass-access --config firebase.json "node $GITHUB_WORKSPACE/scripts/test_access_rules.cjs && node $GITHUB_WORKSPACE/scripts/test_leaderboard_rules.cjs && node $GITHUB_WORKSPACE/scripts/test_push_rules.cjs$extra_rules_test && node $GITHUB_WORKSPACE/scripts/test_question_comments_rules.cjs && node $GITHUB_WORKSPACE/scripts/test_question_accuracy_rules.cjs"
+          "$RUNNER_TEMP/access-tools/node_modules/.bin/firebase" emulators:exec --only firestore --project demo-cbtpass-access --config firebase.json "node $GITHUB_WORKSPACE/scripts/test_access_rules.cjs && node $GITHUB_WORKSPACE/scripts/test_leaderboard_rules.cjs && node $GITHUB_WORKSPACE/scripts/test_push_rules.cjs$extra_rules_test && node $GITHUB_WORKSPACE/scripts/test_question_comments_rules.cjs && node $GITHUB_WORKSPACE/scripts/test_question_accuracy_rules.cjs$member_email_rules_test"

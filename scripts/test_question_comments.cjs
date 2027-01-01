@@ -518,9 +518,9 @@ async function verifyGateway(){
 
 async function verifyProfileSync(){
   const slice=(from,to)=>html.slice(html.indexOf(from),html.indexOf(to));
-  const user={uid:'learner',username:'古い端末',avatar:photo};
+  const user={uid:'learner',email:'learner@example.test',emailVerified:true,username:'古い端末',avatar:photo};
   const window={cbtUser:user,cbtAppReady:true,cbtMergePayloads:(_remote,local)=>local};
-  let record,listener,writeProfile=async data=>{record={...record,...data};};
+  let record,listener,lastBody,tokenVerified=true,writeProfile=async data=>{record={...record,...data};};
   let nextName='自分で改名',canPublish=false,progressReads=0,rankingRenders=0;
   const displayUpdates=[],merged=[],toasts=[],warnings=[];
   window.questionComments={updateProfiles:()=>displayUpdates.push([user.username,user.avatar])};
@@ -539,10 +539,10 @@ async function verifyProfileSync(){
     collection:()=>({doc:()=>ref}),
     runTransaction:work=>work({
       get:async()=>({exists:!!record,data:()=>record}),
-      set(_ref,body,options){assert.ok(options.mergeFields);record={...record,...body};}
+      set(_ref,body,options){assert.ok(options.mergeFields);lastBody=body;record={...record,...body};}
     })
   };
-  const env={window,db,auth:{currentUser:user},askUsername:async()=>nextName,canViewLeaderboard:()=>canPublish,
+  const env={window,db,auth:{currentUser:{uid:user.uid,getIdTokenResult:async()=>({claims:{email_verified:tokenVerified}})}},askUsername:async()=>nextName,canViewLeaderboard:()=>canPublish,
     toast:message=>toasts.push(message),console:{warn:(...args)=>warnings.push(args)},
     renderLeaderboard:()=>{rankingRenders++;},
     transactionCloudProgress:async()=>({}),encodeCloudProgressV2:root=>({root,chunks:[]}),
@@ -558,10 +558,22 @@ async function verifyProfileSync(){
   await window.cbtCloud.save({});
   assert.equal(record.username,'古い端末');
   assert.equal(record.avatar,photo);
+  assert.equal(lastBody.email,user.email);
+  assert.equal(record.email,user.email);
   record={username:'別端末で改名',avatar:newPhoto};
   await window.cbtCloud.save({username:'payloadの古い名前',avatar:photo});
   assert.equal(record.username,'別端末で改名');
   assert.equal(record.avatar,newPhoto);
+  tokenVerified=false;
+  record={...record,email:'saved@example.test'};
+  await window.cbtCloud.save({email:user.email});
+  assert.ok(!Object.hasOwn(lastBody,'email'));
+  assert.equal(record.email,'saved@example.test');
+  record=undefined;
+  await window.cbtCloud.save({});
+  assert.ok(!Object.hasOwn(lastBody,'email'));
+  assert.ok(!Object.hasOwn(record,'email'));
+  tokenVerified=true;
   for(const username of [undefined,'','  	　']){
     record={avatar:'',...(username===undefined?{}:{username})};
     await window.cbtCloud.save({});
