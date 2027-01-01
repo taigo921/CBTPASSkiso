@@ -27,9 +27,9 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20270101-answer4-text">
-<link rel="stylesheet" href="features/text-question/text-question.css?v=20270101-answer4-text">
-<link rel="stylesheet" href="features/question-comments/question-comments.css?v=20270101-answer4-text">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20270101-answer4-explanations">
+<link rel="stylesheet" href="features/text-question/text-question.css?v=20270101-answer4-explanations">
+<link rel="stylesheet" href="features/question-comments/question-comments.css?v=20270101-answer4-explanations">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -450,11 +450,11 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 
   .exp{margin-top:14px;border-top:1px dashed var(--line);padding-top:14px;}
   .exp h4{margin:0 0 10px;font-size:13px;color:var(--green);font-weight:800;}
-  .exp-intro{font-size:14px;margin:0 0 12px;line-height:1.7;}
+  .exp-intro{white-space:pre-line;font-size:14px;margin:0 0 12px;line-height:1.7;}
   .atlas-link{display:inline-block;margin-top:8px;padding:8px 13px;border-radius:999px;background:#eaf2ff;border:1px solid #bfd2f2;color:var(--green-d);font-weight:800;font-size:13px;text-decoration:none;}
   .atlas-source{margin-top:12px;padding-top:10px;border-top:1px dashed #d5dbe5;font-size:11.5px;line-height:1.6;color:var(--muted);word-break:break-all;}
   .atlas-source .atlas-link{font-size:12px;margin:0 0 6px;}
-  .exp-item{display:flex;gap:10px;font-size:14px;line-height:1.7;margin-bottom:10px;}
+  .exp-item{white-space:pre-line;display:flex;gap:10px;font-size:14px;line-height:1.7;margin-bottom:10px;}
   .exp-item .m{font-weight:800;flex:none;font-size:15px;}
   .exp-item .m.o{color:var(--correct);} .exp-item .m.x{color:var(--wrong);}
   .exp-item .lab{font-weight:800;margin-right:2px;}
@@ -2253,19 +2253,19 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20270101-answer4-text"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20270101-answer4-text"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20270101-answer4-text"></script>
-<script src="mock-assets/azabu-2026/text.js?v=20270101-answer4-text"></script>
-<script src="features/text-question/text-question.js?v=20270101-answer4-text"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20270101-answer4-text"></script>
-<script src="features/private-mock/private-mock.js?v=20270101-answer4-text"></script>
-<script src="features/question-comments/question-comments.js?v=20270101-answer4-text"></script>
-<script src="features/question-accuracy/question-accuracy.js?v=20270101-answer4-text"></script>
-<script src="features/question-comments/open-questions.js?v=20270101-answer4-text"></script>
-<script src="features/question-comments/book-comments.js?v=20270101-answer4-text"></script>
-<script src="features/whats-new/whats-new.js?v=20270101-answer4-text"></script>
-<script src="features/all-random/all-random.js?v=20270101-answer4-text"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20270101-answer4-explanations"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20270101-answer4-explanations"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20270101-answer4-explanations"></script>
+<script src="mock-assets/azabu-2026/text.js?v=20270101-answer4-explanations"></script>
+<script src="features/text-question/text-question.js?v=20270101-answer4-explanations"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20270101-answer4-explanations"></script>
+<script src="features/private-mock/private-mock.js?v=20270101-answer4-explanations"></script>
+<script src="features/question-comments/question-comments.js?v=20270101-answer4-explanations"></script>
+<script src="features/question-accuracy/question-accuracy.js?v=20270101-answer4-explanations"></script>
+<script src="features/question-comments/open-questions.js?v=20270101-answer4-explanations"></script>
+<script src="features/question-comments/book-comments.js?v=20270101-answer4-explanations"></script>
+<script src="features/whats-new/whats-new.js?v=20270101-answer4-explanations"></script>
+<script src="features/all-random/all-random.js?v=20270101-answer4-explanations"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2800,7 +2800,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20270101-answer4-text';
+const SERVICE_WORKER_BUILD='20270101-answer4-explanations';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -5673,8 +5673,8 @@ function finish(){
     const pickedText=r.picked&&q.choices?.[r.picked]?`${r.pickedDisplay||r.picked} ${q.choices[r.picked]}`:(r.pickedDisplay||r.picked||'—');
     const answerText=r.answer&&q.choices?.[r.answer]?`${r.answerDisplay||r.answer} ${q.choices[r.answer]}`:(r.answerDisplay||r.answer||'—');
     let h=`<div style="margin-bottom:6px;"><b>あなたの解答:</b> ${r.skip?'（スキップ）':quizTextHtml(pickedText)}　/　<b>正解:</b> ${quizTextHtml(answerText)}</div>`;
-    if(q.explanation_intro)h+=`<div style="margin-bottom:6px;">${quizTextHtml(q.explanation_intro)}</div>`;
-    explanationsInDisplayedOrder(q.explanation,r.choiceMap||{},Object.keys(q.choices||{})).forEach(it=>{h+=`<div style="margin-bottom:5px;"><b>${escapeHtml(it.mark||'')} ${escapeHtml(displayedExplanationLabels(it.labels,r.choiceMap||{}))}：</b>${quizTextHtml(it.text||'')}</div>`;});
+    if(q.explanation_intro)h+=`<div style="white-space:pre-line;margin-bottom:6px;">${quizTextHtml(q.explanation_intro)}</div>`;
+    explanationsInDisplayedOrder(q.explanation,r.choiceMap||{},Object.keys(q.choices||{})).forEach(it=>{h+=`<div style="white-space:pre-line;margin-bottom:5px;"><b>${escapeHtml(it.mark||'')} ${escapeHtml(displayedExplanationLabels(it.labels,r.choiceMap||{}))}：</b>${quizTextHtml(it.text||'')}</div>`;});
     body.innerHTML=h;
     const catoPdf=catoPdfUrl(q.official_pdf);
     if(catoPdf)body.appendChild(catoPdfLink(catoPdf));

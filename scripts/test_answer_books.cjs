@@ -5,7 +5,24 @@ const dataDir=path.join(__dirname,'../data');
 const answer4=fs.readdirSync(dataDir).filter(file=>/^answer4-.*\.json$/.test(file))
   .flatMap(file=>JSON.parse(fs.readFileSync(path.join(dataDir,file),'utf8')));
 assert.equal(answer4.length,800);
-for(const {uid,question,choices,explanation_intro,explanation,image_base64} of answer4){
+for(const {uid,question,choices,answer,explanation_intro,explanation,image_base64} of answer4){
+  const correctLabels=(answer.match(/[A-Z]/g)||[]).sort();
+  const explainedLabels=[];
+  for(const {mark,labels,text} of explanation){
+    assert.ok(text.trim(),`${uid} ${labels} 解説本文`);
+    const keys=(labels.match(/[A-Z]/g)||[]).sort();
+    explainedLabels.push(...keys);
+    const includesCorrect=keys.some(key=>correctLabels.includes(key));
+    if(mark==='○'){
+      assert.deepEqual(keys,correctLabels,`${uid} ${labels} ○と正解の一致`);
+    }else if(mark==='✗'){
+      assert.equal(includesCorrect,false,`${uid} ${labels} ✗に正解を含まない`);
+    }else{
+      assert.equal(mark,'✗○',`${uid} ${labels} 解説の記号`);
+      assert.ok(includesCorrect,`${uid} ${labels} ✗○に正解を含む`);
+    }
+  }
+  assert.deepEqual(explainedLabels.sort(),Object.keys(choices).sort(),`${uid} 解説ラベルの網羅`);
   const texts=[['Q',question],...Object.entries(choices),['解説総括',explanation_intro||''],
     ...(explanation||[]).map(({labels,text})=>[`解説 ${labels}`,text])];
   for(const [key,value] of texts){
@@ -20,6 +37,13 @@ for(const {uid,question,choices,explanation_intro,explanation,image_base64} of a
     assert.ok(image_base64,`${uid} 図の予告に対応する画像`);
   }
 }
+assert.ok(answer4.find(q=>q.uid==='ANS4-E-4-1-090').explanation_intro.trim());
+// 解説の改行を、出題・見直しの両画面で保持する。
+for(const selector of ['exp-intro','exp-item']){
+  assert.match(source,new RegExp(`\\.${selector}\\{[^}]*white-space:pre-line;`));
+}
+assert.match(source,/if\(q\.explanation_intro\)h\+=`<div style="[^"]*white-space:pre-line;[^"]*">\$\{quizTextHtml\(q\.explanation_intro\)\}/);
+assert.match(source,/explanationsInDisplayedOrder\(q\.explanation,r\.choiceMap[^\n]*<div style="[^"]*white-space:pre-line;[^"]*">[^\n]*\$\{quizTextHtml\(it\.text/);
 const tabs=['answer','answer5','answer6','mock','dictionary','dentalMaterials'].map(book=>({dataset:{book},hidden:false}));
 const screens=Object.fromEntries(['mockExam','mockSubjectPractice','dictionaryPractice','dictionaryList'].map(id=>[id,{classList:{contains:()=>true}}]));
 let homes=0,toasts=[];
