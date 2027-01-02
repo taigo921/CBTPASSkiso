@@ -30,6 +30,13 @@ class Element{
   set innerHTML(value){
     this.html=value;
     this.children=Array.from(value.matchAll(/<button /g),()=>new Element());
+    if(value.startsWith('<button type="button" class="mode">')){
+      for(let i=1;i<this.children.length;i+=2){
+        const row=new Element();
+        row.appendChild(this.children[i]);
+        this.children[i]=row;
+      }
+    }
   }
   get innerHTML(){return this.html;}
   get firstChild(){return this.children[0];}
@@ -37,7 +44,6 @@ class Element{
   get lastElementChild(){return this.children.at(-1);}
   appendChild(child){this.children.push(child);}
   querySelector(name){
-    if(name==='.ghost-btn')return this.children.at(-1);
     if(!this.selectors.has(name))this.selectors.set(name,new Element());
     return this.selectors.get(name);
   }
@@ -61,7 +67,7 @@ logo.textContent='問題集2';
 const fixture={uid:'learner',allowed:true,extraMaterials:false};
 const window={cbtUser:fixture,hideScreenTimer(){},scrollTo(){},addEventListener(){},matchMedia:()=>({matches:true})};
 const location={href:'https://example.test/?book=book2'};
-let now=1000,confirmRestart=false,failFile=null;
+let now=1000,confirmRestart=false,confirmMessage,failFile=null;
 const noop=()=>{};
 const context=vm.createContext({
   window,el,location,console:{warn:noop},URL,
@@ -78,7 +84,7 @@ const context=vm.createContext({
     fetches.push(file);
     return {ok:file!==failFile,json:async()=>JSON.parse(read(file)).map(({image_base64,...question})=>question)};
   },
-  toast:text=>toasts.push(text),confirm:()=>confirmRestart,
+  toast:text=>toasts.push(text),confirm:message=>{confirmMessage=message;return confirmRestart;},
   setInterval:noop,clearInterval:noop,
   setTimeout:(callback,delay)=>{if(delay===450)milestoneCallbacks.push(callback);},
   cacheQuestionResponse:noop,
@@ -113,12 +119,14 @@ run(`
   ${slice('function shuffle(a)', 'function startSession(')}
   ${slice('function rewardCopy(', 'function awardXp(')}
   ${slice('function escapeHtml(', 'function xmasMotionReduced(')}
-  ${slice('function renderPreviousAnswer(', 'function recentQuestionAttempts(')}
+  ${slice('function recordedPickedKey(', 'function recentQuestionAttempts(')}
   ${slice('let answered=false, picked=null', '/* ============ 学習時間・苦手分析')}
   ${slice('function localSessionPayload()', 'function progressBackupData()')}
   ${slice("el('routeBackBtn').addEventListener(", "el('blockedLoginBack').addEventListener(")}
   ${html.match(/^el\('homeBtn'\).+$/m)[0]}
   ${html.match(/^el\('clearResumeBtn'\).+$/m)[0]}
+  let listFilter='all';
+  ${html.match(/^function resetAnswerListFilter\(.+$/m)[0]}
   function renderHome(){window.allRandom.leave();showOnly('home');window.allRandom.render();}
   activeBook='book2';stats=statsByBook.book2;settings.activeBook='book2';settings.answerBook='answer2';
   saveSettings();
@@ -151,10 +159,10 @@ const assertRestored=()=>{
   assert.equal(run('stats===statsByBook.book2&&QUESTIONS===resolveQuestions()'),true);
   assert.equal(logo.textContent,'問題集2');
 };
-function verifyDeck(books,count){
+function verifyDeck(books,count,deck=saved()){
   const expected=run(`new Set(${JSON.stringify([...books])}.flatMap(book=>DEFAULT_QUESTIONS_BY_BOOK[book].map(qkey)))`);
   assert.equal(expected.size,count);
-  const actual=saved().uids;
+  const actual=deck.uids;
   assert.equal(actual.length,count);
   assert.equal(new Set(actual).size,count);
   assert.ok(actual.every(uid=>expected.has(uid)));
@@ -276,6 +284,7 @@ function chooseAndSubmit(skip=false){
   run(`{
     const q=byUid(session.uids[session.idx]),text=${JSON.stringify(quizText)};
     const teeth=${JSON.stringify(twoRows)};
+    q.has_image=false;
     q.question='問題 '+text+'\\n'+teeth+'の後ろ';
     q.choices[q.answer]='選択肢 '+teeth+'の後ろ '+text;
     q.explanation_intro='総括 '+text;
@@ -336,10 +345,10 @@ function chooseAndSubmit(skip=false){
   await window.allRandom.start();
   assert.equal(run('picked'),pending.picked);
   el('homeBtn').onclick();
-  el('allRandom').querySelector('.ghost-btn').onclick();
+  el('allRandom').children[1].firstElementChild.onclick();
   assert.equal(saved().answeredCount,1,'cancelling the confirmation keeps the saved run');
   confirmRestart=true;
-  await el('allRandom').querySelector('.ghost-btn').onclick();
+  await el('allRandom').children[1].firstElementChild.onclick();
   assert.equal(saved().answeredCount,0);
   context.stopEndlessStudy();
   assert.equal(run('visibleAppScreen()'),'home');
@@ -405,10 +414,200 @@ function chooseAndSubmit(skip=false){
   el('clearResumeBtn').onclick();
   assert.equal(storage.has(savedKey),false);
   assert.equal(storage.has(savedKey+'_deleted'),false);
+  for(const [key,value] of otherSessions)storage.set(key,value);
+  const answerKey='cbt_session_v3_all-random_answer_'+fixture.uid;
+  const answerSaved=()=>JSON.parse(storage.get(answerKey));
+  const answerCard=el('allRandom').children[2];
+  const answerRestart=el('allRandom').children[3];
+  const answerTitle='ANSWER①〜④ランダム';
+  const select=book=>run(`activeBook=${JSON.stringify(book)};stats=statsByBook[activeBook];QUESTIONS=resolveQuestions();`);
+  const verifyCard=visible=>{
+    window.allRandom.render();
+    assert.equal(answerCard.classList.contains('hidden'),!visible);
+  };
+  fixture.extraMaterials=true;
+  for(const book of ['book1','book2','answer5','answer6']){
+    select(book);
+    verifyCard(false);
+  }
+  for(const book of ['answer1','answer2','answer3','answer4']){
+    select(book);
+    verifyCard(true);
+    assert.equal(answerCard.querySelector('.t > span').textContent,'2,656問 ・ ①〜④を混ぜて出題');
+  }
+  for(const home of ['mockHomeSelected','dictionaryHomeSelected','dentalMaterialsHomeSelected']){
+    run(`${home}=true`);
+    verifyCard(false);
+    run(`${home}=false`);
+  }
+  fixture.extraMaterials=false;
+  verifyCard(false);
+  await window.allRandom.start(false,'answer');
+  assert.equal(run('session'),null);
+  assert.equal(storage.has(answerKey),false);
+
+  fixture.extraMaterials=true;
+  select('answer2');
+  logo.textContent='CBT ANSWER②';
+  await card.onclick();
+  chooseAndSubmit();
+  el('homeBtn').onclick();
+  const legacy=saved();
+  delete legacy.scope;
+  storage.set(savedKey,JSON.stringify(legacy));
+  const allBefore=storage.get(savedKey);
+
+  await answerCard.onclick();
+  verifyDeck(['answer1','answer2','answer3','answer4'],2656,answerSaved());
+  assert.equal(answerSaved().scope,'answer');
+  assert.equal(el('qSection').textContent,answerTitle);
+  const answerBook=run('activeBook');
+  const answerUid=answerSaved().uids[0];
+  const previousCorrect=run('stats.perQ[session.uids[0]]?.correct||0');
+  chooseAndSubmit();
+  assert.equal(run('stats.perQ[session.uids[0]].correct'),previousCorrect+1);
+  assert.deepEqual(rank.at(-1),{book:answerBook,uid:answerUid});
+  el('routeBackBtn').onclick();
+  assert.equal(run('activeBook'),'answer2');
+  assert.equal(logo.textContent,'CBT ANSWER②');
+  assert.equal(answerCard.querySelector('b').textContent,answerTitle+' · 続きから（2 / 2656問目）');
+  assert.equal(answerRestart.hidden,false);
+  assert.equal(storage.get(savedKey),allBefore);
+  assert.equal(run('localSessionPayload()["all-random_answer"]'),undefined);
+  assertIndependent();
+  const answerBefore=storage.get(answerKey);
+
+  await card.onclick();
+  assert.equal(run('session.idx'),1);
+  assert.equal(el('qSection').textContent,'全問題集ランダム');
+  run('delete session.scope');
+  context.stopEndlessStudy();
+  assert.match(el('finDetail').textContent,/^全問題集ランダム/);
+  assert.equal(storage.has(savedKey),false);
+  assert.equal(storage.get(answerKey),answerBefore);
+  el('homeBtn').onclick();
+
+  storage.set(savedKey,allBefore);
+  await answerCard.onclick();
+  assert.equal(run('session.idx'),1);
+  context.stopEndlessStudy();
+  assert.ok(el('finDetail').textContent.startsWith(answerTitle));
+  assert.equal(run('activeBook'),'answer2');
+  assert.equal(storage.has(answerKey),false);
+  assert.equal(storage.get(savedKey),allBefore);
+  el('homeBtn').onclick();
+
+  storage.set(answerKey,answerBefore);
+  window.allRandom.render();
+  await answerRestart.firstElementChild.onclick();
+  assert.equal(confirmMessage,answerTitle+'を最初からシャッフルし直しますか？');
+  assert.equal(answerSaved().resumeIdx,0);
+  assert.equal(storage.get(savedKey),allBefore);
+  context.stopEndlessStudy();
+  assert.equal(run('activeBook'),'answer2');
+  assert.equal(run('visibleAppScreen()'),'home');
+  assert.equal(storage.has(answerKey),false);
+  assert.equal(storage.get(savedKey),allBefore);
+
+  storage.set(answerKey,answerBefore);
+  await answerCard.onclick();
+  const beforeRevocation=storage.get(answerKey);
+  fixture.extraMaterials=false;
+  context.updateExtraMaterialsAccess();
+  assert.equal(run('visibleAppScreen()'),'home');
+  assert.equal(run('session'),null);
+  verifyCard(false);
+  assert.equal(storage.get(answerKey),beforeRevocation);
+
+  fixture.extraMaterials=true;
+  select('answer2');
+  verifyCard(true);
+  let release;
+  context.loadDefaultQuestions=books=>new Promise(resolve=>{release=()=>resolve(load(books));});
+  const starting=answerCard.onclick();
+  assert.equal(card.disabled,true);
+  assert.equal(answerCard.disabled,true);
+  assert.equal(answerRestart.firstElementChild.disabled,true);
+  assert.match(card.querySelector('b').textContent,/^全問題集ランダム/);
+  assert.equal(answerCard.querySelector('b').textContent,'問題を準備中…');
+  await card.onclick();
+  fixture.extraMaterials=false;
+  context.updateExtraMaterialsAccess();
+  verifyCard(false);
+  fixture.extraMaterials=true;
+  context.updateExtraMaterialsAccess();
+  release();
+  await starting;
+  context.loadDefaultQuestions=load;
+  assert.equal(run('session'),null);
+  assert.equal(storage.get(answerKey),beforeRevocation);
+  assert.equal(answerCard.disabled,false);
+  select('answer2');
+  verifyCard(true);
+  await answerCard.onclick();
+  assert.equal(run('session.idx'),1);
+  el('homeBtn').onclick();
+
+  const otherAnswerKey='cbt_session_v3_all-random_answer_'+otherUser.uid;
+  storage.set(otherAnswerKey,JSON.stringify({...answerSaved(),ownerUid:otherUser.uid}));
+  storage.set(otherKey,JSON.stringify({...legacy,ownerUid:otherUser.uid}));
+  const others=[storage.get(otherKey),storage.get(otherAnswerKey)];
+  el('clearResumeBtn').onclick();
+  assert.equal(storage.has(savedKey),false);
+  assert.equal(storage.has(answerKey),false);
+  assert.equal(storage.has(answerKey+'_deleted'),false);
+  assert.deepEqual([storage.get(otherKey),storage.get(otherAnswerKey)],others);
+  assert.match(read('features/whats-new/whats-new.js'),/const WHATS_NEW = \[\s*\{\s*id:'2027-01-02-answer-random'[^}]*audience:'extra'[^}]*book:'answer'/);
   assert.ok(fetches.length>0);
   assert.match(html,/<\/div>\s*<div id="allRandom" class="modes"><\/div>\s*<section id="openQuestions"/);
   assert.match(read('sw.js'),/features\/all-random\/all-random\.js/);
   assert.match(read('features/whats-new/whats-new.js'),/id:'2026-12-31-all-random',[^}]*title:/);
   assert.doesNotMatch(read('features/whats-new/whats-new.js').match(/id:'2026-12-31-all-random'[^}]+/)[0],/audience:/);
+
+  run(`
+    const originalOrderQuestion={
+      uid:'review-original-order', question:'原本順の問題', choices:{A:'選択肢A',B:'選択肢B'},
+      answer:'B', explanation:[{labels:'B',mark:'○',text:'選択肢Aは誤り。'},{labels:'A',mark:'✗',text:'誤り。'}]
+    };
+    const shuffledQuestion={
+      ...originalOrderQuestion, uid:'review-shuffled', question:'並べ替える問題',
+      explanation:[{labels:'A',mark:'✗',text:'誤り。'},{labels:'B',mark:'○',text:'正しい。'}]
+    };
+    QUESTIONS=[originalOrderQuestion,shuffledQuestion];
+    const oldRecord={
+      uid:originalOrderQuestion.uid, picked:'A', pickedDisplay:'B', answer:'A', answerDisplay:'B',
+      correct:true, choiceMap:{A:'B',B:'A'}, time:1
+    };
+    const shuffledRecord={...oldRecord,uid:shuffledQuestion.uid,answer:'B',answerDisplay:'A',correct:false};
+    session={mode:'order',sessionCorrect:1,records:[
+      oldRecord, shuffledRecord,
+      {...shuffledRecord,answer:'A',answerDisplay:'B'},
+      {uid:originalOrderQuestion.uid,skip:true,time:1},
+      {uid:shuffledQuestion.uid,picked:'Z',time:1}
+    ]};
+  `);
+  const recordsBefore=json('session.records');
+  context.finish();
+  const [original,shuffled,correctedShuffled,skipped,legacyUnknown]=el('reviewList').children;
+  const body=item=>item.querySelector('.rev-body').innerHTML;
+  const correction='（解答後に正解を訂正しました。○✗は解答した時の判定です）';
+  assert.ok(body(original).includes('あなたの解答:</b> A 選択肢A　/　<b>正解:</b> B 選択肢B'+correction));
+  assert.match(body(original),/✗ A：<\/b>誤り。.*○ B：<\/b>選択肢Aは誤り。/);
+  assert.match(original.innerHTML,/<span class="rev-res ok">○<\/span>/);
+  assert.ok(body(shuffled).includes('あなたの解答:</b> B 選択肢A　/　<b>正解:</b> A 選択肢B'));
+  assert.match(body(shuffled),/○ A：<\/b>正しい。.*✗ B：<\/b>誤り。/);
+  assert.ok(!body(shuffled).includes(correction));
+  assert.ok(body(correctedShuffled).includes('正解:</b> A 選択肢B'+correction));
+  assert.match(correctedShuffled.innerHTML,/<span class="rev-res ng">✗<\/span>/);
+  assert.match(body(skipped),/あなたの解答:<\/b> （スキップ）/);
+  assert.match(body(legacyUnknown),/あなたの解答:<\/b> Z　\/　<b>正解:<\/b> B 選択肢B/);
+  assert.ok(!body(legacyUnknown).includes(correction));
+  assert.equal(el('finScore').textContent,'1 / 5');
+  assert.deepEqual(json('session.records'),recordsBefore);
+
+  run('renderPreviousAnswer(originalOrderQuestion,oldRecord)');
+  assert.match(el('qPreviousAnswer').innerHTML,/<b>前回の回答<\/b>A 選択肢A<span/);
+  run('renderPreviousAnswer(shuffledQuestion,shuffledRecord)');
+  assert.match(el('qPreviousAnswer').innerHTML,/<b>前回の回答<\/b>B 選択肢A<span/);
   console.log('PASS all random: full catalogs, isolated saves, attribution, screen exits, capped review, reconciliation and access races');
 })().catch(error=>{console.error(error);process.exitCode=1;});

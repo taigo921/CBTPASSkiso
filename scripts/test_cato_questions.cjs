@@ -1,6 +1,12 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const root=path.join(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const featureDir=path.join(root,'features');
+const browserScripts=['index.html','sw.js',...fs.readdirSync(featureDir,{recursive:true})
+  .filter(file=>file.endsWith('.js')).map(file=>path.join('features',file))];
+for(const file of browserScripts){
+  assert.doesNotMatch(fs.readFileSync(path.join(root,file),'utf8'),/\(\?<[!=]/,file);
+}
 const slice=(from,to)=>html.slice(html.indexOf(from),html.indexOf(to,html.indexOf(from)));
 const sourceBox={children:[],set textContent(value){this.children=[];},appendChild(node){this.children.push(node);},classList:{add(){},remove(){}}};
 const context=vm.createContext({
@@ -101,5 +107,61 @@ assert.match(question('2010-35').question,/「小児の歯肉の異常」/);
 
 const finish=slice('function finish(){','/* ============ 学習時間・苦手分析 ============ */');
 assert.match(finish,/body\.innerHTML=h;\s*const catoPdf=catoPdfUrl\(q\.official_pdf\);\s*if\(catoPdf\)body\.appendChild\(catoPdfLink\(catoPdf\)\);/);
-assert.match(finish,/mount\(comments,r\.uid,\{shuffled:!q\.has_image\}\)/);
+assert.match(finish,/const shuffled=choicesAreShuffled\(q\);[\s\S]*mount\(comments,r\.uid,\{shuffled\}\)/);
 console.log('CATO corrected explanations, PDF notices and review checks passed');
+
+const namedUids=[
+  'A1-012', 'A1-014', 'A1-015', 'A4-010', 'A6-004', 'A6-013', 'A6-025', 'A7-007', 'A8-001', 'C1-007', 'C2-041', 'C5-041', 'C5-054', 'E1-4-028', 'E2-4-2-045', 'E2-4-11-216',
+  'ANS1-A-4-2-014', 'ANS1-A-6-1-003', 'ANS1-B-1-1-009', 'ANS1-B-2-1-023', 'ANS1-B-4-1-018', 'ANS2-C-2-1-018', 'ANS2-C-6-2-001', 'ANS3-E-1-4-1-003', 'ANS3-E-2-4-3-027',
+  'ANS4-E-3-4-1-042', 'ANS4-E-3-4-1-061', 'ANS4-E-3-4-2-028', 'ANS4-E-3-4-2-101', 'ANS4-E-4-2-057', 'ANS4-E-5-2-004', 'ANS4-E-6-009', 'ANS4-E-6-012'
+];
+const unnamedUids=[
+  'B1-012', 'C2-023', 'C2-087', 'C3-108', 'C4-039', 'C4-064', 'C5-003', 'A6-019', 'E2-4-10-194', 'E2-4-10-198', 'ANS2-C-2-1-015', 'ANS2-C-3-4-4-014', 'ANS2-C-4-2-001', 'ANS1-B-4-1-038', 'ANS1-B-4-1-027', 'ANS2-D-1-016', 'ANS4-E-4-1-016', 'ANS4-E-4-1-025', 'ANS4-E-6-010'
+];
+const questionsByUid=new Map(fs.readdirSync(path.join(root,'data'))
+  .filter(file=>file.endsWith('.json'))
+  .flatMap(file=>JSON.parse(fs.readFileSync(path.join(root,'data',file),'utf8')))
+  .map(question=>[question.uid,question]));
+const fixedQuestions=[...questionsByUid.values()].filter(q=>!q.has_image&&!context.choicesAreShuffled(q));
+assert.ok(fixedQuestions.length<=50,'Too many text questions retain the original choice order');
+assert.deepEqual(fixedQuestions.map(q=>q.uid).filter(uid=>uid.startsWith('ANS3-')).sort(), ['ANS3-E-1-4-1-003','ANS3-E-2-4-3-027']);
+
+for(const uid of namedUids){
+  assert.ok(questionsByUid.has(uid),uid);
+  assert.equal(context.explanationNamesChoice(questionsByUid.get(uid)),true,uid);
+}
+for(const q of fixedQuestions){
+  const expected=Object.entries(q.choices).map(([key,text])=>({canonicalKey:key,displayKey:key,text}));
+  const expectedMap=Object.fromEntries(Object.keys(q.choices).map(key=>[key,key]));
+  for(let attempt=0;attempt<3;attempt++){
+    assert.deepEqual(Array.from(context.shuffledChoices(q),item=>({...item})),expected,q.uid);
+    assert.deepEqual({...vm.runInContext('choiceCanonicalToDisplay',context)},expectedMap,q.uid);
+  }
+}
+
+vm.runInContext(slice('function shuffle(a)','\n')+'\nMath.random=()=>0;',context);
+let shuffledCount=0;
+for(const uid of unnamedUids){
+  const q=questionsByUid.get(uid);
+  assert.ok(q,uid);
+  assert.equal(context.explanationNamesChoice(q),false,uid);
+  assert.equal(context.choicesAreShuffled(q),!q.has_image,uid);
+  if(q.has_image)continue;
+  assert.notDeepEqual(Array.from(context.shuffledChoices(q),item=>item.canonicalKey),Object.keys(q.choices),uid);
+  shuffledCount++;
+}
+assert.ok(shuffledCount>0);
+
+for(const q of [{},{explanation:{}},{explanation:[null,{}, {text:42}]}]){
+  assert.equal(context.explanationNamesChoice(q),false);
+}
+for(const text of ['選択肢C','選択肢A，D','選択肢 B','正しいのはE','正解E','正解はA',
+  '紫（E）→青（B）→緑（D）','(E)','（Aが適切でない）','D＞A＞E','A→C','A〜Dは',
+  'C：説明','説明\nA 着脱方向の決定','説明→C：説明']){
+  assert.equal(context.explanationNamesChoice({explanation_intro:text}),true,text);
+}
+for(const text of ['DNA','Dダイマー','Aδ','C⁵','IgA','A-B','ビタミンA','血友病A','B細胞',
+  '正解はDNA','選択肢 Aδ','DNA→C','A→C⁵']){
+  assert.equal(context.explanationNamesChoice({explanation:[{text}]}),false,text);
+}
+console.log('Explanation choice references passed ('+fixedQuestions.length+' text questions retain the original order)');

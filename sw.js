@@ -1,4 +1,4 @@
-const APP_BUILD='20270101-verified-email';
+const APP_BUILD='20270102-answer3-text';
 const CACHE_NAME='cbtpass-offline-v1';
 const APP_SHELL=[
   './',

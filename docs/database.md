@@ -113,6 +113,7 @@
 |`cbt_session_v3_book1`, `_book2`, `_answer1`〜`_answer6`|通常演習の中断session|はい|
 |`cbt_session_v3_shared-plan`, `_route-review`|計画・総復習の中断session|はい|
 |`cbt_session_v3_all-random_<UID>`|全問題集ランダムの中断。ログインUIDごとに出題順、再開位置、累計、直近100件の回答を保持|いいえ|
+|`cbt_session_v3_all-random_answer_<UID>`|ANSWER①〜④ランダムの中断。ログインUIDごとに全問題集ランダムと別に保持|いいえ|
 |`cbt_section_progress_v1`|セクション掲載順の端末内再開位置|いいえ|
 |`cbt_study_plan_v1`|shared study plan、日次割当、本の自己申告進捗|はい|
 |`cbt_game_v1`|XP、日次bonus日|はい|

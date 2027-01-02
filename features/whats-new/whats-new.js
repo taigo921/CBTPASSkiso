@@ -2,6 +2,15 @@
   // 新しいお知らせを先頭に追加する。id は再利用しない。
   const WHATS_NEW = [
     {
+      id:'2027-01-02-answer-random',
+      date:'2027-01-02',
+      emoji:'🎲',
+      audience:'extra',
+      title:'ANSWER①〜④を混ぜて解けます',
+      body:'ANSWERのタブの「ANSWER①〜④ランダム」で、4冊の問題をまとめてシャッフルできます。途中からの再開もできます。',
+      action:{label:'ANSWERを開く',book:'answer'}
+    },
+    {
       id:'2026-12-31-sort-random',
       date:'2026-12-31',
       emoji:'🔀',

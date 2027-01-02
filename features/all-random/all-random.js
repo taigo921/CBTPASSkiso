@@ -1,45 +1,73 @@
 (()=>{
-  const title='全問題集ランダム';
+  const scopes={
+    all:{
+      title:'全問題集ランダム',
+      description:'分類に関係なく混ぜて出題',
+      books:extra=>extra?QUESTION_BOOK_KEYS:ROUTE_BOOK_KEYS,
+      keyPrefix:'all-random_',
+      visible:()=>true
+    },
+    answer:{
+      title:'ANSWER①〜④ランダム',
+      description:'①〜④を混ぜて出題',
+      books:()=>ANSWER_BOOK_KEYS.filter(isAnswerVolume),
+      keyPrefix:'all-random_answer_',
+      visible:extra=>extra&&isAnswerVolume(activeBook)&&!mockHomeSelected&&!dictionaryHomeSelected&&!dentalMaterialsHomeSelected
+    }
+  };
+  const scopeKeys=Object.keys(scopes);
+  const title=(scope='all')=>scopes[scope].title;
   const recordLimit=100;
-  let loading=false;
+  let loadingScope=null;
   let requestVersion=0;
   let requestedExtra;
   let catalog=new Map();
   let origin=null;
 
-  const storageKey=uid=>uid?STORE_SES_PREFIX+'all-random_'+uid:null;
-  const targetBooks=(extra=canUseExtraMaterials())=>extra?QUESTION_BOOK_KEYS:ROUTE_BOOK_KEYS;
-  function savedSession(){
+  const storageKey=(uid,scope='all')=>uid?STORE_SES_PREFIX+scopes[scope].keyPrefix+uid:null;
+  function savedSession(scope){
     const uid=window.cbtUser?.uid;
-    const key=storageKey(uid);
+    const key=storageKey(uid,scope);
     const saved=key?safeGet(key):null;
-    return saved?.mode==='allRandom'&&saved.ownerUid===uid?saved:null;
+    return saved?.mode==='allRandom'&&saved.ownerUid===uid&&(saved.scope??'all')===scope?saved:null;
   }
-  function clear(){
+  function clear(scope='all'){
     cancelStart();
-    const key=storageKey(window.cbtUser?.uid);
+    const key=storageKey(window.cbtUser?.uid,scope);
     if(key)safeRemove(key);
+  }
+  function clearAll(){
+    scopeKeys.forEach(scope=>clear(scope));
   }
 
   function render(){
     const root=el('allRandom');
     if(!root)return;
-    const saved=savedSession();
-    const total=targetBooks().reduce((sum,book)=>sum+BOOKS[book].questionCount,0);
     if(!root.firstChild){
-      root.innerHTML='<button type="button" class="mode"><span class="ic" aria-hidden="true">🎲</span><span class="t"><b></b><span></span></span><span class="arr" aria-hidden="true">›</span></button><div><button type="button" class="ghost-btn">最初からシャッフルし直す</button></div>';
-      root.firstElementChild.onclick=()=>start();
-      root.querySelector('.ghost-btn').onclick=()=>{
-        if(!loading&&confirm('全問題集ランダムを最初からシャッフルし直しますか？'))return start(true);
-      };
+      const card='<button type="button" class="mode"><span class="ic" aria-hidden="true">🎲</span><span class="t"><b></b><span></span></span><span class="arr" aria-hidden="true">›</span></button><div><button type="button" class="ghost-btn">最初からシャッフルし直す</button></div>';
+      root.innerHTML=card.repeat(scopeKeys.length);
     }
-    const button=root.firstElementChild;
-    const position=saved?Math.min(saved.resumeIdx+1,saved.uids.length):0;
-    button.querySelector('b').textContent=loading?'問題を準備中…':saved?`${title} · 続きから（${position} / ${saved.uids.length}問目）`:title;
-    button.querySelector('.t > span').textContent=`${total.toLocaleString('ja-JP')}問 ・ 分類に関係なく混ぜて出題`;
-    button.disabled=loading;
-    root.lastElementChild.hidden=!saved;
-    root.querySelector('.ghost-btn').disabled=loading;
+    const extra=canUseExtraMaterials();
+    scopeKeys.forEach((scope,index)=>{
+      const config=scopes[scope];
+      const visible=config.visible(extra);
+      const saved=visible?savedSession(scope):null;
+      const total=config.books(extra).reduce((sum,book)=>sum+BOOKS[book].questionCount,0);
+      const button=root.children[index*2];
+      const restartRow=root.children[index*2+1];
+      const restartButton=restartRow.firstElementChild;
+      button.onclick=()=>start(false,scope);
+      restartButton.onclick=()=>{
+        if(!loadingScope&&confirm(config.title+'を最初からシャッフルし直しますか？'))return start(true,scope);
+      };
+      const position=saved?Math.min(saved.resumeIdx+1,saved.uids.length):0;
+      button.querySelector('b').textContent=loadingScope===scope?'問題を準備中…':saved?`${config.title} · 続きから（${position} / ${saved.uids.length}問目）`:config.title;
+      button.querySelector('.t > span').textContent=`${total.toLocaleString('ja-JP')}問 ・ ${config.description}`;
+      button.classList.toggle('hidden',!visible);
+      button.disabled=!!loadingScope;
+      restartRow.hidden=!saved;
+      restartButton.disabled=!!loadingScope;
+    });
   }
 
   function reconcile(saved,available){
@@ -59,16 +87,18 @@
     return [...completed,...(first?[first]:[]),...tail];
   }
 
-  async function start(restart=false){
+  async function start(restart=false,scope='all'){
+    if(!scopeKeys.includes(scope))return;
+    const config=scopes[scope];
     const owner=window.cbtUser;
     const extra=canUseExtraMaterials();
     const version=requestVersion;
     const canStart=()=>version===requestVersion&&owner?.uid&&window.cbtUser===owner&&owner.allowed!==false&&
-      canUseExtraMaterials()===extra&&visibleAppScreen()==='home'&&el('authGate').classList.contains('ok')&&el('schoolGate').hidden;
-    if(loading||!canStart())return;
-    const saved=restart?null:savedSession();
-    const books=targetBooks(extra);
-    loading=true;
+      canUseExtraMaterials()===extra&&config.visible(extra)&&visibleAppScreen()==='home'&&el('authGate').classList.contains('ok')&&el('schoolGate').hidden;
+    if(loadingScope||!canStart())return;
+    const saved=restart?null:savedSession(scope);
+    const books=config.books(extra);
+    loadingScope=scope;
     requestedExtra=extra;
     render();
     let loaded;
@@ -79,7 +109,7 @@
       if(canStart())toast('問題データを読み込めませんでした。通信を確認して再度お試しください');
       return;
     }finally{
-      loading=false;
+      loadingScope=null;
       render();
     }
     if(!canStart())return;
@@ -91,7 +121,7 @@
     origin={book:activeBook,logo:document.querySelector('.logo small')?.textContent};
     session={
       ...(saved||{records:[],sessionCorrect:0,answeredCount:0,answerTime:0,explanationTime:0}),
-      mode:'allRandom',ownerUid:owner.uid,includesExtra:extra,uids,idx,resumeIdx:idx
+      mode:'allRandom',scope,ownerUid:owner.uid,includesExtra:extra,uids,idx,resumeIdx:idx
     };
     if(idx>=uids.length){finish();return;}
     renderQuestion();
@@ -141,7 +171,7 @@
     return true;
   }
   function updateAccess(allowed){
-    if(loading&&allowed!==requestedExtra)cancelStart();
+    if(loadingScope&&allowed!==requestedExtra)cancelStart();
     const closed=!allowed&&session?.mode==='allRandom'&&session.includesExtra&&close();
     render();
     return closed;
@@ -149,7 +179,7 @@
 
   function showClassification(question,reveal){
     el('qBadge').textContent=reveal?qno(question):`${session.idx+1}問目`;
-    el('qSection').textContent=reveal?`${BOOKS[activeBook].title} ・ ${question.section||'—'}`:title;
+    el('qSection').textContent=reveal?`${BOOKS[activeBook].title} ・ ${question.section||'—'}`:title(session.scope);
     el('qCat').textContent=reveal?question.category||'':'';
     const subject=reveal?subjectLabel(question):'';
     el('qSub').textContent=subject?'科目: '+subject:'';
@@ -163,7 +193,7 @@
   }
 
   window.allRandom={
-    title,storageKey,clear,render,start,activate,leave,showClassification,recordAnswer,
+    title,storageKey,clear,clearAll,render,start,activate,leave,showClassification,recordAnswer,
     cancelStart,close,updateAccess,
     question:uid=>catalog.get(uid)?.question
   };
