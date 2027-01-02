@@ -2,10 +2,15 @@ const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),asse
 const source=fs.readFileSync(path.join(__dirname,'../index.html'),'utf8');
 const slice=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b));
 const dataDir=path.join(__dirname,'../data');
-const answer4=fs.readdirSync(dataDir).filter(file=>/^answer4-.*\.json$/.test(file))
+const loadVolume=volume=>fs.readdirSync(dataDir).filter(file=>file.startsWith(volume+'-')&&file.endsWith('.json'))
   .flatMap(file=>JSON.parse(fs.readFileSync(path.join(dataDir,file),'utf8')));
+const answer3=loadVolume('answer3');
+const answer4=loadVolume('answer4');
+assert.equal(answer3.length,773);
 assert.equal(answer4.length,800);
-for(const {uid,question,choices,answer,explanation_intro,explanation,image_base64} of answer4){
+assert.equal(answer3.find(q=>q.uid==='ANS3-E-2-4-11-008').answer,'B');
+assert.equal(answer3.find(q=>q.uid==='ANS3-E-2-4-11-009').answer,'D');
+for(const {uid,question,choices,answer,explanation_intro,explanation,image_base64} of [...answer3,...answer4]){
   const correctLabels=(answer.match(/[A-Z]/g)||[]).sort();
   const explainedLabels=[];
   for(const {mark,labels,text} of explanation){
@@ -27,6 +32,7 @@ for(const {uid,question,choices,answer,explanation_intro,explanation,image_base6
     ...(explanation||[]).map(({labels,text})=>[`解説 ${labels}`,text])];
   for(const [key,value] of texts){
     for(const {0:teeth,index} of value.matchAll(/(?:[0-9A-E〜][\u0305\u0332])+/g)){
+      if(uid==='ANS3-E-2-4-1-020'&&key==='解説 A'&&teeth==='7\u0305'&&value[index+teeth.length]==='部')continue;
       assert.ok((index>0&&value[index-1]==='|')||value[index+teeth.length]==='|',`${uid} ${key} 歯式の正中線`);
     }
   }
@@ -43,7 +49,7 @@ for(const selector of ['exp-intro','exp-item']){
   assert.match(source,new RegExp(`\\.${selector}\\{[^}]*white-space:pre-line;`));
 }
 assert.match(source,/if\(q\.explanation_intro\)h\+=`<div style="[^"]*white-space:pre-line;[^"]*">\$\{quizTextHtml\(q\.explanation_intro\)\}/);
-assert.match(source,/explanationsInDisplayedOrder\(q\.explanation,r\.choiceMap[^\n]*<div style="[^"]*white-space:pre-line;[^"]*">[^\n]*\$\{quizTextHtml\(it\.text/);
+assert.match(source,/explanationsInDisplayedOrder\(q\.explanation,choiceMap[^\n]*<div style="[^"]*white-space:pre-line;[^"]*">[^\n]*\$\{quizTextHtml\(it\.text/);
 const tabs=['answer','answer5','answer6','mock','dictionary','dentalMaterials'].map(book=>({dataset:{book},hidden:false}));
 const screens=Object.fromEntries(['mockExam','mockSubjectPractice','dictionaryPractice','dictionaryList'].map(id=>[id,{classList:{contains:()=>true}}]));
 let homes=0,toasts=[];

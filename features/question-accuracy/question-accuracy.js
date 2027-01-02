@@ -4,6 +4,7 @@
   const practicePrefixes={dictionary2:'DICT2-',dictionary3Mock1:'DICT3-M1-',dictionary3Mock2:'DICT3-M2-',dentalMaterials:'DENTAL-MATERIALS-'};
   // 公開後に正答を訂正した問題は、保存された選択肢を現在の正答で採点する。
   const correctedAnswers={
+    'ANS3-E-2-4-11-008':'B','ANS3-E-2-4-11-009':'D',
     'DENTAL-MATERIALS-031':'B','DENTAL-MATERIALS-039':'B','DENTAL-MATERIALS-040':'A',
     'DICT3-M1-021':'C','DICT3-M1-111':'C','DICT3-M1-151':'A','DICT3-M1-248-1':'E','DICT3-M1-267-2':'C',
     'DICT3-M2-047':'B','DICT3-M2-063':'A','DICT3-M2-115':'D','DICT3-M2-137':'B','DICT3-M2-186':'C',
@@ -29,8 +30,17 @@
       };
       const addBook=(perQ,scope)=>{
         for(const [id,record] of Object.entries(perQ||{})){
+          const bookScope=scope||(standardId.test(id)?'all':'extra');
+          const answer=correctedAnswers[id];
+          if(answer){
+            const history=record?.history;
+            const latest=record?.h??(Array.isArray(history)?history[history.length-1]:null);
+            if(latest?.skip===true)add(bookScope,id,0,1);
+            else if(typeof latest?.picked==='string'&&latest.picked)add(bookScope,id,Number(latest.picked===answer),1);
+            continue;
+          }
           const correct=count(record?.c??record?.correct),wrong=count(record?.w??record?.wrong);
-          add(scope||(standardId.test(id)?'all':'extra'),id,correct,correct+wrong);
+          add(bookScope,id,correct,correct+wrong);
         }
       };
       if(member.books){

@@ -38,6 +38,32 @@ function element(tag='div'){
 }
 const labels=node=>node.children[0]?.children.map(child=>child.textContent);
 
+function verifyCorrectedBookAnswers(){
+  const {api}=fixture();
+  const firstId='ANS3-E-2-4-11-008',secondId='ANS3-E-2-4-11-009';
+  const ordinaryId='ANS3-E-2-4-11-010';
+  const aggregate=perQ=>plain(api.aggregate([{books:{answer3:{perQ}}}]).extra);
+  for(const last of [attempt=>({h:attempt,history:[{picked:'A'}]}),
+    attempt=>({history:[{picked:'A'},attempt]})]){
+    assert.deepEqual(aggregate({
+      [firstId]:{c:5,...last({picked:'D',correct:true})},
+      [secondId]:{w:4,...last({picked:'D',correct:false})},
+      [ordinaryId]:{c:3,w:2,...last({picked:'A',correct:false})}
+    }),{[firstId]:[0,1,1],[secondId]:[1,1,1],[ordinaryId]:[3,5,1]});
+    assert.deepEqual(aggregate({
+      [firstId]:{w:5,...last({picked:'B',correct:false})},
+      [secondId]:{c:4,...last({picked:null,skip:true})}
+    }),{[firstId]:[1,1,1],[secondId]:[0,1,1]});
+    assert.deepEqual(aggregate({[firstId]:{c:5,w:2,...last({correct:true,skip:false})}}),{});
+  }
+  assert.deepEqual(aggregate({[firstId]:{c:5,w:2},[secondId]:{c:4,w:3}}),{});
+  const questions=JSON.parse(read('data/answer3-E2-4-9-11.json'));
+  for(const id of [firstId,secondId]){
+    const {answer}=questions.find(question=>question.uid===id);
+    assert.deepEqual(aggregate({[id]:{h:{picked:answer}}}),{[id]:[1,1,1]});
+  }
+}
+
 function verifyAggregate(){
   const {api}=fixture();
   const first={
@@ -404,6 +430,7 @@ function verifyEntryPoints(){
 
 (async()=>{
   verifyAggregate();
+  verifyCorrectedBookAnswers();
   await verifyDisplay();
   await verifyCloud();
   verifyThrottle();
