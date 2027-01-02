@@ -112,7 +112,7 @@ console.log('CATO corrected explanations, PDF notices and review checks passed')
 
 const namedUids=[
   'A1-012', 'A1-014', 'A1-015', 'A4-010', 'A6-004', 'A6-013', 'A6-025', 'A7-007', 'A8-001', 'C1-007', 'C2-041', 'C5-041', 'C5-054', 'E1-4-028', 'E2-4-2-045', 'E2-4-11-216',
-  'ANS1-A-4-2-014', 'ANS1-A-6-1-003', 'ANS1-B-1-1-009', 'ANS1-B-2-1-023', 'ANS1-B-4-1-018', 'ANS2-C-2-1-018', 'ANS2-C-6-2-001', 'ANS3-E-1-4-1-003', 'ANS3-E-2-4-3-027',
+  'ANS1-A-4-2-014', 'ANS1-A-6-1-003', 'ANS1-B-1-1-009', 'ANS1-B-2-1-023', 'ANS1-B-4-1-018', 'ANS2-C-2-1-018', 'ANS2-C-6-4-019', 'ANS2-D-2-006', 'ANS3-E-1-4-1-003', 'ANS3-E-2-4-3-027',
   'ANS4-E-3-4-1-042', 'ANS4-E-3-4-1-061', 'ANS4-E-3-4-2-028', 'ANS4-E-3-4-2-101', 'ANS4-E-4-2-057', 'ANS4-E-5-2-004', 'ANS4-E-6-009', 'ANS4-E-6-012'
 ];
 const unnamedUids=[
@@ -124,6 +124,7 @@ const questionsByUid=new Map(fs.readdirSync(path.join(root,'data'))
   .map(question=>[question.uid,question]));
 const fixedQuestions=[...questionsByUid.values()].filter(q=>!q.has_image&&!context.choicesAreShuffled(q));
 assert.ok(fixedQuestions.length<=50,'Too many text questions retain the original choice order');
+assert.deepEqual(fixedQuestions.map(q=>q.uid).filter(uid=>uid.startsWith('ANS2-')).sort(), ['ANS2-C-2-1-018','ANS2-C-6-4-019','ANS2-D-2-006']);
 assert.deepEqual(fixedQuestions.map(q=>q.uid).filter(uid=>uid.startsWith('ANS3-')).sort(), ['ANS3-E-1-4-1-003','ANS3-E-2-4-3-027']);
 
 for(const uid of namedUids){

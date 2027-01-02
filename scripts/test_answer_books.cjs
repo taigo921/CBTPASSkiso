@@ -4,13 +4,23 @@ const slice=(a,b)=>source.slice(source.indexOf(a),source.indexOf(b));
 const dataDir=path.join(__dirname,'../data');
 const loadVolume=volume=>fs.readdirSync(dataDir).filter(file=>file.startsWith(volume+'-')&&file.endsWith('.json'))
   .flatMap(file=>JSON.parse(fs.readFileSync(path.join(dataDir,file),'utf8')));
+const answer2=loadVolume('answer2');
 const answer3=loadVolume('answer3');
 const answer4=loadVolume('answer4');
+assert.equal(answer2.length,631);
 assert.equal(answer3.length,773);
 assert.equal(answer4.length,800);
 assert.equal(answer3.find(q=>q.uid==='ANS3-E-2-4-11-008').answer,'B');
 assert.equal(answer3.find(q=>q.uid==='ANS3-E-2-4-11-009').answer,'D');
-for(const {uid,question,choices,answer,explanation_intro,explanation,image_base64} of [...answer3,...answer4]){
+const answer1Corrected=loadVolume('answer1').find(q=>q.uid==='ANS1-A-7-1-010');
+assert.equal(answer1Corrected.answer,'E');
+assert.deepEqual(answer1Corrected.explanation.filter(item=>item.mark==='○').map(item=>item.labels),['E']);
+const alloyQuestion=answer2.find(q=>q.uid==='ANS2-D-2-036');
+assert.equal(alloyQuestion.has_image,true);
+assert.match(alloyQuestion.image_base64,/^data:image\/png;base64,.+/);
+assert.doesNotMatch(alloyQuestion.question,/Au/);
+assert.ok(['沸騰槽','貯蔵槽','調節槽'].every(label=>answer2.find(q=>q.uid==='ANS2-D-2-006').question.includes(label)),'ANS2-D-2-006 retains the column headings');
+for(const {uid,question,choices,answer,explanation_intro,explanation,image_base64} of [...answer2,...answer3,...answer4]){
   const correctLabels=(answer.match(/[A-Z]/g)||[]).sort();
   const explainedLabels=[];
   for(const {mark,labels,text} of explanation){
