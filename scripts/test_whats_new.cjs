@@ -70,7 +70,7 @@ function fixture({storage=new Map(),storageFails=false,notices=[]}={}){
   }
   const ctx={
     window,document,MutationObserver,queueMicrotask,
-    SERVICE_WORKER_BUILD:'20270102-crafted-records',
+    SERVICE_WORKER_BUILD:'20270103-unanswered-random',
     localStorage:{getItem:key=>{if(storageFails)throw Error();return storage.get(key);},
       setItem:(key,value)=>{if(storageFails)throw Error();storage.set(key,value);}},
     dateKey:()=>day,addPlanDays:(value,days)=>new Date(Date.parse(value)+days*86400000).toISOString().slice(0,10),

@@ -1,4 +1,4 @@
-const APP_BUILD='20270102-crafted-records';
+const APP_BUILD='20270103-unanswered-random';
 const CACHE_NAME='cbtpass-offline-v1';
 const APP_SHELL=[
   './',

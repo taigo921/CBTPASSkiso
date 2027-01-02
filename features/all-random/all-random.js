@@ -15,7 +15,21 @@
       visible:extra=>extra&&isAnswerVolume(activeBook)&&!mockHomeSelected&&!dictionaryHomeSelected&&!dentalMaterialsHomeSelected
     }
   };
-  const scopeKeys=Object.keys(scopes);
+  scopes.unanswered={
+    ...scopes.all,
+    title:'解いてない問題ランダム',
+    description:'全問題集から混ぜて出題',
+    keyPrefix:'all-random_unanswered_',
+    unansweredOnly:true
+  };
+  scopes.answerUnanswered={
+    ...scopes.answer,
+    title:'ANSWERの解いてない問題ランダム',
+    description:'①〜④から混ぜて出題',
+    keyPrefix:'all-random_answer_unanswered_',
+    unansweredOnly:true
+  };
+  const scopeKeys=['all','unanswered','answer','answerUnanswered'];
   const title=(scope='all')=>scopes[scope].title;
   const recordLimit=100;
   let loadingScope=null;
@@ -23,6 +37,10 @@
   let requestedExtra;
   let catalog=new Map();
   let origin=null;
+
+  // 問題一覧と同じ判定。お気に入りや評価だけの記録は「解いてない」に入る。
+  const isAnswered=(book,uid)=>!!latestQuestionOutcome(statsByBook[book].perQ?.[uid]);
+  const answeredCount=book=>Object.keys(statsByBook[book].perQ||{}).filter(uid=>isAnswered(book,uid)).length;
 
   const storageKey=(uid,scope='all')=>uid?STORE_SES_PREFIX+scopes[scope].keyPrefix+uid:null;
   function savedSession(scope){
@@ -52,7 +70,7 @@
       const config=scopes[scope];
       const visible=config.visible(extra);
       const saved=visible?savedSession(scope):null;
-      const total=config.books(extra).reduce((sum,book)=>sum+BOOKS[book].questionCount,0);
+      const total=config.books(extra).reduce((sum,book)=>sum+BOOKS[book].questionCount-(config.unansweredOnly?answeredCount(book):0),0);
       const button=root.children[index*2];
       const restartRow=root.children[index*2+1];
       const restartButton=restartRow.firstElementChild;
@@ -60,12 +78,12 @@
       restartButton.onclick=()=>{
         if(!loadingScope&&confirm(config.title+'を最初からシャッフルし直しますか？'))return start(true,scope);
       };
-      const position=saved?Math.min(saved.resumeIdx+1,saved.uids.length):0;
-      button.querySelector('b').textContent=loadingScope===scope?'問題を準備中…':saved?`${config.title} · 続きから（${position} / ${saved.uids.length}問目）`:config.title;
-      button.querySelector('.t > span').textContent=`${total.toLocaleString('ja-JP')}問 ・ ${config.description}`;
+      const position=saved&&!config.unansweredOnly?`（${Math.min(saved.resumeIdx+1,saved.uids.length)} / ${saved.uids.length}問目）`:'';
+      button.querySelector('b').textContent=loadingScope===scope?'問題を準備中…':saved?`${config.title} · 続きから${position}`:config.title;
+      button.querySelector('.t > span').textContent=`${config.unansweredOnly?'残り':''}${Math.max(0,total).toLocaleString('ja-JP')}問 ・ ${config.description}`;
       button.classList.toggle('hidden',!visible);
       button.disabled=!!loadingScope;
-      restartRow.hidden=!saved;
+      restartRow.hidden=!saved||!!config.unansweredOnly;
       restartButton.disabled=!!loadingScope;
     });
   }
@@ -74,7 +92,8 @@
     // 解答済みのUIDは権限・データ変更後も保持し、再出題を防ぐ。
     const idx=saved.resumeIdx;
     const completed=saved.uids.slice(0,idx);
-    const known=new Set(saved.uids);
+    // 解いてない問題だけの演習では、履歴を消して未解答に戻った問題をもう一度出す。
+    const known=new Set(scopes[saved.scope??'all'].unansweredOnly?saved.uids.slice(idx):saved.uids);
     const remaining=saved.uids.slice(idx).filter(uid=>available.has(uid));
     const added=[...available.keys()].filter(uid=>!known.has(uid));
     if(!added.length)return [...completed,...remaining];
@@ -116,7 +135,13 @@
 
     catalog=new Map();
     loaded.forEach((questions,index)=>questions.forEach(question=>catalog.set(qkey(question),{question,book:books[index]})));
-    const uids=saved?reconcile(saved,catalog):shuffle([...catalog.keys()]);
+    const available=config.unansweredOnly?new Map([...catalog].filter(([uid,{book}])=>!isAnswered(book,uid))):catalog;
+    if(!saved&&!available.size){
+      catalog.clear();
+      toast('解いてない問題はありません');
+      return;
+    }
+    const uids=saved?reconcile(saved,available):shuffle([...available.keys()]);
     const idx=saved?.resumeIdx??0;
     origin={book:activeBook,logo:document.querySelector('.logo small')?.textContent};
     session={

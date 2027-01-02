@@ -120,6 +120,7 @@ run(`
   ${slice('function rewardCopy(', 'function awardXp(')}
   ${slice('function escapeHtml(', 'function xmasMotionReduced(')}
   ${slice('function recordedPickedKey(', 'function recentQuestionAttempts(')}
+  ${slice('function latestQuestionOutcome(', 'function statsSummaryFor(')}
   ${slice('let answered=false, picked=null', '/* ============ 学習時間・苦手分析')}
   ${slice('function localSessionPayload()', 'function progressBackupData()')}
   ${slice("el('routeBackBtn').addEventListener(", "el('blockedLoginBack').addEventListener(")}
@@ -417,13 +418,16 @@ function chooseAndSubmit(skip=false){
   for(const [key,value] of otherSessions)storage.set(key,value);
   const answerKey='cbt_session_v3_all-random_answer_'+fixture.uid;
   const answerSaved=()=>JSON.parse(storage.get(answerKey));
-  const answerCard=el('allRandom').children[2];
-  const answerRestart=el('allRandom').children[3];
+  const cards=el('allRandom').children;
+  const [,,unansweredCard,unansweredRestart,answerCard,answerRestart,answerUnansweredCard,answerUnansweredRestart]=cards;
+  assert.equal(cards.length,8);
   const answerTitle='ANSWER①〜④ランダム';
   const select=book=>run(`activeBook=${JSON.stringify(book)};stats=statsByBook[activeBook];QUESTIONS=resolveQuestions();`);
   const verifyCard=visible=>{
     window.allRandom.render();
     assert.equal(answerCard.classList.contains('hidden'),!visible);
+    assert.equal(answerUnansweredCard.classList.contains('hidden'),!visible);
+    assert.equal(unansweredCard.classList.contains('hidden'),false);
   };
   fixture.extraMaterials=true;
   for(const book of ['book1','book2','answer5','answer6']){
@@ -557,7 +561,115 @@ function chooseAndSubmit(skip=false){
   assert.equal(storage.has(answerKey),false);
   assert.equal(storage.has(answerKey+'_deleted'),false);
   assert.deepEqual([storage.get(otherKey),storage.get(otherAnswerKey)],others);
-  assert.match(read('features/whats-new/whats-new.js'),/const WHATS_NEW = \[\s*\{\s*id:'2027-01-02-answer-random'[^}]*audience:'extra'[^}]*book:'answer'/);
+
+  // Unanswered-only modes: the same flow, limited to questions without an answer.
+  const volumes=['answer1','answer2','answer3','answer4'];
+  const unansweredKey='cbt_session_v3_all-random_unanswered_'+fixture.uid;
+  const answerUnansweredKey='cbt_session_v3_all-random_answer_unanswered_'+fixture.uid;
+  const unansweredTitle='解いてない問題ランダム',answerUnansweredTitle='ANSWERの解いてない問題ランダム';
+  const stored=key=>JSON.parse(storage.get(key));
+  const texts=button=>[button.querySelector('b').textContent,button.querySelector('.t > span').textContent];
+  const resetStats=()=>run('QUESTION_BOOK_KEYS.forEach(book=>{statsByBook[book]=emptyStats();});stats=statsByBook[activeBook];');
+  const recordOf=uid=>`statsByBook[QUESTION_BOOK_KEYS.find(book=>DEFAULT_QUESTIONS_BY_BOOK[book].some(q=>qkey(q)===${JSON.stringify(uid)}))].perQ[${JSON.stringify(uid)}]`;
+  const solved={correct:1,wrong:0,last:'correct'};
+  fixture.extraMaterials=true;
+  select('answer2');
+  resetStats();
+  window.allRandom.render();
+  assert.deepEqual(texts(unansweredCard),[unansweredTitle,'残り4,856問 ・ 全問題集から混ぜて出題']);
+  assert.deepEqual(texts(answerUnansweredCard),[answerUnansweredTitle,'残り2,656問 ・ ①〜④から混ぜて出題']);
+
+  // A favorite or a grade alone is not an answer; a wrong answer is.
+  const [correctUid,wrongUid,favoriteUid,gradedUid]=json('DEFAULT_QUESTIONS_BY_BOOK.answer2.slice(0,4).map(qkey)');
+  for(const [uid,record] of [[correctUid,solved],[wrongUid,{correct:0,wrong:1,last:'wrong'}],
+    [favoriteUid,{correct:0,wrong:0,fav:true}],[gradedUid,{correct:0,wrong:0,grade:'B'}]])run(`${recordOf(uid)}=${JSON.stringify(record)}`);
+  window.allRandom.render();
+  assert.equal(texts(unansweredCard)[1],'残り4,854問 ・ 全問題集から混ぜて出題');
+  assert.equal(texts(answerUnansweredCard)[1],'残り2,654問 ・ ①〜④から混ぜて出題');
+  await answerUnansweredCard.onclick();
+  let deck=stored(answerUnansweredKey);
+  const expected=new Set(json(`${JSON.stringify(volumes)}.flatMap(book=>DEFAULT_QUESTIONS_BY_BOOK[book].map(qkey))`));
+  expected.delete(correctUid);
+  expected.delete(wrongUid);
+  assert.equal(deck.uids.length,2654);
+  assert.deepEqual(new Set(deck.uids),expected);
+  assert.equal(deck.scope,'answerUnanswered');
+  assert.equal(el('qSection').textContent,answerUnansweredTitle);
+  assert.equal(el('qPlanRemaining').textContent,'残り 2654問');
+
+  chooseAndSubmit(true);
+  el('homeBtn').onclick();
+  assert.deepEqual(texts(answerUnansweredCard),[answerUnansweredTitle+' · 続きから','残り2,653問 ・ ①〜④から混ぜて出題']);
+  assert.deepEqual(texts(unansweredCard),[unansweredTitle,'残り4,853問 ・ 全問題集から混ぜて出題']);
+  assert.equal(answerUnansweredRestart.hidden,true);
+
+  // While it is paused, one question is solved elsewhere and the skipped one loses its history.
+  const [skippedUid,shownUid,solvedElsewhere]=deck.uids;
+  run(`${recordOf(solvedElsewhere)}=${JSON.stringify(solved)};delete ${recordOf(skippedUid)}`);
+  expected.delete(solvedElsewhere);
+  await answerUnansweredCard.onclick();
+  deck=stored(answerUnansweredKey);
+  assert.equal(deck.resumeIdx,1);
+  const rest=deck.uids.slice(1);
+  assert.equal(rest[0],shownUid);
+  assert.equal(rest.length,2653);
+  assert.deepEqual(new Set(rest),expected);
+  assert.ok(expected.has(skippedUid));
+  chooseAndSubmit();
+  context.stopEndlessStudy();
+  assert.equal(el('finScore').textContent,'1 / 2');
+  assert.ok(el('finDetail').textContent.startsWith(answerUnansweredTitle));
+  assert.equal(el('reviewList').children.length,3);
+  assert.equal(storage.has(answerUnansweredKey),false);
+  assert.equal(run('activeBook'),'answer2');
+  el('homeBtn').onclick();
+
+  // The four modes keep separate places; only the full decks offer a reshuffle.
+  const fourKeys=[savedKey,unansweredKey,answerKey,answerUnansweredKey];
+  for(const button of [card,unansweredCard,answerCard,answerUnansweredCard]){
+    await button.onclick();
+    chooseAndSubmit();
+    el('homeBtn').onclick();
+  }
+  assert.deepEqual(fourKeys.map(key=>[stored(key).scope,stored(key).resumeIdx]),[['all',1],['unanswered',1],['answer',1],['answerUnanswered',1]]);
+  assert.deepEqual([cards[1],unansweredRestart,answerRestart,answerUnansweredRestart].map(row=>row.hidden),[false,true,false,true]);
+
+  // Nothing left: a paused run shows its result, a new one only says so.
+  run(`QUESTION_BOOK_KEYS.forEach(book=>DEFAULT_QUESTIONS_BY_BOOK[book].forEach(q=>{statsByBook[book].perQ[qkey(q)]=${JSON.stringify(solved)};}))`);
+  window.allRandom.render();
+  assert.deepEqual(texts(unansweredCard),[unansweredTitle+' · 続きから','残り0問 ・ 全問題集から混ぜて出題']);
+  await unansweredCard.onclick();
+  assert.equal(run('visibleAppScreen()'),'finish');
+  assert.equal(el('finScore').textContent,'1 / 1');
+  assert.equal(storage.has(unansweredKey),false);
+  el('homeBtn').onclick();
+  toasts.length=0;
+  await unansweredCard.onclick();
+  assert.deepEqual(toasts,['解いてない問題はありません']);
+  assert.equal(run('session'),null);
+  assert.equal(run('visibleAppScreen()'),'home');
+  assert.equal(run('activeBook'),'answer2');
+  assert.equal(storage.has(unansweredKey),false);
+  el('clearResumeBtn').onclick();
+  assert.deepEqual(fourKeys.filter(key=>storage.has(key)),[]);
+
+  // Members without extra materials get the two basic books only.
+  resetStats();
+  fixture.extraMaterials=false;
+  select('book2');
+  verifyCard(false);
+  assert.equal(texts(unansweredCard)[1],'残り1,952問 ・ 全問題集から混ぜて出題');
+  await window.allRandom.start(false,'answerUnanswered');
+  assert.equal(run('session'),null);
+  await unansweredCard.onclick();
+  verifyDeck(['book1','book2'],1952,stored(unansweredKey));
+  el('homeBtn').onclick();
+  el('clearResumeBtn').onclick();
+  fixture.extraMaterials=true;
+  select('answer2');
+  assert.match(read('features/whats-new/whats-new.js'),/id:'2027-01-02-answer-random'[^}]*audience:'extra'[^}]*book:'answer'/);
+  assert.match(read('features/whats-new/whats-new.js'),/const WHATS_NEW = \[\s*\{\s*id:'2027-01-03-unanswered-random'/);
+  assert.doesNotMatch(read('features/whats-new/whats-new.js').match(/id:'2027-01-03-unanswered-random'[^}]+/)[0],/audience:/);
   assert.ok(fetches.length>0);
   assert.match(html,/<\/div>\s*<div id="allRandom" class="modes"><\/div>\s*<section id="openQuestions"/);
   assert.match(read('sw.js'),/features\/all-random\/all-random\.js/);
@@ -609,5 +721,5 @@ function chooseAndSubmit(skip=false){
   assert.match(el('qPreviousAnswer').innerHTML,/<b>前回の回答<\/b>A 選択肢A<span/);
   run('renderPreviousAnswer(shuffledQuestion,shuffledRecord)');
   assert.match(el('qPreviousAnswer').innerHTML,/<b>前回の回答<\/b>B 選択肢A<span/);
-  console.log('PASS all random: full catalogs, isolated saves, attribution, screen exits, capped review, reconciliation and access races');
+  console.log('PASS all random: full catalogs, isolated saves, attribution, screen exits, capped review, reconciliation, access races and unanswered-only decks');
 })().catch(error=>{console.error(error);process.exitCode=1;});
