@@ -9,7 +9,7 @@ vm.runInContext(slice('function latestQuestionOutcome(', 'function compactStatsP
 for(const user of [null,{uid:'member',email:'approved@test',emailVerified:true,allowed:true},{uid:'owner',email:'itaigo921@gmail.com',emailVerified:true,allowed:true}]){
  ctx.window.cbtUser=user;ctx.updateLeaderboardAccess();assert.equal(nodes.rankBtn.classList.hidden,!user);assert.equal(nodes.accessAdminBtn.classList.hidden,user?.uid!=='owner');
 }
-ctx.safeAvatar=()=>'';vm.runInContext("const QUESTION_BOOK_KEYS=['book1','book2','answer1','answer2','answer3','answer4'];"+slice('function leaderboardDateKey(','async function renderLeaderboard('),ctx);
+vm.runInContext(slice('function safeAvatar(','function fileAsDataUrl(')+slice('function safeQuestionStatCount(','function questionAccuracyText(')+"const QUESTION_BOOK_KEYS=['book1','book2','answer1','answer2','answer3','answer4'];"+slice('function leaderboardDateKey(','async function renderLeaderboard('),ctx);
 ctx.mockQuestions=()=>[{no:1,answer:'A'}];
 const data={username:'Test',email:'approved@test',leaderboardVisible:false,books:{book1:{answered:10,correct:9,lastDay:'2026-9-22',dayStreak:8},book2:{answered:30,correct:15,lastDay:'2026-10-16',dayStreak:2}},lastDay:'2026-9-22',game:{xp:100},progressDataV1:'private'};
 const publicData=ctx.leaderboardPublicSummary(data);assert.equal(publicData.answered,40);assert.equal(publicData.correct,24);assert.equal(publicData.email,undefined);assert.equal(publicData.progressDataV1,undefined);
@@ -27,7 +27,7 @@ ctx.accessEpoch=0;ctx.commentProfiles=new Map();ctx.auth={currentUser:member};ct
 ctx.db={collection(name){return {doc(uid){return {name,uid};},async get(o){assert.equal(o.source,'server');reads.push(name);const rows=name==='users'?profiles:name==='accessControl'?{blocked:{blocked:true}}:{blocked:{},old:{}};return {forEach(fn){for(const [id,v] of Object.entries(rows))fn({id,data:()=>v});}};} };},async runTransaction(fn){await fn({get:async()=>({exists:true,data:()=>data}),set(ref,v){writes.push([ref.uid,v]);}});},batch(){return {set(ref,v){if(ref.name==='leaderboard')writes.push([ref.uid,v]);},delete(ref){deletes.push(ref.uid);},async commit(){}};}};
 ctx.decodeCloudProgress=row=>row;
 ctx.window.questionAccuracy={aggregate(rows){assert.deepEqual([...rows],[data]);return {all:{},extra:{}};}};
-vm.runInContext(slice('  function questionAccuracyRef(', '  window.cbtCloud = {'),ctx);
+vm.runInContext(slice('const MEMBER_PROGRESS_MAX_ENTRIES=','function progressEntryCount(')+slice('  function questionAccuracyRef(', '  window.cbtCloud = {'),ctx);
 const api=vm.runInContext('({'+slice('    publishLeaderboard:','    fetchAccessUsers:')+'})',ctx);
 (async()=>{
  const openLeaderboard=new vm.Script(slice('async function openLeaderboard(){','let leaderboardUsersCache=null;')+'openLeaderboard();');

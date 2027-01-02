@@ -18,6 +18,7 @@ const createApi=vm.runInThisContext(`(({db,firebase,auth,window,crypto,askUserna
   ${slice('function encodeCloudProgress(payload)','function cloudErrorDetail(')}
   ${slice('function safeAvatar(value)','function fileAsDataUrl(')}
   ${slice('  window.cbtRename =','  const privateMockDocuments=')}
+  ${slice('function recordText(','function leaderboardProfile(')}
   ${slice('  async function readLeaderboardMembers(','  async function writeQuestionAccuracy(')}
   window.cbtCloud={${slice('    save: async function(payload)','    // cache ではなく')}};
   return {save:window.cbtCloud.save,rename:window.cbtRename,avatar:window.cbtSetAvatar,

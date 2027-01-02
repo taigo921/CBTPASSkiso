@@ -20,10 +20,12 @@ const {doc,getDoc,getDocs,collection,setDoc,deleteDoc,serverTimestamp,writeBatch
   await ok(getDocs(collection(member,'leaderboard')));await ok(setDoc(doc(member,'leaderboard','member'),summary()));
   // Reproduce the actual legacy date mismatch against the production rules.
   await no(setDoc(doc(member,'leaderboard','member'),{...summary(),lastDay:'2026-9-22'}));
-  const vm=require('node:vm'),context={safeAvatar:()=>''};vm.createContext(context);
+  const vm=require('node:vm'),context={};vm.createContext(context);
   const extractionTargets=[
     ...['ROUTE_BOOK_KEYS','ANSWER_BOOK_KEYS','QUESTION_BOOK_KEYS'].map(name=>html.match(new RegExp(`const ${name}=.*;`))[0]),
     html.slice(html.indexOf('function latestQuestionOutcome('),html.indexOf('function statsSummary(){')),
+    html.slice(html.indexOf('function safeAvatar('),html.indexOf('function fileAsDataUrl(')),
+    html.slice(html.indexOf('function safeQuestionStatCount('),html.indexOf('function questionAccuracyText(')),
     html.slice(html.indexOf('function leaderboardDateKey('),html.indexOf('async function renderLeaderboard('))
   ];
   vm.runInContext(extractionTargets.join('\n'),context);
@@ -79,8 +81,9 @@ const {doc,getDoc,getDocs,collection,setDoc,deleteDoc,serverTimestamp,writeBatch
   const owner={uid:'owner'};
   const totals={all:{'B3-001':[15,30,30]},extra:{}};
   // Keep writes in the SDK's realm so Firestore accepts the app's plain objects.
-  const createApi=vm.runInThisContext(`(({db,firebase,auth,window,accessEpoch,canManageUsers,isAllowedEmail,decodeCloudProgress,safeAvatar})=>{
+  const createApi=vm.runInThisContext(`(({db,firebase,auth,window,accessEpoch,canManageUsers,isAllowedEmail,decodeCloudProgress})=>{
    ${extractionTargets.join('\n')}
+   ${slice('const MEMBER_PROGRESS_MAX_ENTRIES=','function progressEntryCount(')}
    ${slice('  function questionAccuracyRef(', '  window.cbtCloud = {')}
    return ({${refresh}});
   })`);
@@ -88,7 +91,7 @@ const {doc,getDoc,getDocs,collection,setDoc,deleteDoc,serverTimestamp,writeBatch
    db:admin,firebase:{firestore:{FieldValue:{serverTimestamp}}},
    auth:{currentUser:owner},accessEpoch:0,
    canManageUsers:user=>user===owner,isAllowedEmail:async email=>email===approvedEmail,
-   decodeCloudProgress:row=>row,safeAvatar:()=>'',
+   decodeCloudProgress:row=>row,
    window:{cbtUser:owner,questionAccuracy:{aggregate(rows){
     assert.equal(rows.length,memberIds.length);
     return totals;

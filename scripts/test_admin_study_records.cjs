@@ -19,14 +19,28 @@ assert.equal(s.total.seconds,2400,'future days ignored');assert.equal(s.total.qu
 assert.equal(s.lastDay,'2026-12-11');
 assert.equal(ctx.summarizeCloudStudy({},now).lastDay,null);
 // cloud API: admin-only, reads users and chunks, no writes
+vm.runInContext(slice('const MEMBER_PROGRESS_MAX_ENTRIES=','function decodeCloudProgress(')+slice('function recordText(','function leaderboardProfile('),ctx);
 const api=vm.runInContext('({'+slice('    fetchAllStudyRecords:','    setUserBlocked:')+'})',ctx);
 const admin={uid:'owner'},member={uid:'m'};let reads=[];
 ctx.canManageUsers=u=>u?.uid==='owner';
-ctx.readCloudProgress=async(ref,snap)=>{reads.push(ref.uid);if(ref.uid==='bad')throw Error('x');return {studyTime:{days:{}}};};
-ctx.db={collection(name){return {doc(uid){return {uid};},async get(o){assert.equal(name,'users');assert.equal(o.source,'server');return {forEach(fn){for(const id of ['a','bad'])fn({id,data:()=>({username:id,email:id+'@x'})});}};}};}};
+const studyTime={days:{'2026-12-11':{seconds:5400,questions:40}}};
+const profiles={
+  a:{},
+  bad:{studyTime},
+  oversized:{studyTime,practiceSets:{dictionary2:{answers:'x'.repeat(100001)}}}
+};
+ctx.readCloudProgress=async(ref,snap)=>{
+  reads.push(ref.uid);
+  if(ref.uid==='bad')throw Error('x');
+  ctx.assertMemberProgressSize(snap.data());
+  return {studyTime:{days:{}}};
+};
+ctx.db={collection(name){return {doc(uid){return {uid};},async get(o){assert.equal(name,'users');assert.equal(o.source,'server');return {forEach(fn){for(const [id,data] of Object.entries(profiles))fn({id,data:()=>({username:id,email:id+'@x',...data})});}};}};}};
 (async()=>{
   ctx.auth={currentUser:member};await assert.rejects(api.fetchAllStudyRecords());assert.equal(reads.length,0);
   ctx.auth={currentUser:admin};const rows=await api.fetchAllStudyRecords();
-  assert.equal(rows.map(r=>r.uid).join(),'a,bad');assert.equal(rows[1].error,true);assert.ok(rows[0].data.studyTime);
+  assert.equal(rows.map(r=>r.uid).join(),'a,bad,oversized');assert.equal(rows[1].error,true);assert.ok(rows[0].data.studyTime);
+  assert.deepEqual(rows[1].data.studyTime,studyTime);
+  assert.equal(rows[2].error,true);assert.equal(Object.keys(rows[2].data).length,0);
   console.log('PASS admin study records: per-day time/questions summary, admin-only fetch, unreadable users reported');
 })().catch(e=>{console.error(e);process.exitCode=1;});

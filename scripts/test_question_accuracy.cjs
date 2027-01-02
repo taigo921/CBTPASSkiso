@@ -293,7 +293,7 @@ async function verifyCloud(){
       }
     }
   });
-  vm.runInContext(slice('  const questionCommentIndex=', '  window.cbtCloud = {')+
+  vm.runInContext(slice('const MEMBER_PROGRESS_MAX_ENTRIES=','function progressEntryCount(')+slice('function recordText(','function leaderboardProfile(')+slice('  const questionCommentIndex=', '  window.cbtCloud = {')+
     'window.cbtCloud={'+slice('    refreshLeaderboardMembers:', '    fetchAccessUsers:')+
     slice('    fetchQuestionCommentCounts:', '    fetchQuestionComments:')+'};',ctx);
   const api=ctx.window.cbtCloud;

@@ -39,6 +39,9 @@ node scripts/test_lab_values.cjs
 node scripts/test_seasonal_themes.cjs
 node scripts/test_school_hours.cjs
 node scripts/test_admin_ranking.cjs
+node scripts/test_admin_study_records.cjs
+node scripts/test_crafted_records.cjs
+node scripts/test_push_client.cjs
 node scripts/test_question_accuracy.cjs
 node scripts/test_paper_progress.cjs
 node scripts/test_route_review.cjs
@@ -96,7 +99,7 @@ Firestore権限を変えた場合は、実プロジェクトではなくロー�
 
 ## Release boundaries
 
-- Pages: `.github/workflows/pages.yml`。`main` push後、reusable testsに成功したcommitだけをGitHub Pagesへ出す。公開対象はworkflowの `git archive` リストがsource of truth。
+- Pages: `.github/workflows/pages.yml`。`main` push後、reusable testsに成功したcommitだけをGitHub Pagesへ出す。公開対象はworkflowの `git archive` リストがsource of truth。`index.html` から参照する配信ファイルを増やしたら、この一覧にも追加する。
 - Firestore rules: `.github/workflows/firebase-rules.yml` の手動workflow。レビュー済み40桁commitを指定し、まずread-only check、明示承認後だけpublishする。Pagesとは別配備。
 - 認証、同期、個人データ、権限、公開データ範囲の変更はレビューbranchで実装・テストし、影響と順序を説明して承認を得る。必要なルールが先かアプリが先かを機能資料で確認する。
 - pushやworkflow開始だけを完了としない。Actions成功と、配信された `index.html` などが意図したcommitに一致することを確認する。

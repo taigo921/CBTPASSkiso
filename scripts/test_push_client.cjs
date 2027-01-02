@@ -4,7 +4,35 @@ const root=path.join(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8'),swSource=fs.readFileSync(path.join(root,'sw.js'),'utf8');
 const manifest=JSON.parse(fs.readFileSync(path.join(root,'manifest.webmanifest'),'utf8'));
 assert.equal(manifest.display,'standalone');assert.equal(manifest.start_url,'./');
-for(const icon of manifest.icons)assert.ok(fs.existsSync(path.join(root,icon.src)),icon.src);
+const pages=fs.readFileSync(path.join(root,'.github/workflows/pages.yml'),'utf8');
+const archiveLine=pages.match(/git archive HEAD (.+?) \|/);
+assert.ok(archiveLine,'Missing Pages archive command');
+const archive=archiveLine[1].trim().split(/\s+/);
+const site=new URL('https://taigo921.github.io/CBTPASSkiso/');
+const markup=html.replace(/(<script\b[^>]*>)[\s\S]*?<\/script>/gi,'$1</script>');
+function checkSiteFile(url){
+  assert.ok(url.origin===site.origin&&url.pathname.startsWith(site.pathname),`Outside Pages site: ${url.href}`);
+  const file=decodeURIComponent(url.pathname.slice(site.pathname.length)).replace(/\/$/,'')||'index.html';
+  assert.ok(fs.existsSync(path.join(root,file)),`Missing site file: ${file}`);
+  assert.ok(archive.some(entry=>file===entry||file.startsWith(entry.replace(/\/$/,'')+'/')),`Missing from Pages archive: ${file}`);
+}
+for(const entry of ['index.html','sw.js','data','guide','assets']){
+  assert.ok(archive.includes(entry),`Missing from Pages archive: ${entry}`);
+  assert.ok(fs.existsSync(path.join(root,entry)),`Missing site file: ${entry}`);
+}
+for(const {src} of manifest.icons){
+  assert.ok(typeof src==='string'&&src.trim(),'Manifest icon requires a src');
+  checkSiteFile(new URL(src,site));
+}
+const refs=[];
+for(const [tag] of markup.matchAll(/<[a-z][^<>]*>/gi)){
+  for(const [, , ref] of tag.matchAll(/\s(?:href|src)\s*=\s*(["'])(.*?)\1/gi))refs.push(ref);
+}
+for(const ref of refs){
+  if(!ref||ref.startsWith('#'))continue;
+  const url=new URL(ref,site);
+  if(url.origin===site.origin)checkSiteFile(url);
+}
 assert.match(html,/<link rel="manifest" href="manifest\.webmanifest">/);
 assert.match(html,/firebase-messaging-compat\.js/);
 assert.match(html,/id="pushBtn"/);
@@ -71,7 +99,8 @@ const self={location:{href:'https://example.test/app/sw.js',origin:'https://exam
   registration:{scope:'https://example.test/app/',showNotification:(title,options)=>{shown.push({title,options});return Promise.resolve();}},
   clients:{matchAll:async()=>[],openWindow:async url=>opened.push(url),claim:async()=>{}},
   addEventListener:(type,fn)=>{listeners[type]=fn;},skipWaiting:async()=>{}};
-vm.runInNewContext(swSource,{self,caches:{},fetch:async()=>{},Request:class{},URL,console,Promise});
+const appShell=vm.runInNewContext(swSource+'\nAPP_SHELL',{self,caches:{},fetch:async()=>{},Request:class{},URL,console,Promise});
+for(const ref of appShell)checkSiteFile(new URL(ref,site));
 const waits=[];
 const push=data=>listeners.push({data,waitUntil:p=>waits.push(p)});
 push({json:()=>({data:{title:'toGO',body:'今日のノルマがまだ終わってないよ',url:'https://example.test/app/',tag:'togo-evening'},from:'x'})});

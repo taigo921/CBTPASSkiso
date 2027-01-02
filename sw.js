@@ -1,4 +1,4 @@
-const APP_BUILD='20270103-answer2-text';
+const APP_BUILD='20270102-crafted-records';
 const CACHE_NAME='cbtpass-offline-v1';
 const APP_SHELL=[
   './',

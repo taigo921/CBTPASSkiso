@@ -27,9 +27,9 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 <link rel="apple-touch-icon" href="icon-180.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260918-rainbow-icon-1">
 <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=20260918-rainbow-icon-1">
-<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20270103-answer2-text">
-<link rel="stylesheet" href="features/text-question/text-question.css?v=20270103-answer2-text">
-<link rel="stylesheet" href="features/question-comments/question-comments.css?v=20270103-answer2-text">
+<link rel="stylesheet" href="features/dictionary-practice/dictionary-practice.css?v=20270102-crafted-records">
+<link rel="stylesheet" href="features/text-question/text-question.css?v=20270102-crafted-records">
+<link rel="stylesheet" href="features/question-comments/question-comments.css?v=20270102-crafted-records">
 <title>toGO</title>
 <!-- ▼ ログイン＆ランキング（Firebase） -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -2253,19 +2253,19 @@ window.toGOSeasonTheme.setSeasonClasses(window.toGOSeasonTheme.resolveSeason());
 </div>
 <div class="toast" id="toast"></div>
 
-<script src="mock-assets/azabu-2026/blocks.js?v=20270103-answer2-text"></script>
-<script src="mock-assets/azabu-2026/subjects.js?v=20270103-answer2-text"></script>
-<script src="mock-assets/azabu-2026/photo-pages.js?v=20270103-answer2-text"></script>
-<script src="mock-assets/azabu-2026/text.js?v=20270103-answer2-text"></script>
-<script src="features/text-question/text-question.js?v=20270103-answer2-text"></script>
-<script src="features/dictionary-practice/dictionary-practice.js?v=20270103-answer2-text"></script>
-<script src="features/private-mock/private-mock.js?v=20270103-answer2-text"></script>
-<script src="features/question-comments/question-comments.js?v=20270103-answer2-text"></script>
-<script src="features/question-accuracy/question-accuracy.js?v=20270103-answer2-text"></script>
-<script src="features/question-comments/open-questions.js?v=20270103-answer2-text"></script>
-<script src="features/question-comments/book-comments.js?v=20270103-answer2-text"></script>
-<script src="features/whats-new/whats-new.js?v=20270103-answer2-text"></script>
-<script src="features/all-random/all-random.js?v=20270103-answer2-text"></script>
+<script src="mock-assets/azabu-2026/blocks.js?v=20270102-crafted-records"></script>
+<script src="mock-assets/azabu-2026/subjects.js?v=20270102-crafted-records"></script>
+<script src="mock-assets/azabu-2026/photo-pages.js?v=20270102-crafted-records"></script>
+<script src="mock-assets/azabu-2026/text.js?v=20270102-crafted-records"></script>
+<script src="features/text-question/text-question.js?v=20270102-crafted-records"></script>
+<script src="features/dictionary-practice/dictionary-practice.js?v=20270102-crafted-records"></script>
+<script src="features/private-mock/private-mock.js?v=20270102-crafted-records"></script>
+<script src="features/question-comments/question-comments.js?v=20270102-crafted-records"></script>
+<script src="features/question-accuracy/question-accuracy.js?v=20270102-crafted-records"></script>
+<script src="features/question-comments/open-questions.js?v=20270102-crafted-records"></script>
+<script src="features/question-comments/book-comments.js?v=20270102-crafted-records"></script>
+<script src="features/whats-new/whats-new.js?v=20270102-crafted-records"></script>
+<script src="features/all-random/all-random.js?v=20270102-crafted-records"></script>
 <script>
 const BOOKS = {
   book1: {
@@ -2800,7 +2800,7 @@ async function saveSchoolSettings(policy){
 // Keep this in sync with sw.js APP_BUILD. A new value gives an already-open
 // home-screen app its own one-time reload key, so sync/schema fixes do not
 // leave the previous JavaScript running indefinitely.
-const SERVICE_WORKER_BUILD='20270103-answer2-text';
+const SERVICE_WORKER_BUILD='20270102-crafted-records';
 // Actual data access also requires verified email and Firestore rules.
 const LEADERBOARD_ENABLED=true;
 const BLOCKED_LOGIN_NOTICE_KEY='togo_blocked_login_notice_v1';
@@ -5825,7 +5825,10 @@ function cloudStudyDays(data,now=Date.now()){
   }
   const addOther=at=>{const day=attemptDay(at);if(day)row(day).otherQuestions++;};
   for(const saved of Object.values(data?.practiceSets||{}))for(const answer of Object.values(saved?.answers||{}))for(const attempt of Array.isArray(answer?.attempts)?answer.attempts:[])addOther(attempt?.at);
-  for(const saved of Object.values(data?.mockExams||{}))for(const answer of Object.values(saved?.answers||{}))if(answer?.answered===true)addOther(answer.updatedAt??saved?.updatedAt);
+  for(const saved of Object.values(data?.mockExams||{})){
+    const updatedAt=Number(saved?.updatedAt);
+    for(const answer of Object.values(saved?.answers||{}))if(answer?.answered===true)addOther(answer.updatedAt??updatedAt);
+  }
   for(const r of Object.values(out))r.total=Math.max(r.questions,r.bookQuestions)+r.otherQuestions;
   return out;
 }
@@ -5844,7 +5847,10 @@ async function renderAdminStudyRecords(){
     const users=await window.cbtCloud.fetchAllStudyRecords();
     if(!canManageUsers()||window.cbtUser?.uid!==viewer)return;
     const now=Date.now(),today=dateKey(new Date(now));
-    const rows=users.map(user=>({...user,summary:summarizeCloudStudy(user.data,now)})).sort((a,b)=>b.summary.week.seconds-a.summary.week.seconds||b.summary.total.seconds-a.summary.total.seconds);
+    const rows=users.map(user=>{
+      try{return {...user,summary:summarizeCloudStudy(user.data,now)};}
+      catch(_){return {...user,error:true,summary:summarizeCloudStudy({},now)};}
+    }).sort((a,b)=>b.summary.week.seconds-a.summary.week.seconds||b.summary.total.seconds-a.summary.total.seconds);
     const failed=rows.filter(row=>row.error).length;
     status.textContent=`登録済み ${rows.length}人（直近7日の勉強時間が長い順）${failed?`・${failed}人は記録を読み取れませんでした`:''}`;
     for(const user of rows){
@@ -6508,6 +6514,8 @@ function mergeStatsTarget(target,cd){
   if(!cd)return target;
   const cp=cd.perQ||{};
   for(const uid in cp){
+    // 問題IDではない名前で共通オブジェクトを書き換えない。
+    if(uid in Object.prototype)continue;
     const c=cp[uid]; const cAtt=(c.c||0)+(c.w||0);
     const l=target.perQ[uid];const lAtt=l?((l.correct||0)+(l.wrong||0)):-1;
     const localLast=Array.isArray(l?.history)&&l.history.length?l.history[l.history.length-1]:null;
@@ -6677,6 +6685,7 @@ function mergePracticePayload(local,remote){
   const result={};
   for(const source of Object.keys(PRACTICE_PROGRESS_PREFIXES)){
     const a=local?.[source]||{},b=remote?.[source]||{},answers={},favorites={},grades={};
+    const remoteIsNewer=(b.updatedAt||0)>(a.updatedAt||0);
     for(const id of new Set([...Object.keys(a.answers||{}),...Object.keys(b.answers||{})])){
       const left=a.answers?.[id]||{},right=b.answers?.[id]||{},attempts=[],seen=new Set();
       for(const attempt of [...(Array.isArray(left.attempts)?left.attempts:[]),...(Array.isArray(right.attempts)?right.attempts:[])]){
@@ -6686,7 +6695,7 @@ function mergePracticePayload(local,remote){
         if(!seen.has(signature)){seen.add(signature);attempts.push(clean);}
       }
       attempts.sort((x,y)=>x.at-y.at);
-      const latest=attempts.at(-1),newer=(b.updatedAt||0)>(a.updatedAt||0)?right:left;
+      const latest=attempts.at(-1),newer=remoteIsNewer?right:left;
       answers[id]={...newer,attempts};
       if(latest){answers[id].lastCorrect=latest.correct;answers[id].lastPicked=latest.picked;}
     }
@@ -6711,7 +6720,7 @@ function mergePracticePayload(local,remote){
       const grade=(useRight?right:left).g;
       grades[id]={g:['A','B','C'].includes(grade)?grade:null,at:useRight?rightAt:leftAt};
     }
-    const newer=(b.updatedAt||0)>(a.updatedAt||0)?b:a;
+    const newer=remoteIsNewer?b:a;
     result[source]={...newer,index:Number.isInteger(newer.index)?newer.index:0,answers,favorites,grades,updatedAt:Math.max(a.updatedAt||0,b.updatedAt||0)};
   }
   return result;
@@ -6784,11 +6793,26 @@ function encodeCloudProgress(payload){
   result.books=Object.fromEntries(Object.entries(payload.books||{}).map(([book,value])=>[book,Object.fromEntries(Object.entries(value).filter(([key])=>!['perQ','rankAttempts'].includes(key)))]));
   return result;
 }
-function decodeCloudProgress(document){
+// 4階層までの件数は統合時に1件ずつ大きな項目になるため10万件まで。
+// 全階層の値は正規の記録が保存上限（60万文字×12）に達しても超えない80万件まで。
+// 長い文字列は統合時に1文字ずつ展開されるため、その長さを件数に数える。
+const MEMBER_PROGRESS_MAX_ENTRIES=100000,MEMBER_PROGRESS_MAX_VALUES=800000;
+function progressEntryCount(value,depth=4){
+  if(typeof value==='string')return value.length>100?value.length:0;
+  if(!depth||!value||typeof value!=='object')return 0;
+  return Object.values(value).reduce((sum,child)=>sum+1+progressEntryCount(child,depth-1),0);
+}
+function assertMemberProgressSize(data){
+  const details=Object.fromEntries(['books','studyPlans','studyTime','mockExams','practiceSets','sessions'].map(key=>[key,data[key]]));
+  if(progressEntryCount(details)>MEMBER_PROGRESS_MAX_ENTRIES||progressEntryCount(details,Infinity)>MEMBER_PROGRESS_MAX_VALUES)throw Error('クラウドの詳細記録が件数上限を超えています');
+}
+function decodeCloudProgress(document,limited){
+  if(limited)assertMemberProgressSize(document);
   if(document.progressDataV1===undefined)return document;
   let packed;
   try{packed=JSON.parse(document.progressDataV1);}catch(_){throw Error('クラウドの詳細記録を読み取れません。端末の記録は保持しています');}
   if(packed?.version!==1||!packed.data||typeof packed.data!=='object')throw Error('未対応のクラウド保存形式です。更新してください');
+  if(limited)assertMemberProgressSize(packed.data);
   const legacy={...document};delete legacy.progressDataV1;
   if(!legacy.studyPlans&&!legacy.mockExams&&!legacy.sessions&&!Object.values(legacy.books||{}).some(book=>book.perQ||book.rankAttempts))return {...legacy,...packed.data};
   // An old client may still write legacy maps. Merge those too, never discard its newer answers.
@@ -6821,9 +6845,9 @@ function encodeCloudProgressV2(payload){
   root.progressDataV2={version:2,generation,chunkCount:chunks.length,charLength:text.length};
   return {root,chunks,generation};
 }
-function decodeCloudProgressV2(root,chunkDocuments){
+function decodeCloudProgressV2(root,chunkDocuments,limited){
   const manifest=root?.progressDataV2;
-  if(!manifest)return decodeCloudProgress(root||{});
+  if(!manifest)return decodeCloudProgress(root||{},limited);
   if(manifest.version!==2||!Number.isInteger(manifest.chunkCount)||manifest.chunkCount<1||manifest.chunkCount>CLOUD_PROGRESS_MAX_CHUNKS||typeof manifest.generation!=='string')throw Error('未対応のクラウド分割形式です。更新してください');
   if(!Array.isArray(chunkDocuments)||chunkDocuments.length!==manifest.chunkCount)throw Error('クラウドの分割記録が不足しています。端末の記録は保持しています');
   const chunks=chunkDocuments.map((document,index)=>{
@@ -6834,9 +6858,9 @@ function decodeCloudProgressV2(root,chunkDocuments){
   const text=chunks.join('');
   if(text.length!==manifest.charLength||cloudProgressGeneration(text)!==manifest.generation)throw Error('クラウドの分割記録が一致しません。端末の記録は保持しています');
   const base={...root};delete base.progressDataV2;const legacyPacked=base.progressDataV1;delete base.progressDataV1;
-  const current=decodeCloudProgress({...base,progressDataV1:text});
+  const current=decodeCloudProgress({...base,progressDataV1:text},limited);
   if(legacyPacked===undefined)return current;
-  return mergeCloudPayloads(current,decodeCloudProgress({...base,progressDataV1:legacyPacked}));
+  return mergeCloudPayloads(current,decodeCloudProgress({...base,progressDataV1:legacyPacked},limited));
 }
 function cloudErrorDetail(error){
   return [...new Set([error?.code,error?.message].filter(Boolean).map(String))].join('：')||'原因不明の通信エラー';
@@ -6967,7 +6991,7 @@ window.cbtMergeCloud=cbtMergeCloud;
 
 let lbMetric='accuracy';
 function safeAvatar(value){
-  const avatar=String(value||'');
+  const avatar=typeof value==='string'?value:'';
   return /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(avatar)&&avatar.length<=120000?avatar:'';
 }
 function fileAsDataUrl(file){
@@ -7152,14 +7176,18 @@ function supplementalLeaderboardStats(data){
     const old=latest.get(key);if(!old||event.at>=old.at)latest.set(key,event);
   };
   for(const [block,value] of Object.entries(data.mockExams||{})){
+    const updatedAt=Number(value?.updatedAt);
     const questions=typeof mockQuestions==='function'?mockQuestions(+block):[];
     const answers=new Map(questions.map(question=>[String(question.no),question.answer]));
-    for(const [no,answer] of Object.entries(value?.answers||{}))if(answer?.answered===true&&answers.has(String(no)))add(`azabu:${block}:${no}`,answer.picked===answers.get(String(no)),answer.updatedAt||value.updatedAt);
+    for(const [no,answer] of Object.entries(value?.answers||{}))if(answer?.answered===true&&answers.has(String(no)))add(`azabu:${block}:${no}`,answer.picked===answers.get(String(no)),answer.updatedAt||updatedAt);
   }
-  for(const [source,value] of Object.entries(data.practiceSets||{}))for(const [id,record] of Object.entries(value?.answers||{})){
-    const attempts=Array.isArray(record?.attempts)?record.attempts:[];
-    if(attempts.length)attempts.forEach(attempt=>add(`${source}:${id}`,attempt?.correct,attempt?.at));
-    else if(typeof record?.lastCorrect==='boolean')add(`${source}:${id}`,record.lastCorrect,value.updatedAt);
+  for(const [source,value] of Object.entries(data.practiceSets||{})){
+    const updatedAt=Number(value?.updatedAt);
+    for(const [id,record] of Object.entries(value?.answers||{})){
+      const attempts=Array.isArray(record?.attempts)?record.attempts:[];
+      if(attempts.length)attempts.forEach(attempt=>add(`${source}:${id}`,attempt?.correct,attempt?.at));
+      else if(typeof record?.lastCorrect==='boolean')add(`${source}:${id}`,record.lastCorrect,updatedAt);
+    }
   }
   events.sort((a,b)=>a.at-b.at);
   let streak=0,bestStreak=0;
@@ -7190,11 +7218,15 @@ function combinedLeaderboardStats(user){
   return {...user,answered,correct,accuracy:accuracyAnswered?Math.round(accuracyCorrect/accuracyAnswered*1000)/10:0,
     bestStreak:Math.max(extra.bestStreak,0,...books.map(book=>book.bestStreak||0)),lastDay:lastDay||null,dayStreak:latestDayStreak};
 }
+// users の中身は本人が自由に書けるため、文字列以外は空として扱う。
+// maxlength と同じ UTF-16 単位で切り、絵文字の片割れを除く。
+// 古いSafariのUnicode正規表現は正しいペアの後半にも一致する（WebKit 267011）。
+function recordText(value,max){return typeof value==='string'?value.slice(0,max).replace(/([\uD800-\uDBFF][\uDC00-\uDFFF])|[\uD800-\uDFFF]/g,'$1'):'';}
 function leaderboardProfile(data){
-  return {username:String(data.username||'名無し').slice(0,16),avatar:safeAvatar(data.avatar)};
+  return {username:recordText(data.username,16)||'名無し',avatar:safeAvatar(data.avatar)};
 }
 function leaderboardPublicSummary(data){
-  const stats=combinedLeaderboardStats(data),count=value=>Number.isFinite(+value)?Math.max(0,Math.floor(+value)):0;
+  const stats=combinedLeaderboardStats(data),count=safeQuestionStatCount;
   const answered=count(stats.answered),correct=Math.min(answered,count(stats.correct));
   return {...leaderboardProfile(data),
     answered,correct,accuracy:Number.isFinite(+stats.accuracy)?Math.max(0,Math.min(100,+stats.accuracy)):(answered?Math.round(correct/answered*1000)/10:0),
@@ -7644,14 +7676,14 @@ initXmasThemeRuntime();
     }
     return decodeCloudProgressV2(root,chunks);
   }
-  async function readCloudProgress(userRef,snapshot){
+  async function readCloudProgress(userRef,snapshot,limited){
     if(!snapshot.exists)return null;
     const root=snapshot.data(),manifest=root.progressDataV2;
-    if(!manifest)return decodeCloudProgress(root);
+    if(!manifest)return decodeCloudProgress(root,limited);
     if(!Number.isInteger(manifest.chunkCount)||manifest.chunkCount<1||manifest.chunkCount>CLOUD_PROGRESS_MAX_CHUNKS)throw Error('クラウドの分割記録を読み取れません。端末の記録は保持しています');
     const chunks=await Promise.all(Array.from({length:manifest.chunkCount},(_,index)=>progressChunkRef(userRef,index).get({source:'server'})));
     if(chunks.some(chunk=>!chunk.exists))throw Error('クラウドの分割記録が不足しています。端末の記録は保持しています');
-    return decodeCloudProgressV2(root,chunks.map(chunk=>chunk.data()));
+    return decodeCloudProgressV2(root,chunks.map(chunk=>chunk.data()),limited);
   }
 
   const privateMockDocuments=`projects/${firebaseConfig.projectId}/databases/(default)/documents`;
@@ -7759,12 +7791,13 @@ initXmasThemeRuntime();
     const blocked=new Set(),members=new Map(),failed=new Set();controls.forEach(d=>{if(d.data().blocked===true)blocked.add(d.id);});
     const candidates=[];profiles.forEach(d=>candidates.push({uid:d.id,data:d.data()}));
     for(const row of candidates){
-      if(blocked.has(row.uid)||!await isAllowedEmail(row.data.email||''))continue;
+      // 途中で切ると許可メールの後ろに別の文字があっても通るため、全体で判定する。
+      if(blocked.has(row.uid)||!await isAllowedEmail(typeof row.data.email==='string'?row.data.email:''))continue;
       check();
       let data=row.data;
       if(data.progressDataV2){
         const ref=db.collection('users').doc(row.uid),snapshot={exists:true,data:()=>row.data};
-        try{data={...data,...await readCloudProgress(ref,snapshot)};}
+        try{data={...data,...await readCloudProgress(ref,snapshot,true)};}
         catch(error){
           if(error?.code!=null)throw error;
           check();
@@ -7772,7 +7805,7 @@ initXmasThemeRuntime();
             const fresh=await ref.get({source:'server'});
             if(!fresh.exists)throw Error('ユーザーの記録がありません');
             data=fresh.data();
-            if(data.progressDataV2)data={...data,...await readCloudProgress(ref,fresh)};
+            if(data.progressDataV2)data={...data,...await readCloudProgress(ref,fresh,true)};
           }catch(retryError){
             if(retryError?.code!=null)throw retryError;
             failed.add(row.uid);
@@ -7792,7 +7825,7 @@ initXmasThemeRuntime();
     for(const row of members.values()){
       if(row.progressDataV2)data.push(row);
       else{
-        try{data.push(decodeCloudProgress(row));}catch(_){continue;}
+        try{data.push(decodeCloudProgress(row,true));}catch(_){continue;}
       }
     }
     const totals=window.questionAccuracy.aggregate(data);
@@ -7968,7 +8001,12 @@ initXmasThemeRuntime();
       const [{members,failed},published]=await Promise.all([readLeaderboardMembers(check),db.collection('leaderboard').get({source:'server'})]);
       check();
       const operations=[];
-      for(const [uid,data] of members)operations.push({uid,summary:leaderboardPublicSummary(data)});
+      let summaryFailures=0;
+      for(const [uid,data] of members){
+        try{operations.push({uid,summary:leaderboardPublicSummary(data)});}
+        catch(_){summaryFailures++;}
+      }
+      if(summaryFailures)console.warn('member ranking summary failed',summaryFailures);
       published.forEach(d=>{if(!members.has(d.id)&&!failed.has(d.id))operations.push({uid:d.id});});
       // ルールは1行の判定で文書を最大5回参照し、1コミットで使えるのは20回までなので、4行ずつ書く。
       const batchRows=4;
@@ -8004,7 +8042,7 @@ initXmasThemeRuntime();
       const control=new Map();controls.forEach(d=>control.set(d.id,d.data()));
       const extra=new Map();materials.forEach(d=>extra.set(d.id,d.data().extra===true));
       const activity=new Map();activities.forEach(d=>activity.set(d.id,d.data()));
-      const rows=[];profiles.forEach(d=>{const x=d.data(),c=control.get(d.id)||null;rows.push({uid:d.id,username:String(x.username||''),email:String(x.email||''),blocked:c?.blocked===true,control:c,activity:activity.get(d.id)||null,extra:extra.get(d.id)===true});});
+      const rows=[];profiles.forEach(d=>{const x=d.data(),c=control.get(d.id)||null;rows.push({uid:d.id,username:recordText(x.username,16),email:recordText(x.email,320),blocked:c?.blocked===true,control:c,activity:activity.get(d.id)||null,extra:extra.get(d.id)===true});});
       // 端末記録はルール公開前だと読めない。その場合も一覧自体は表示する。
       await Promise.all(rows.map(async row=>{
         try{const snap=await db.collection('loginDevices').doc(row.uid).collection('devices').get({source:'server'});row.devices=[];snap.forEach(d=>row.devices.push({id:d.id,...d.data()}));}
@@ -8021,9 +8059,10 @@ initXmasThemeRuntime();
       if(auth.currentUser?.uid!==user.uid)throw Error('ログインが変更されました');
       const docs=[];profiles.forEach(d=>docs.push(d));
       const rows=await Promise.all(docs.map(async d=>{
-        const x=d.data(),row={uid:d.id,username:String(x.username||''),email:String(x.email||''),data:{}};
-        try{row.data={...x,...(await readCloudProgress(db.collection('users').doc(d.id),{exists:true,data:()=>x})||{})};}
-        catch(_){row.data=x;row.error=true;}
+        const x=d.data(),row={uid:d.id,username:recordText(x.username,16),email:recordText(x.email,320),data:{}};
+        try{row.data={...x,...(await readCloudProgress(db.collection('users').doc(d.id),{exists:true,data:()=>x},true)||{})};}
+        // 詳細が読めなくても、users文書が上限内なら残っている勉強時間を表示する。
+        catch(_){row.error=true;try{assertMemberProgressSize(x);row.data=x;}catch(_){}}
         return row;
       }));
       if(auth.currentUser?.uid!==user.uid)throw Error('ログインが変更されました');

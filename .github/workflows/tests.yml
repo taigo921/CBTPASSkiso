@@ -57,6 +57,8 @@ jobs:
           if [ -f scripts/test_school_hours.cjs ]; then node scripts/test_school_hours.cjs; fi
           node scripts/test_maintenance.cjs
           node scripts/test_admin_ranking.cjs
+          node scripts/test_admin_study_records.cjs
+          if [ -f scripts/test_crafted_records.cjs ]; then node scripts/test_crafted_records.cjs; fi
           node scripts/test_paper_progress.cjs
           node scripts/test_route_review.cjs
           node scripts/test_study_plan_load.cjs

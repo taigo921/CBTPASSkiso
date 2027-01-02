@@ -353,7 +353,7 @@ async function verifyGateway(){
     canViewLeaderboard:()=>true,leaderboardPublicSummary:data=>env.leaderboardProfile(data),
     schoolRestriction:()=>false,canUseExtraMaterials:()=>window.cbtUser.extraMaterials===true,canManageUsers:current=>owner&&current===user,
     isAllowedEmail:async()=>true,firebase:{firestore:{FieldValue:{serverTimestamp:()=>123}}}};
-  const profileSource=html.slice(html.indexOf('function leaderboardProfile('),html.indexOf('function leaderboardPublicSummary('));
+  const profileSource=html.slice(html.indexOf('function recordText('),html.indexOf('function leaderboardPublicSummary('));
   vm.runInNewContext(safeAvatarSource+profileSource+helpers+'window.cbtCloud={'+methods+'};'+read('features/question-comments/question-comments.js'),env);
   const api=window.cbtCloud;
   const {comment,count}=await api.addQuestionComment('B3-001',{kind:'question',text:' 質問 ',replyTo:''});
